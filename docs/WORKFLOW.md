@@ -1,9 +1,8 @@
 # Workflow — using insights.nvim day to day
 
-Every feature here is documented on its own in `docs/FEATURES/`. This is
-the different question: how symbols, metrics, imports, and the automatic
-checks actually combine once you're using this against a real project
-instead of reading one subcommand at a time.
+Every feature here is documented on its own in `docs/FEATURES/`. This page
+shows how symbols, metrics, imports and the automatic checks work together
+on a real project.
 
 ## Symbols vs. imports — different questions, don't reach for the wrong one
 
