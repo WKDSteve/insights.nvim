@@ -123,7 +123,7 @@ return function(H)
   H.contains(totals_text, "Files", "with the file count column")
   H.contains(totals_text, "3", "holding the project's file count")
 
-  -- Column width changes the row width, which is the whole point of the
+  -- Column width changes the row width, which is the point of the
   -- `col_width` option.
   local narrow = report.total_summary(state, "both", 5)
   local wide = report.total_summary(state, "both", 20)

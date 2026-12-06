@@ -28,7 +28,7 @@ local UNMERGED_CODES =
 ---(the general one-letter match below would miss AA/DD). Any other value is
 ---matched against either column, the closest read of a single-letter
 ---`git diff --diff-filter` value once there is no longer a `git diff` call to
----hand it to -- the whole point of this swap is one `git status` instead of
+---hand it to -- the point of this swap is one `git status` instead of
 ---an `in_git_repo` probe plus a separate `git diff`.
 ---
 ---`cfg.diff_filter or "U"` alone only catches nil/false -- a truthy

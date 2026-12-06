@@ -76,7 +76,7 @@ return function(H)
     "and a dynamic require"
   )
 
-  -- The frontier rule: the whole point of matching on word boundaries.
+  -- The frontier rule: the point of matching on word boundaries.
   local prefix = missing_set({ 'import ButtonGroup from "./bg"', "<Button />", "<ButtonGroup />" })
   H.ok(prefix.Button, "an import of ButtonGroup does not satisfy a reference to Button")
   H.eq(prefix.ButtonGroup, nil, "while ButtonGroup itself is bound")

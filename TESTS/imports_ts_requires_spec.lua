@@ -61,7 +61,7 @@ return function(H)
   H.eq(#lines, 1, "one require, one hit")
   H.eq(lines[1].lnum, 3, "reported on the line the call is written on")
 
-  -- The whole point of the AST backend --------------------------------------
+  -- The point of the AST backend --------------------------------------
   -- The regex scanner reports both of these; this one reports neither,
   -- because neither is a call.
   local quiet = ts_requires.scan_source(table.concat({

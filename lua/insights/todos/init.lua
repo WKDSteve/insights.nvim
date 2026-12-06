@@ -263,7 +263,7 @@ end
 ---Scan the tree for annotation comments.
 ---
 ---One ripgrep pass, case-sensitive regardless of a `--smart-case` in the
----user's ripgrep config, since the whole point of an upper-case keyword is
+---user's ripgrep config, since the point of an upper-case keyword is
 ---that `todo` in prose is not one. Sorted by file then line, so the report
 ---reads in tree order.
 ---@param opts { keywords?: string[], cwd?: string }|nil
