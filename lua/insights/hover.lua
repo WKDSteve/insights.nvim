@@ -105,7 +105,7 @@ function M.setup()
     return false
   end
   -- An older hover.nvim with a registry but no position kind would accept the
-  -- registration and never ask for it. Declining is the honest answer.
+  -- registration and never ask for it. Declining is the correct answer.
   if type(registry.position_at) ~= "function" then
     return false
   end

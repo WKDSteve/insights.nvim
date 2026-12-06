@@ -10,7 +10,7 @@
 -- The highlight tests run against a real scratch buffer. The comment gate
 -- needs a Tree-sitter parser to say "this is not a comment"; the Lua parser
 -- ships with Neovim, but the negative assertion is skipped rather than
--- failed where it is not available, so the suite stays honest on a bare
+-- failed where it is not available, so the suite stays accurate on a bare
 -- runtime.
 
 return function(H)

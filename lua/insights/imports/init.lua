@@ -1044,7 +1044,7 @@ function M.run_reverse(query)
 
   -- A remembered scan answers this instantly, but only while nothing has been
   -- written since. An explicit report is the one place where waiting is the
-  -- honest choice: someone asked for the answer and is looking at it, and a
+  -- accurate choice: someone asked for the answer and is looking at it, and a
   -- list that quietly predates their last save is worse than 700 ms.
   local cached = require("insights.imports.index").get()
   if cached and not cached.stale then

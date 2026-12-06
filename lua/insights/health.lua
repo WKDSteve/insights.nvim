@@ -148,7 +148,7 @@ local function check_tools()
   -- called it. A health check that reports on a tool the code never reaches
   -- teaches the reader that its lines are not to be trusted, and it cannot
   -- move into docs/install.json either: `why` is a mandatory field there,
-  -- and there is no honest sentence to put in it. If a scanner ever grows
+  -- and there is no accurate sentence to put in it. If a scanner ever grows
   -- an fd path, that is the moment to declare it.
   if platform_is_windows() then
     ok_s("PowerShell — used for file tree on Windows")
