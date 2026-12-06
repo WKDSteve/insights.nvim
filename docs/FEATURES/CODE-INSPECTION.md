@@ -135,7 +135,7 @@ Three properties are deliberate:
   save is usually still right; pretending it is current would be the one thing
   worse than saying nothing. `:Insights imports reverse` therefore uses the
   index only while it is fresh — an explicit report is where waiting is the
-  honest choice.
+  right choice.
 
 On the Lua-only scratch report, `gd` reveals the definition behind the
 `require()` on the current line (jump or float, per

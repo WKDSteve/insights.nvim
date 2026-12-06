@@ -24,7 +24,7 @@ require("insights").setup({})
   analysis could be read as "this is dead", it has to report what it actually
   measured — "no call site found in the scanned tree", not "unused".
   [runtime-analysis.nvim](https://github.com/WKDSteve/runtime-analysis.nvim)
-  is the counter-check, and the honesty is what makes the pair useful.
+  is the counter-check, and stating that split is what makes the pair useful.
 - **A cold index says nothing.** No analysis starts a scan behind the user's
   back, least of all from a hover. Silence is the correct answer to a question
   the cache cannot answer yet — the reasoning is [`hover.md`](hover.md), and it

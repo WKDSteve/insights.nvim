@@ -64,7 +64,7 @@ than saying nothing — the same stance docmap.nvim's map preview takes,
 for the same reason.
 
 `:Insights imports reverse` is stricter, and deliberately: it re-scans when the
-index is stale. An explicit report is the one place where waiting is the honest
+index is stale. An explicit report is the one place where waiting is the right
 choice.
 
 ## Sharing the float with docmap.nvim
