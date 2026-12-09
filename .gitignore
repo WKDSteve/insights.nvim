@@ -13,3 +13,6 @@ docs/map/
 # Scratch directories created (and removed) by TESTS/harness.lua's `fixture()`.
 # Listed so an interrupted run cannot leave one staged by accident.
 TESTS/.fixture-*/
+
+# Agent worktrees (marksman reads only .gitignore)
+.claude/worktrees/
