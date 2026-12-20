@@ -1,7 +1,7 @@
 ---@module 'insights.cli'
 ---@brief The commands of `scripts/insights.lua`: the static analyses without a running editor, for CI and hooks.
 ---@description
----     nvim --headless -u NONE -l scripts/insights.lua <scan|imports|smells|todos|metrics|unimported> [options]
+---     nvim --headless -u NONE -l scripts/insights.lua <scan|imports|smells|todos|metrics|unimported|patterns> [options]
 ---
 --- Each command runs the same function the editor's `:Insights` route runs and prints its result: one line per hit
 --- (`file:line: text`, paths relative to the root) or, with `--format=json`, one document
@@ -23,9 +23,10 @@ local COMMANDS = {
   todos = "annotation comments (TODO, FIXME, ...), case-sensitive",
   metrics = "file, line, comment and annotation statistics (Lua and documentation)",
   unimported = "components used but not imported (astro, jsx/tsx, vue, svelte files)",
+  patterns = "design patterns per module with confidence, own build or lib.nvim (lib.nvim.patterns.detect)",
 }
 
-local ORDER = { "scan", "imports", "smells", "todos", "metrics", "unimported" }
+local ORDER = { "scan", "imports", "smells", "todos", "metrics", "unimported", "patterns" }
 
 local USAGE_HEAD = [[
 usage: nvim --headless -u NONE -l scripts/insights.lua <command> [options]
@@ -43,6 +44,7 @@ options:
             --external     only imports with no source file in the project
   smells:   --magic-numbers-only | --constants-only
   todos:    --keywords=<A,B>   only these keywords (default: all known)
+  patterns: (no options; findings under 0.6 confidence are listed and flagged low, never left out)
   metrics:  --include-types    count `@types`/`---@meta` files too (left out by default, as in the editor)
 
 exit: 0 done, 1 --strict and something was found (or an analysis failed), 2 usage, 3 environment (ripgrep missing)]]
@@ -395,6 +397,33 @@ local function run_unimported(_, root)
   return { items = items }
 end
 
+---@param _ Insights.Cli.Opts
+---@param root string
+---@return Insights.Cli.Result
+local function run_patterns(_, root)
+  local patterns = require("insights.patterns")
+  local rows, err = patterns.scan(root)
+  if not rows then
+    return { err = err, code = 3 }
+  end
+  local items = {}
+  for _, r in ipairs(rows) do
+    items[#items + 1] = {
+      file = r.file,
+      line = r.line,
+      text = ("%s  %s  %.2f%s  %s"):format(
+        r.module,
+        r.pattern,
+        r.confidence,
+        r.low and " ?" or "",
+        r.uses_lib and "lib" or "own"
+      ),
+      data = r,
+    }
+  end
+  return { items = items }
+end
+
 local RUN = {
   scan = run_scan,
   imports = run_imports,
@@ -402,6 +431,7 @@ local RUN = {
   todos = run_todos,
   metrics = run_metrics,
   unimported = run_unimported,
+  patterns = run_patterns,
 }
 
 ---Which commands report findings, so `--strict` turns a non-empty result into exit 1.

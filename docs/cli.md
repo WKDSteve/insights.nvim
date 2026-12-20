@@ -23,6 +23,7 @@ Run it from the plugin's folder (or give the script's full path). It needs `lib.
 | `todos` | Annotation comments (`TODO`, `FIX`, ...), case-sensitive, one entry per line. `--keywords=TODO,FIX` narrows. | `:Insights todos` |
 | `metrics` | File, line, comment and annotation statistics of the Lua and documentation files. `@types`/`---@meta` files are left out as in the editor; `--include-types` counts them. | `:Insights metrics` |
 | `unimported` | Components used but not imported, in every file of the configured filetypes (astro, jsx/tsx, vue, svelte; ripgrep's file list when it is there, so `.gitignore` counts). | the `unimported` check on save |
+| `patterns` | Design patterns per module (`lib.nvim.patterns.detect`): file, line, module, pattern, confidence, `uses_lib` (own build or `lib.nvim`), `low` (confidence under 0.6: listed, never left out). Exit 3 when lib.nvim has no `patterns.detect`. | `:Insights patterns` |
 
 ## Output
 

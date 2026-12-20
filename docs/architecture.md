@@ -3,7 +3,7 @@
 ```
 lua/insights/
   init.lua              setup() + public Lua façade
-  cli.lua               the commands of scripts/insights.lua (headless: scan, imports, smells, todos, metrics, unimported)
+  cli.lua               the commands of scripts/insights.lua (headless: scan, imports, smells, todos, metrics, unimported, patterns)
   config/
     init.lua            merges user opts over DEFAULTS
     DEFAULTS.lua         plugin-side default configuration
@@ -37,6 +37,7 @@ lua/insights/
   fileinfo/init.lua     fs.stat floating window
   conflicts/init.lua    git conflict scan (blocking + async) → quickfix list
   unimported/init.lua   used-but-unimported component tag check (JSX-flavoured filetypes)
+  patterns/init.lua     design-pattern table per module from lib.nvim.patterns.detect; the scan runs in a child Neovim
   devserver/init.lua    dev-server detection in terminals, tracked kill-on-exit
   todos/
     init.lua            TODO/FIX/... annotation report: one ripgrep pass, shown in a picker or the quickfix list

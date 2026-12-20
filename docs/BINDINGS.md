@@ -100,6 +100,7 @@ A single dispatcher command with tab-completion at every level, built via
 | `conflicts` | — | Quickfix unresolved git conflicts |
 | `todos` | `[KEYWORD...] [snacks\|telescope\|fzf\|qf\|scratch]` | Annotation comments (TODO/FIX/…) across the tree; keywords and UI in any order |
 | `unimported` | — | Check used-but-unimported components in current buffer |
+| `patterns` | `[dir]` | Design patterns per module with confidence (own build or `lib.nvim`), scanned in the background |
 | `devserver` | `[list\|kill]` | List or kill tracked dev servers (default: `list`) |
 
 Set `commands = false` in `setup()` to register no user commands at all.

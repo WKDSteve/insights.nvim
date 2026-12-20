@@ -16,6 +16,7 @@
 ---   :Insights conflicts
 ---   :Insights todos [KEYWORD...] [snacks|telescope|fzf|qf|scratch]
 ---   :Insights unimported
+---   :Insights patterns [dir]
 ---   :Insights devserver [list|kill]
 ---
 --- Every composer route only supplies typed-arg schema for tab-completion;
@@ -322,6 +323,12 @@ local function handle_smells(ctx)
     opts.magic_numbers = false
   end
   require("insights.smells").run(opts)
+end
+
+---@internal
+---@param ctx table  composer route ctx: ctx.pos[1] = dir
+local function handle_patterns(ctx)
+  require("insights.patterns").run({ root = ctx.pos[1] })
 end
 
 ---@internal
@@ -749,6 +756,19 @@ function M.setup()
       },
       desc = "Magic numbers + unconfigured behaviour constants (flags + optional directory)",
       run = handle_smells,
+    },
+    {
+      path = { "patterns" },
+      args = {
+        {
+          name = "root",
+          type = "INSIGHTS_DIR_SOFT",
+          optional = true,
+          desc = "Directory to scan (default: cwd)",
+        },
+      },
+      desc = "Design patterns per module, with confidence (scans in the background)",
+      run = handle_patterns,
     },
     no_arg_route({ "tree" }, "Write project file tree", handle_tree),
     no_arg_route({ "count" }, "Count project files", handle_count),

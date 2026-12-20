@@ -391,6 +391,26 @@ This is a fast textual check, not a type-checker: it never reads other files,
 so it cannot know whether the import actually resolves. Names you deliberately
 leave unimported (globals, framework injections) go in `unimported.ignore`.
 
+### Patterns
+
+```vim
+:Insights patterns [dir]
+```
+
+Shows which module of the project holds which design pattern (registry,
+debounce, event bus, retry with backoff, state machine, memoize): location,
+module, pattern, confidence, and whether the module is built by hand (`own`)
+or uses the `lib.nvim` module of the pattern (`lib`). The detection is
+`lib.nvim.patterns.detect`; this view only displays it and does not re-rate
+the confidence. A finding under 0.6 is a guess: it is listed and marked `?`,
+never left out. `gf` on a line jumps to the place; nothing is changed in the
+code.
+
+The scan runs in a headless Neovim of its own, so the editor stays usable
+while it works (about 1 s for 100 files). It needs a `lib.nvim` that has
+`patterns.detect`. The same table is available without the editor as
+`scripts/insights.lua patterns` (see [the command line](cli.md)).
+
 ### Devserver
 
 ```vim

@@ -19,6 +19,7 @@ CONTENTS                                          *insights-contents*
      4.9 Unimported ............... |insights-unimported|
      4.10 Devserver ............... |insights-devserver|
      4.11 Smells ................... |insights-smells|
+     4.12 Patterns ................. |insights-patterns|
   5. Automatic triggers ........... |insights-autocmds|
   6. Configuration ................ |insights-config|
      6.1 symbols .................. |insights-config-symbols|
@@ -577,6 +578,27 @@ vim-plug: >
     :Insights smells
     :Insights smells --magic-numbers-only
 <
+------------------------------------------------------------------------------
+4.12 Patterns                                   *insights-patterns*
+
+                                         *:Insights-patterns*
+:Insights patterns [dir]
+
+  Which module of the project holds which design pattern (registry,
+  debounce, event_bus, retry_backoff, state_machine, memoize): location,
+  module, pattern, confidence, and the source: `own` (built by hand) or
+  `lib` (uses the `lib.nvim` module of the pattern). [dir] defaults to the
+  current working directory.
+
+  The detection is `lib.nvim.patterns.detect`; this view only displays it.
+  The confidence is taken over as it comes. A finding under 0.6 is a guess:
+  it is listed and marked `?`, never left out. Nothing is changed in the
+  code; `gf` on a line jumps to the place (see `ui.follow_key`).
+
+  The scan runs in a headless Neovim of its own, so the editor is not
+  blocked (about 1 s for 100 files). It needs a lib.nvim with
+  `patterns.detect`. Without the editor: `scripts/insights.lua patterns`
+  (text or `--format=json`).
 ==============================================================================
 5. AUTOMATIC TRIGGERS                            *insights-autocmds*
 

@@ -155,3 +155,16 @@ On the Lua-only scratch report, `gd` reveals the definition behind the
   `opts.imports.languages.*`, `opts.imports.groups` (named prefix-list
   shortcuts), `opts.imports.classify_external` (default `true`),
   `opts.imports.graph.{include_external,outdir,layout}`
+
+## Design patterns per module
+
+Which module holds which design pattern (registry, debounce, event bus, retry
+with backoff, state machine, memoize), with the confidence and whether it is
+built by hand or uses the `lib.nvim` module. The detection is
+`lib.nvim.patterns.detect`; the view displays it and never re-rates the
+confidence. A finding under 0.6 is listed and marked `?`, not hidden. The scan
+runs in a headless Neovim of its own, so the editor is not blocked.
+
+- **Module:** `patterns/init.lua`
+- **Usercmds:** `:Insights patterns [dir]`
+- **CLI:** `scripts/insights.lua patterns [--format=json]`

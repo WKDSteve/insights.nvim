@@ -15,6 +15,7 @@
 | `:Insights compress [path] [outdir]` | Archive a directory — tar, zip or PowerShell, engine auto-detected |
 | `:Insights conflicts` | Unresolved git conflicts to the quickfix list; also runs on `VimEnter` |
 | `:Insights unimported` | Used-but-unimported components in the current buffer |
+| `:Insights patterns [dir]` | Which module holds which design pattern, with the confidence, own build or `lib.nvim` |
 | `:Insights devserver list` / `kill` | Dev servers started from Neovim |
 
 Plus one thing with no command at all: who imports the module under the cursor,
