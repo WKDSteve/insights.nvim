@@ -118,24 +118,20 @@ return function(H)
 
     -- scan_async: returns at once; the rows come later on the main loop -------------------------------
     local result
-    local handle = patterns.scan_async(
-      dir,
-      function(r, er)
-        result = { rows = r, err = er }
-      end,
-      {
-        cmd = {
-          vim.v.progpath,
-          "--headless",
-          "-u",
-          "NONE",
-          "-c",
-          "lua io.write(vim.json.encode({items={{module='m',pattern='p',file='f',line=1,confidence=0.9,uses_lib=false}}}))",
-          "-c",
-          "qa!",
-        },
-      }
-    )
+    local handle = patterns.scan_async(dir, function(r, er)
+      result = { rows = r, err = er }
+    end, {
+      cmd = {
+        vim.v.progpath,
+        "--headless",
+        "-u",
+        "NONE",
+        "-c",
+        "lua io.write(vim.json.encode({items={{module='m',pattern='p',file='f',line=1,confidence=0.9,uses_lib=false}}}))",
+        "-c",
+        "qa!",
+      },
+    })
     ok(handle, "a handle is returned")
     ok(result == nil, "scan_async returned before the scan finished")
     vim.wait(20000, function()
