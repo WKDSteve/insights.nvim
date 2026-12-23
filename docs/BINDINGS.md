@@ -131,3 +131,8 @@ off — it marks the remembered import index **stale**, so the
 [hover contribution](hover.md) can say "a file was written since this was
 scanned" instead of looking current, and `:Insights imports reverse` knows to
 re-scan. Without a scan in this session it does not exist.
+
+The same group listens to `User FileopsChanged` (fileops.nvim: a file made,
+renamed, moved, copied or deleted outside any buffer). That marks the index stale
+as a write does, and does nothing else: no scan runs inside the event. Without
+fileops.nvim the event never fires.

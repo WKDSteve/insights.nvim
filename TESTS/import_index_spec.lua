@@ -83,6 +83,27 @@ return function(H)
   H.eq(after.stale, true, "a write marks the index stale")
   H.eq(#after.entries, 3, "and it still answers, which is the point of a flag")
 
+  -- fileops.nvim changes files without writing a buffer: its event marks the index stale too, and
+  -- only marks it (nothing is scanned by the event). Fired by hand: the listener knows a name.
+  index.put(nil, data)
+  H.eq(imports.reverse_lookup("hover.registry").stale, false, "a fresh scan is not stale")
+  for _ = 1, 20 do
+    vim.api.nvim_exec_autocmds("User", {
+      pattern = "FileopsChanged",
+      data = { action = "rename", path = "/x/a.lua" },
+    })
+  end
+  H.eq(
+    imports.reverse_lookup("hover.registry").stale,
+    true,
+    "a file operation marks the index stale"
+  )
+  H.eq(#imports.reverse_lookup("hover.registry").entries, 3, "and it still answers")
+  H.ok(
+    pcall(vim.api.nvim_exec_autocmds, "User", { pattern = "FileopsChanged" }),
+    "an event without data does not raise"
+  )
+
   -- guards ---------------------------------------------------------------------
   H.eq(imports.reverse_lookup(""), nil, "an empty module name is not a query")
   ---@diagnostic disable-next-line: param-type-mismatch

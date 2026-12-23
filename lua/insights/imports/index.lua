@@ -46,14 +46,26 @@ local function hook_invalidation()
     return
   end
   _hooked = true
+  local group = vim.api.nvim_create_augroup("InsightsImportIndex", { clear = true })
+  local function mark_stale()
+    for _, entry in pairs(_by_cwd) do
+      entry.stale = true
+    end
+  end
   vim.api.nvim_create_autocmd("BufWritePost", {
-    group = vim.api.nvim_create_augroup("InsightsImportIndex", { clear = true }),
+    group = group,
     desc = "insights: mark the import index stale",
-    callback = function()
-      for _, entry in pairs(_by_cwd) do
-        entry.stale = true
-      end
-    end,
+    callback = mark_stale,
+  })
+  -- fileops.nvim creates, renames, moves, copies and deletes files outside any buffer, so no write
+  -- tells the index that the files it lists changed. Only the event's name is used: without fileops.nvim
+  -- it never fires. Marking is all that happens here -- the rescan stays with whoever asks next
+  -- (`:Insights imports reverse`), so a bulk rename of fifty files costs fifty assignments, not a scan.
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "FileopsChanged",
+    desc = "insights: mark the import index stale after a file operation",
+    callback = mark_stale,
   })
 end
 
