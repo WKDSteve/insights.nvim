@@ -71,11 +71,25 @@ return function(H)
     seen[#seen + 1] = { cmd = cmd, cwd = opts and opts.cwd }
     local res = answer
     if cb then
+      -- lib.nvim's runners pass an exit callback and then `wait()` on the handle: the answer comes back from
+      -- `wait()` too (a nil there reads as a timeout), the output streamed once, whichever runs first.
+      local streamed = false
+      local function deliver()
+        if not streamed then
+          streamed = true
+          stream(opts, res)
+        end
+      end
       vim.schedule(function()
-        stream(opts, res)
+        deliver()
         cb(res)
       end)
-      return { wait = function() end }
+      return {
+        wait = function()
+          deliver()
+          return res
+        end,
+      }
     end
     return {
       wait = function()
