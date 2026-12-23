@@ -5,6 +5,7 @@ local M = {}
 local platform = require("insights.util.platform")
 local config = require("insights.config")
 local ps_escape = require("lib.nvim.cross.powershell").escape_single
+local mkdirp = require("lib.nvim.fs.mkdirp")
 
 local fn = vim.fn
 
@@ -26,31 +27,12 @@ local function current_project()
 end
 
 ---@internal
----Create `dir` (and parents) if it does not already exist.
----@param dir string
----@return boolean ok, string|nil err
-local function ensure_dir(dir)
-  if fn.isdirectory(dir) == 1 then
-    return true, nil
-  end
-  local ok, err = pcall(fn.mkdir, dir, "p")
-  if not ok then
-    return false, tostring(err)
-  end
-  if fn.isdirectory(dir) ~= 1 then
-    return false, "mkdir returned non-directory"
-  end
-  return true, nil
-end
-
----@internal
 ---Resolve `cfg.outdir` for the tree feature. Both it and outfile_fmt below
 ---are scalar leaves, so config.setup()'s sanitize() never validates them --
 ---a mistyped value (e.g. a table) would otherwise crash outright instead of
 ---degrading to the default (ERR-22). Shared by write_tree() (which passes
----this straight to ensure_dir()/fn.isdirectory(), itself unguarded against
----a non-string) and output_path() below, rather than duplicating the guard
----at both call sites.
+---this straight to mkdirp(), which wants a string) and output_path() below,
+---rather than duplicating the guard at both call sites.
 ---@param cfg table
 ---@return string
 local function resolved_outdir(cfg)
@@ -152,10 +134,8 @@ function M.write_tree(callback)
   end
 
   -- resolved_outdir() guards against a wrong-type cfg.outdir (e.g. a table),
-  -- which would otherwise crash ensure_dir()'s own fn.isdirectory() call
-  -- below outright -- that call is not pcall-wrapped, unlike the fn.mkdir()
-  -- a few lines further down (ERR-22).
-  local ok, derr = ensure_dir(resolved_outdir(cfg))
+  -- which mkdirp() would reject as a non-string path (ERR-22).
+  local ok, derr = mkdirp(resolved_outdir(cfg))
   if not ok then
     callback(false, "cannot create outdir: " .. tostring(derr), nil)
     return

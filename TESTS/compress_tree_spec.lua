@@ -314,6 +314,24 @@ return function(H)
     H.falsy(ok_dir, "an outdir that cannot be created fails before the shell runs")
     H.contains(msg_dir or "", "cannot create outdir", "with that reason")
     H.eq(#shell.calls, 0, "and nothing is spawned")
+
+    -- An outdir whose parent is a regular file: false + reason, never a throw.
+    local blocker = dir .. "/blocker-file"
+    vim.fn.writefile({ "x" }, blocker)
+    config.setup({ tree = { outdir = blocker .. "/sub", outfile_fmt = "%s.txt" } })
+    shell.calls = {}
+    local ok_file_call, ok_file, msg_file = pcall(function()
+      local o, m
+      tree.write_tree(function(o2, m2)
+        o, m = o2, m2
+      end)
+      return o, m
+    end)
+    H.ok(ok_file_call, "an outdir below a regular file does not throw")
+    H.falsy(ok_file, "and fails")
+    H.contains(msg_file or "", "cannot create outdir", "with that reason")
+    H.contains(msg_file or "", "not a directory", "naming the file in the way")
+    H.eq(#shell.calls, 0, "without spawning anything")
     config.setup({ tree = { outdir = outdir, outfile_fmt = "%s-tree.txt" } })
 
     -- outdir/outfile_fmt are scalar leaves, so config.setup() never
