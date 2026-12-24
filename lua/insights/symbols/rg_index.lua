@@ -464,8 +464,12 @@ function M.get_async(cfg, force_rebuild, cb)
     else
       out, out_msg = settle(cfg, entries, errors, stats)
     end
+    -- One caller that raises must not take the answer from those behind it.
     for _, waiter in ipairs(waiting) do
-      waiter(out, out_msg)
+      local ok, err = pcall(waiter, out, out_msg)
+      if not ok then
+        notify.error("symbol index callback failed: " .. tostring(err))
+      end
     end
   end)
 end
