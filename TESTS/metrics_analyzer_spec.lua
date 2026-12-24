@@ -103,6 +103,21 @@ return function(H)
   H.ok(st.words_in_annotations > 0, "and in annotations")
   H.eq(st.words_in_blank, 0, "a blank line contributes no words, ever")
 
+  -- A block comment that ends on its own line, and one with a level: `]]` does not close `--[==[`.
+  local blocks = analyzer.analyze_file(write("blocks.lua", {
+    "--[[ one line ]]",
+    "local a = 1",
+    "a = a + 1",
+    "--[==[ opens",
+    "text ]] still inside",
+    "]==]",
+    "local b = 2",
+    "--[=[ one line ]=]",
+    "return a + b",
+  }))
+  H.eq(blocks.lines_without_comments, 4, "the code after a closed block comment is code")
+  H.eq(blocks.comment_lines, 5, "and only the comments are comments")
+
   -- An unreadable file answers zeroes rather than nil, so a folder total is
   -- never poisoned by one missing file.
   local absent = analyzer.analyze_file(dir .. "/does-not-exist.lua")
