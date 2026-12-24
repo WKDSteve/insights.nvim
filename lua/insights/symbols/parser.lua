@@ -13,32 +13,16 @@ local function parse_vimgrep_line(line)
   if type(line) ~= "string" or line == "" then
     return nil
   end
-  local parts = {}
-  local pos = 1
-  -- A Windows drive letter puts a colon inside the filename itself
-  -- ("E:/repos/x.lua:12:5:text"), so the search for the first field separator
-  -- has to start past it. Scanning from the front made the drive letter the
-  -- whole `filename`, pushed the rest of the path into the line-number field,
-  -- and `tonumber` then failed -- so every rg hit was dropped, silently,
-  -- because `M.parse` only counts its errors. `:Insights symbols` found
-  -- nothing at all on Windows.
-  local scan = line:match("^%a:[/\\]") and 3 or 1
-  for i = 1, 3 do
-    local cp = line:find(":", scan, true)
-    if not cp then
-      return nil
-    end
-    parts[i] = line:sub(pos, cp - 1)
-    pos = cp + 1
-    scan = pos
-  end
-  parts[4] = line:sub(pos)
-  local lnum = tonumber(parts[2])
-  local col = tonumber(parts[3])
-  if not lnum or not col then
+  -- The filename ends at the first `:<line>:<column>:`, not at the first
+  -- colon: a Windows drive letter has one of its own ("E:/repos/x.lua:12:5:text"),
+  -- and elsewhere a file name may. Reading up to the first colon dropped every
+  -- hit in such a file, silently, because `M.parse` only counts its errors:
+  -- `:Insights symbols` once found nothing at all on Windows.
+  local filename, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
+  if not filename or filename == "" then
     return nil
   end
-  return { filename = parts[1], lnum = lnum, col = col, text = vim.trim(parts[4]) }
+  return { filename = filename, lnum = tonumber(lnum), col = tonumber(col), text = vim.trim(text) }
 end
 
 ---@internal
