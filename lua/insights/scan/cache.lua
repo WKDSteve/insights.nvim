@@ -14,9 +14,10 @@ local CACHE_VERSION = "1.0.0"
 ---@param dir string
 ---@param ns  string  namespace slug (e.g. "symbols")
 ---@param variant string|nil
+---@param cwd string|nil  default: the current directory
 ---@return string
-local function cache_path(dir, ns, variant)
-  local cwd = vim.fn.getcwd()
+local function cache_path(dir, ns, variant, cwd)
+  cwd = cwd or vim.fn.getcwd()
   local hash = vim.fn.sha256(cwd .. "\30" .. (variant or "")):sub(1, 16)
   return dir .. "/" .. ns .. "_" .. hash .. ".json"
 end
@@ -136,8 +137,10 @@ end
 ---@param ns  string
 ---@param entries table[]  must each have a `.filename` field
 ---@param variant string|nil  see `cache_path`
+---@param scan { cwd?: string }|nil  the directory the entries were scanned in, when it may not be the current one
 ---@return boolean, string|nil
-function M.save(dir, ns, entries, variant)
+function M.save(dir, ns, entries, variant, scan)
+  local cwd = scan and scan.cwd or vim.fn.getcwd()
   local index_entries = {}
   for _, e in ipairs(entries) do
     index_entries[#index_entries + 1] = {
@@ -150,11 +153,11 @@ function M.save(dir, ns, entries, variant)
   local blob = {
     version = CACHE_VERSION,
     indexed_at = os.time(),
-    cwd = vim.fn.getcwd(),
+    cwd = cwd,
     entries = index_entries,
   }
 
-  local path = cache_path(dir, ns, variant)
+  local path = cache_path(dir, ns, variant, cwd)
   return require("lib.nvim.fs.json").write(path, blob)
 end
 
