@@ -48,7 +48,13 @@ local function output_path(proj)
   -- outfile_fmt fails first in practice since ":gsub" is a method call on
   -- what may not be a string (ERR-22, same scalar-leaf gap as outdir above).
   local outfile_fmt = type(cfg.outfile_fmt) == "string" and cfg.outfile_fmt or "%s-tree.txt"
-  return resolved_outdir(cfg) .. "/" .. (outfile_fmt:gsub("%%s", proj))
+  return resolved_outdir(cfg)
+    .. "/"
+    .. (
+      outfile_fmt:gsub("%%s", function()
+        return proj -- a function: in a replacement string `%` is special
+      end)
+    )
 end
 
 ---@internal
