@@ -31,7 +31,8 @@ function M.open(entries, title)
     previewer = "builtin",
     actions = {
       ["default"] = function(sel)
-        local file, lnum = jump.parse(sel[1])
+        -- Nothing matched the prompt: nothing is selected.
+        local file, lnum = jump.parse(sel and sel[1] or "")
         if file and lnum then
           jump.open(file, lnum)
         end

@@ -116,6 +116,13 @@ return function(H)
     local ok_tele, tele_err = pcall(select_default)
     H.ok(ok_tele, "nor the telescope one: " .. tostring(tele_err))
     H.eq(select(2, here()), 3, "with the same line")
+
+    -- <CR> with nothing matching the prompt: no entry is selected.
+    selected = nil
+    local ok_none, none_err = pcall(select_default)
+    H.ok(ok_none, "telescope: nothing selected is not an error: " .. tostring(none_err))
+    local ok_empty, empty_err = pcall(fzf_opts.actions.default, {})
+    H.ok(ok_empty, "fzf: neither: " .. tostring(empty_err))
     -- NEXT
   end)
 

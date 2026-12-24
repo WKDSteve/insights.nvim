@@ -51,7 +51,9 @@ function M.open(entries, title)
         actions.select_default:replace(function()
           local sel = action_state.get_selected_entry()
           actions.close(prompt_bufnr)
-          jump.open(sel.filename, sel.lnum)
+          if sel then
+            jump.open(sel.filename, sel.lnum)
+          end
         end)
         return true
       end,
