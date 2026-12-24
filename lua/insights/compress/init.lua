@@ -216,6 +216,14 @@ end
 ---@param cfg         table   The compress config block.
 ---@param on_complete fun(success: boolean, message: string)
 function M.compress(path, cfg, on_complete)
+  -- `:Insights compress <dir>` comes through `fnamemodify(..., ":p")`, which ends a directory in a slash; the name
+  -- (`:t`) of such a path is empty, and so were the archive's name and the member handed to the archiver.
+  path = path:gsub("[/\\]+$", "")
+  if path == "" or path:match("^%a:$") then
+    on_complete(false, "cannot compress the root of a file system")
+    return
+  end
+
   -- `type(...) == "string"` first: `cfg.engine or "auto"` alone only catches
   -- nil/false -- a truthy non-string (e.g. `engine = true`) survives it and
   -- then crashes the "unknown compress engine" message below via string
