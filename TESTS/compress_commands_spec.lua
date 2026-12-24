@@ -122,15 +122,17 @@ return function(H)
       H.falsy(ok_broken, engine .. ": the broken run is a failure")
       H.contains(msg_broken, "disk full", "with the reason")
       H.eq(H.read(file), "last archive", engine .. ": the last archive is still there")
-      local found_old
+      local found
       archiver = function(out)
-        found_old = vim.fn.filereadable(out) == 1
+        found = vim.fn.filereadable(out) == 1 and H.read(out) or nil
         vim.fn.writefile({ "new archive" }, out)
         return true
       end
       local _, ok_new = pack(engine, dir .. "/keep")
       H.ok(ok_new, engine .. ": the next run works")
-      H.falsy(found_old, engine .. ": it starts with no archive")
+      -- tar gets an empty file: one that appears while it reads the folder is a change that fails the run. zip takes
+      -- an empty file for a broken archive.
+      H.eq(found, engine == "tar" and "" or nil, engine .. ": what lies there when it starts")
       H.eq(H.read(file), "new archive", engine .. ": and its result takes the place")
       vim.fn.delete(file)
     end
