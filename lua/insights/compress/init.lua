@@ -69,6 +69,25 @@ local function member(name)
 end
 
 ---@internal
+---The exclude patterns for the files this module itself writes, quoted for the shell: with the default `outdir`
+---they lie inside the directory being packed, and tar would put its own half-written output into the archive. Only
+---these files, not the folder: `compressed/` may be the project's own.
+---@param path string
+---@param files string[] absolute paths
+---@return string[]
+local function own_files(path, files)
+  local out = {}
+  for _, file in ipairs(files) do
+    if file:sub(1, #path + 1) == path .. "/" then
+      local name = member(vim.fn.fnamemodify(path, ":t")) .. file:sub(#path + 1)
+      -- The archivers read a pattern: `[x]` in a directory name has to stand for itself.
+      out[#out + 1] = vim.fn.shellescape((name:gsub("[%*%?%[%]\\]", "\\%0")))
+    end
+  end
+  return out
+end
+
+---@internal
 ---Compress `path` into `outdir` via find + tar (Unix/macOS).
 ---@param path string
 ---@param outdir string
@@ -85,8 +104,11 @@ function engines.tar(path, outdir, on_complete)
     .. vim.fn.shellescape(list_path)
   -- A bare name: tar matches the pattern against the member names (`<name>/.git/...`), so the absolute path that
   -- stood here never matched and the whole repository history went into the archive.
-  local cmd_arc = "tar --exclude="
-    .. vim.fn.shellescape(".git")
+  local cmd_arc = "tar --exclude=" .. vim.fn.shellescape(".git")
+  for _, pattern in ipairs(own_files(path, { out_path, list_path })) do
+    cmd_arc = cmd_arc .. " --exclude=" .. pattern
+  end
+  cmd_arc = cmd_arc
     .. " -czf "
     .. vim.fn.shellescape(out_path)
     .. " -C "
@@ -132,6 +154,9 @@ function engines.zip(path, outdir, on_complete)
     .. " "
     .. vim.fn.shellescape(member(name))
     .. " --exclude '*.git/*'"
+  for _, pattern in ipairs(own_files(path, { out_path, list_path })) do
+    cmd_arc = cmd_arc .. " " .. pattern
+  end
 
   platform.run_shell(cmd_list, function(ok1, _, err1)
     if not ok1 then
