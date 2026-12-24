@@ -251,11 +251,11 @@ function engines.powershell(path, outdir, on_complete)
   -- `-Encoding utf8` would only trade that for a UTF-8 BOM; writing it here
   -- gives all three engines byte-identical output.
   local cmd_list = table.concat({
-    "Get-ChildItem -Recurse -Path " .. q(path),
+    "Get-ChildItem -Recurse -LiteralPath " .. q(path),
     "| Where-Object { $_.FullName -notlike '*\\.git\\*' }",
     "| Select-Object -ExpandProperty FullName",
   }, " ")
-  local cmd_arc = "Compress-Archive -Path "
+  local cmd_arc = "Compress-Archive -LiteralPath "
     .. q(path)
     .. " -DestinationPath "
     .. q(out_path)
