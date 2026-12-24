@@ -177,6 +177,34 @@ return function(H)
         end
       end
     end
+
+    -- A layout engine that is killed (out of memory on a large graph) with the image of the last run still there.
+    local graph = require("insights.imports.graph")
+    local real_system, real_available = vim.system, graph.available
+    write("graph.png", { "old" })
+    local png, graph_err
+    vim.system = function(_, _, cb)
+      cb({ code = 0, signal = 9, stdout = "", stderr = "" })
+    end
+    graph.available = function()
+      return true
+    end
+    local ok_graph, raised = pcall(
+      graph.render,
+      "digraph {}",
+      dir .. "/graph.png",
+      "dot",
+      function(p, e)
+        png, graph_err = p, e
+      end
+    )
+    vim.system, graph.available = real_system, real_available
+    H.ok(ok_graph, tostring(raised))
+    vim.wait(1000, function()
+      return png ~= nil or graph_err ~= nil
+    end, 5)
+    H.eq(png, nil, "a killed layout does not hand out the old image")
+    H.contains(graph_err or "", "signal 9", "but says what happened")
     -- NEXT
   end)
 
