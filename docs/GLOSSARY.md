@@ -60,7 +60,7 @@ more. How to use the commands is in [commands.md](commands.md).
 | **ripgrep** (`rg`) | Recursive text search; required for the symbol index and the todo report. | [ripgrep](https://github.com/BurntSushi/ripgrep) |
 | **Graphviz** (`dot`) | Lays out the dependency graph of `:Insights imports graph`; optional. | [Graphviz](https://graphviz.org/) |
 | **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
-| **ui.nvim** | Confirm, select and input floats (`ui.kit`) used for every question. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
+| **ui.nvim** | Its `ui.kit` draws the dev-server question, the cache build question and the `?` key list of report buffers. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **hover.nvim** | Shows in its float who imports the module under the cursor. | [hover.md](hover.md) |
 | **images.nvim** | Shows the import graph inside the editor. | [images.nvim](https://github.com/WKDSteve/images.nvim) |
 | **pdfport.nvim** | Writes the metrics report as a PDF. | [pdfport.nvim](https://github.com/WKDSteve/pdfport.nvim) |
