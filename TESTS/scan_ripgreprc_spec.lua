@@ -16,8 +16,8 @@ return function(H)
     dir .. "/a.lua"
   )
   vim.fn.writefile({ "<template>", "  <Lost />", "</template>" }, dir .. "/Page.vue")
-  -- Only files nobody has, and no line numbers.
-  vim.fn.writefile({ "--glob=*.none", "--no-line-number" }, dir .. "/ripgreprc")
+  -- Only files of one byte, and no line numbers.
+  vim.fn.writefile({ "--max-filesize=1", "--no-line-number" }, dir .. "/ripgreprc")
 
   local ok_body, err_body = pcall(function()
     config.setup({ symbols = { cache = { enabled = false } }, imports = { output_file = "" } })
