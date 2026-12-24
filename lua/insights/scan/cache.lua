@@ -30,10 +30,12 @@ local function get_mtime(path)
   return st and st.mtime.sec or nil
 end
 
--- Generous headroom over any real project's file/symbol count; a
--- corrupt or hostile cache with more than this is rejected outright, not
--- truncated silently.
-local MAX_CACHE_ENTRIES = 20000
+---The most entries a cache may have; a corrupt or hostile file with more is
+---rejected outright, not truncated silently, and `save` writes none that `load`
+---would refuse. Far above a real project: with the 20000 of before, a large one
+---was scanned and written anew on every call and never read back.
+---@type integer
+M.MAX_ENTRIES = 200000
 
 ---@internal
 --- A persisted cache is untrusted input (SEC-33): successfully decoding JSON
@@ -59,8 +61,8 @@ local function validate_entries(entries)
   local n = 0
   for i, ie in ipairs(entries) do
     n = n + 1
-    if n > MAX_CACHE_ENTRIES then
-      return false, string.format("entry count exceeds cap (%d)", MAX_CACHE_ENTRIES)
+    if n > M.MAX_ENTRIES then
+      return false, string.format("entry count exceeds cap (%d)", M.MAX_ENTRIES)
     end
     if type(ie) ~= "table" or type(ie.entry) ~= "table" then
       return false, string.format("entry %d is malformed", i)
@@ -120,9 +122,14 @@ function M.load(dir, ns, ttl_seconds, variant)
     return nil, "corrupt cache: " .. entries_err
   end
 
-  -- Check file mtimes for invalidation
+  -- Check file mtimes for invalidation; each file is asked once, however many entries it has.
+  local mtimes = {}
   for _, ie in ipairs(entries) do
-    local cur = get_mtime(ie.entry and ie.entry.filename or "")
+    local file = ie.entry and ie.entry.filename or ""
+    if mtimes[file] == nil then
+      mtimes[file] = get_mtime(file) or false
+    end
+    local cur = mtimes[file]
     if not cur or (ie.file_mtime and cur > ie.file_mtime) then
       return nil, "source files changed"
     end
@@ -145,6 +152,11 @@ end
 ---@return boolean, string|nil
 function M.save(dir, ns, entries, variant, scan)
   local cwd = scan and scan.cwd or vim.fn.getcwd()
+  if #entries > M.MAX_ENTRIES then
+    -- The file of an earlier, smaller index would answer in its place.
+    uv.fs_unlink(cache_path(dir, ns, variant, cwd))
+    return false, string.format("%d entries, the cache holds %d", #entries, M.MAX_ENTRIES)
+  end
   local started_at = scan and scan.started_at
   local index_entries = {}
   for _, e in ipairs(entries) do
