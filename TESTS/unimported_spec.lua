@@ -124,6 +124,26 @@ return function(H)
     "every name of the clause is imported, nothing after it is"
   )
 
+  -- Declarations with modifiers in front, and the types a generic names.
+  H.eq(
+    table.concat(
+      unimported.check_lines({
+        "export function A() {}",
+        "export default function B() {}",
+        "export default class C {}",
+        "export async function D() {}",
+        "interface E {}",
+        "export type F = string",
+        "async function G() {}",
+        "<A /><B /><C /><D /><G /><Missing />",
+        "const x = useState<E>(); const y = useState<F>()",
+      }),
+      " "
+    ),
+    "Missing",
+    "each of them is declared in this file"
+  )
+
   -- Guards -------------------------------------------------------------------
   H.eq(#unimported.check_buf(999999), 0, "a buffer that does not exist has nothing to check")
   local deleted = buffer({ "<Missing />" })
