@@ -109,6 +109,21 @@ return function(H)
   H.falsy(unimported.handles_filetype("astro"), "and replaces the default rather than adding to it")
   config.setup({})
 
+  -- An import over several lines, as every formatter writes a long one.
+  local multi = unimported.check_lines({
+    "import {",
+    "  Button,",
+    "  Card as Panel,",
+    "} from './ui'",
+    "Text about Other things",
+    "<Button /><Panel /><Other />",
+  })
+  H.eq(
+    table.concat(multi, " "),
+    "Other",
+    "every name of the clause is imported, nothing after it is"
+  )
+
   -- Guards -------------------------------------------------------------------
   H.eq(#unimported.check_buf(999999), 0, "a buffer that does not exist has nothing to check")
   local deleted = buffer({ "<Missing />" })
