@@ -159,6 +159,31 @@ return function(H)
     local unlabelled = select(2, rg.run({ "rg" }))
     H.contains(unlabelled or "", "rg: rg exited 2", "the label defaults to `rg`")
 
+    -- A process ended by a signal comes back as `code = 0` with the output up
+    -- to that point: half a list of matches is not an answer.
+    if vim.fn.has("win32") == 0 then
+      vim.system = real_system
+      local bin = vim.fn.tempname()
+      vim.fn.mkdir(bin, "p")
+      local dying = { bin .. "/rg" }
+      vim.fn.writefile({ "#!/bin/sh", "echo a.lua:1:1:x", "kill -9 $$" }, dying[1])
+      vim.uv.fs_chmod(dying[1], 493)
+      H.eq(select(2, rg.exec_sync(dying)), -1, "a killed process reports -1")
+      local killed_lines, killed_err = rg.run(dying, "lua")
+      H.eq(#killed_lines, 0, "a killed rg returns no lines")
+      H.contains(killed_err or "", "lua: rg timed out, was killed", "and an error")
+      local async_killed
+      rg.run_async(dying, "lua", function(l, e)
+        async_killed = { l, e }
+      end)
+      vim.wait(5000, function()
+        return async_killed ~= nil
+      end, 5)
+      H.eq(#async_killed[1], 0, "run_async returns no lines either")
+      H.contains(async_killed[2] or "", "was killed", "and the same error")
+      vim.fn.delete(bin, "rf")
+    end
+
     -- Without ripgrep on PATH there is nothing to run, and `run` says so
     -- rather than notifying: the caller decides how loud that should be.
     vim.fn.executable = function()
