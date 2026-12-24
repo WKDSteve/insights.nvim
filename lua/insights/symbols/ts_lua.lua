@@ -189,9 +189,9 @@ end
 ---Returns flat list of entries with `.filename` set.
 ---@return table[]
 function M.scan_cwd()
-  local cwd = vim.fn.getcwd()
+  local root = globbable(vim.fn.getcwd())
   -- lib walker, not globpath "**": 881 ms -> 63 ms on lib.nvim (2026-11-17)
-  local files = walker.files_with_ext(globbable(cwd), { "lua" })
+  local files = walker.files_with_ext(root, { "lua" })
 
   local ignore = { "/%.git/", "/node_modules/", "/%.cache/", "/build/", "/dist/", "/target/" }
   local filtered = {}
@@ -202,8 +202,9 @@ function M.scan_cwd()
     -- on Windows, the same shape of bug `tree/init.lua`'s exclusion globs
     -- had (fixed there by escaping for a `\`-based regex instead) and which
     -- `metrics.analyzer.list_files` already normalizes for before its own
-    -- ignore check.
-    local probe = f:gsub("\\", "/")
+    -- ignore check. From the root on: a project that itself lies below a
+    -- `build` or `target` folder is not one to ignore.
+    local probe = f:sub(#root + 1):gsub("\\", "/")
     local ok = true
     for _, pat in ipairs(ignore) do
       if probe:match(pat) then

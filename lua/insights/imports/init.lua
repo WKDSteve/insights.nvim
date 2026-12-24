@@ -72,7 +72,7 @@ local function ckey(lang, module)
 end
 
 ---@internal
----@param path string
+---@param path string  from the project root on: where the project itself lies does not matter
 ---@return boolean
 local function skip_path(path)
   local norm = path:gsub("\\", "/")
@@ -91,10 +91,11 @@ end
 ---@return string[]
 local function glob_files(cwd, ext)
   -- lib walker, not globpath "**": that walked node_modules and took seconds on Windows (2026-11-17)
-  local files = walker.files_with_ext(globbable(cwd), { ext })
+  local root = globbable(cwd)
+  local files = walker.files_with_ext(root, { ext })
   local todo = {}
   for _, path in ipairs(files) do
-    if not skip_path(path) then
+    if not skip_path(path:sub(#root + 1)) then
       todo[#todo + 1] = path
     end
   end
