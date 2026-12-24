@@ -23,11 +23,24 @@ local tracked = {}
 ---@type table<integer, boolean>
 local asked = {}
 
+---@internal
+---Forget the servers whose job ended. Their pid is free for any other process of the user, and `kill_tree` signals
+---whatever process group has it. A channel's pid cannot be asked for once its job is gone.
+local function prune()
+  for chan, info in pairs(tracked) do
+    local ok, pid = pcall(fn.jobpid, chan)
+    if not ok or pid ~= info.pid then
+      tracked[chan] = nil
+    end
+  end
+end
+
 ---A copy: the caller (this module's own public façade, `insights.devservers()`)
 ---can freely sort/filter/mutate the result without corrupting the tracking
 ---state `M.track`/`M.kill_all` read and write (ERR-54).
 ---@return table<integer, { pid: integer, cmd: string, kill_on_exit: boolean }>
 function M.tracked()
+  prune()
   return vim.deepcopy(tracked)
 end
 
@@ -150,6 +163,7 @@ end
 ---@param force boolean|nil
 ---@return integer killed
 function M.kill_all(force)
+  prune()
   local killed = 0
   for chan, info in pairs(tracked) do
     if force or info.kill_on_exit then
@@ -210,6 +224,7 @@ end
 ---@param force boolean|nil
 ---@param on_done fun(killed: integer)
 function M.kill_all_async(force, on_done)
+  prune()
   local killed, open = 0, 1 -- held until every kill is started, so an early answer cannot finish first
   local function settle()
     open = open - 1
