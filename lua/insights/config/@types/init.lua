@@ -4,10 +4,10 @@
 --- LuaLS diagnostics — required from config/init.lua, returns nothing usable.
 
 ---@alias Insights.CompressEngine
----| '"auto"'        # tar on Unix, Compress-Archive on Windows (default)
+---| '"auto"'        # tar on Unix, PowerShell on Windows (default)
 ---| '"tar"'         # find + tar → .tar.gz  (Unix/macOS)
 ---| '"zip"'         # find + zip → .zip     (Unix/macOS, requires zip)
----| '"powershell"'  # PowerShell Compress-Archive → .zip  (Windows)
+---| '"powershell"'  # PowerShell + .NET ZipFile → .zip  (Windows)
 
 ---@alias Insights.SymbolScope "cwd"|"buffer"
 ---@alias Insights.ImportsEngine "auto"|"treesitter"|"ripgrep"

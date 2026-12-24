@@ -102,7 +102,7 @@ return function(H)
 
     windows = true
     run_compress({ engine = "auto", outdir = "" })
-    H.contains(shell.calls[2], "Compress-Archive", "and PowerShell on Windows")
+    H.contains(shell.calls[2], "ZipFile", "and PowerShell on Windows")
     windows = false
 
     -- outdir resolution: "" places `compressed/` inside the directory itself.
@@ -142,9 +142,10 @@ return function(H)
     local ok_p, msg_p = run_compress({ engine = "powershell", outdir = "" })
     H.ok(ok_p, "the PowerShell engine reports success")
     H.contains(shell.calls[1], "Get-ChildItem", "listing with Get-ChildItem")
-    H.contains(shell.calls[1], "-notlike '*\\.git\\*'", "and filtering .git out, not foo.git")
+    H.contains(shell.calls[1], "$item.Name -eq '.git'", "and leaving out .git itself, not foo.git")
     H.excludes(shell.calls[1], "Out-File", "never redirecting to a file in the shell")
-    H.contains(shell.calls[2], "Compress-Archive", "then archiving")
+    H.contains(shell.calls[2], "CreateEntryFromFile", "then archiving")
+    H.contains(shell.calls[2], "$item.Name -eq '.git'", "what the listing names")
     H.contains(msg_p, ".zip", "and the message names the archive")
     H.eq(
       -- Real Lua-side I/O, so "/" throughout even for the PowerShell
@@ -156,7 +157,7 @@ return function(H)
     )
     -- `-Path` reads `[x]` as a wildcard: the folder is not found, or another one is packed.
     H.contains(shell.calls[1], "-LiteralPath", "the listing takes the path as it is written")
-    H.contains(shell.calls[2], "Compress-Archive -LiteralPath", "and so does the archive")
+    H.contains(shell.calls[2], "Get-Item -Force -LiteralPath", "and so does the archive")
     windows = false
     shell.answer = { ok = true, stdout = "", stderr = "" }
 
@@ -208,7 +209,7 @@ return function(H)
     compress.compress(dir, { engine = "powershell", outdir = "" }, function(_, m)
       msg_a = m
     end)
-    H.contains(msg_a or "", "Compress-Archive failed", "and so does Compress-Archive")
+    H.contains(msg_a or "", "powershell failed", "and so does the PowerShell one")
     windows = false
 
     package.loaded["insights.util.platform"].run_shell = function(cmd, cb)

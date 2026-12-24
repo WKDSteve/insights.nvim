@@ -69,7 +69,7 @@ return function(H)
       H.excludes(res.stdout or "", "INJECTED", "tree: no script text taken from the name")
 
       -- compress (two more PowerShell processes per name, so only the
-      -- representative ones): listing and Compress-Archive both run, the
+      -- representative ones): listing and archiving both run, the
       -- archive exists
       if compress_names[name] then
         local done, ok, msg

@@ -383,7 +383,7 @@ local function check_compress()
 
   if effective == "powershell" then
     if platform_is_windows() then
-      ok_s("engine=powershell — PowerShell Compress-Archive available")
+      ok_s("engine=powershell — PowerShell zip engine available")
     else
       warn_s("engine=powershell requested but not on Windows", {
         "Set compress.engine to 'tar', 'zip' or 'auto' on this platform",

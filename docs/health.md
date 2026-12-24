@@ -19,7 +19,7 @@ Fifteen sections. Most degrade gracefully — a missing optional tool is
 | Optional: PDF export | pdfport.nvim, only relevant when `metrics.output_file` ends in `.pdf` |
 | Tree-sitter | nvim-treesitter, the optional Lua scanner backend |
 | Configuration | Dumps the active config summary: `symbols.default_scope`, `symbols.languages`, `symbols.cache.enabled`, `metrics.output_file`, `tree.outdir`, `imports.enable`, `imports.engine` |
-| Compress feature | Skipped (`info`) if `compress.enable = false`; otherwise checks the configured `engine`'s actual tool (PowerShell `Compress-Archive` / `tar` / `zip` / `find`) and whether `compress.outdir` exists or can be created |
+| Compress feature | Skipped (`info`) if `compress.enable = false`; otherwise checks the configured `engine`'s actual tool (PowerShell / `tar` / `zip` / `find`) and whether `compress.outdir` exists or can be created |
 | Hover contribution | Whether insights registers anything into hover.nvim, and separately the import-index freshness the hover reads from (cold / stale / warm) |
 | Symbol cache | Whether a cache exists for the current cwd, its path, and (implicitly) whether `:Insights cache build` has ever run there |
 | Todo comments | Skipped (`info`) if `todos.enable = false`; otherwise the keyword and word counts, a `warn` per keyword whose colour category resolves to no colour, `rg` for the scan (`error` if missing) with the UI `todos.search.ui` resolves to, and whether the in-buffer highlight is on |
