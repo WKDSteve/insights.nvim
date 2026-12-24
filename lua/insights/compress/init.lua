@@ -156,7 +156,7 @@ function engines.tar(path, outdir, on_complete)
 
   local cmd_list = "find "
     .. vim.fn.shellescape(path)
-    .. " -not -path '*/.git/*' > "
+    .. " -name .git -prune -o -print > "
     .. vim.fn.shellescape(list_path)
   -- A bare name: tar matches the pattern against the member names (`<name>/.git/...`), so the absolute path that
   -- stood here never matched and the whole repository history went into the archive.
@@ -195,16 +195,17 @@ function engines.zip(path, outdir, on_complete)
 
   local cmd_list = "find "
     .. vim.fn.shellescape(path)
-    .. " -not -path '*/.git/*' > "
+    .. " -name .git -prune -o -print > "
     .. vim.fn.shellescape(list_path)
-  -- zip --exclude uses shell-glob paths relative to the source root
+  -- zip --exclude uses shell-glob paths relative to the source root. The slash in front: `.git` itself, at any depth
+  -- and also as the file a worktree or submodule has, as with tar; `foo.git/` is a folder like any other.
   local cmd_arc = "cd "
     .. parent
     .. " && zip -r "
     .. vim.fn.shellescape(part)
     .. " "
     .. vim.fn.shellescape(member(name))
-    .. " --exclude '*.git/*'"
+    .. " --exclude '*/.git' '*/.git/*'"
   for _, pattern in ipairs(own_files(path, { out_path, part, list_path })) do
     cmd_arc = cmd_arc .. " " .. pattern
   end
