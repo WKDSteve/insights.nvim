@@ -149,6 +149,9 @@ return function(H)
       "C:\\p\\a.txt\nC:\\p\\b.txt",
       "with the listing written from Lua, one path per line"
     )
+    -- `-Path` reads `[x]` as a wildcard: the folder is not found, or another one is packed.
+    H.contains(shell.calls[1], "-LiteralPath", "the listing takes the path as it is written")
+    H.contains(shell.calls[2], "Compress-Archive -LiteralPath", "and so does the archive")
     windows = false
     shell.answer = { ok = true, stdout = "", stderr = "" }
 
