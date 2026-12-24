@@ -110,7 +110,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `conflicts_spec.lua` | the blocking and non-blocking scans against a fake git, every failure mode, and the quickfix payload |
 | `compress_tree_spec.lua` | all three compression engines and both tree backends (Unix and Windows), built and inspected rather than run |
 | `compress_commands_spec.lua` | the same two features on awkward paths (a trailing slash, a leading dash, brackets, `%`, a project below `node_modules`) and after a failed run; what the real `tar`, `zip` and `find` make of the commands is on `sheets/insights-archives.sheet.lua` |
-| `compress_powershell_spec.lua` | Windows only, real `powershell`: what the zip of the PowerShell engine holds (no `.git`, not itself), and that a failed run keeps the older archive |
+| `compress_powershell_spec.lua` | Windows only, real `powershell`: what the zip of the PowerShell engine holds (no `.git`, not itself), and that a failed run keeps the older archive; the command as a whole is on `sheets/insights-archives-windows.sheet.lua` |
 | `run_shell_signal_spec.lua` | that a shell command ended by a signal is a failure |
 | `devserver_spec.lua` | the pattern match that decides whether a terminal job is a dev server, and the tracking ledger |
 | `devserver_extra_spec.lua` | `consider`/`ask`/`kill_all`/`chan_cmd`, and `kill_tree`'s fallback from the process group to the plain pid |
