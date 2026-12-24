@@ -237,7 +237,13 @@ return function(H)
       H.ok(none_err, "...and says so")
 
       -- open() to the quickfix list goes through lib.nvim.ui.list.qf.
-      local count = todos.open({ ui = "qf" })
+      local count
+      todos.open({ ui = "qf" }, function(n)
+        count = n
+      end)
+      vim.wait(2000, function()
+        return count ~= nil
+      end)
       H.eq(count, 4, "open returns the count")
       H.eq(#qf_calls, 1, "quickfix populated once")
       H.eq(#qf_calls[1].items, 4, "...with every entry")

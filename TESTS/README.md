@@ -85,6 +85,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | --- | --- |
 | `symbols_patterns_parser_spec.lua` | pattern/extension selection, language detection, `func_type` inference, and the `--vimgrep` reader (including signature balancing and truncation) |
 | `scan_rg_spec.lua` | the rg command builder, and `exec_sync`/`run` against a replaced `vim.system`: success, "no matches", a real failure, and the timeout |
+| `todos_async_spec.lua` | `:Insights todos` returns before rg is through, a newer scan stops the older one and alone reports, and relative hits survive a `:cd` |
 | `scan_ripgreprc_spec.lua` | that the user's `RIPGREP_CONFIG_PATH` changes none of the four rg commands (the real rg runs) |
 | `scan_cache_spec.lua` | the on-disk JSON cache and every invalidation reason (version, cwd, TTL, source mtime) |
 | `symbols_ts_lua_spec.lua` | the three Tree-sitter Lua scanners — functions, tables, strings — against real buffers |
