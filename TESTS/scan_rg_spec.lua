@@ -156,6 +156,13 @@ return function(H)
     H.eq(#failed, 0, "a real failure returns no lines")
     H.contains(failed_err or "", "lua: rg exited 2", "and an error naming the label and the code")
 
+    -- Exit 2 with matches: one file or folder could not be read, everything else was searched.
+    fake_system({ code = 2, stdout = "a.lua:1:1:x\n", stderr = "rg: b.lua: Permission denied" })
+    local partial, partial_err = rg.run({ "rg" }, "lua")
+    H.eq(partial[1], "a.lua:1:1:x", "one unreadable file does not take the other hits with it")
+    H.eq(partial_err, nil, "and is not an error of the search")
+    fake_system({ code = 2, stdout = "", stderr = "bad pattern" })
+
     local unlabelled = select(2, rg.run({ "rg" }))
     H.contains(unlabelled or "", "rg: rg exited 2", "the label defaults to `rg`")
 
