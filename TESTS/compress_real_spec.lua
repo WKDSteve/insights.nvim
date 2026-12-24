@@ -168,6 +168,27 @@ local dir = %q
       )
     end
     H.eq(#keep[4], 3, "nothing half-written is left behind: " .. table.concat(keep[4], ", "))
+
+    -- The project tree: excludes look below the project. A project that itself lives under a folder of that name
+    -- was excluded as a whole.
+    put("node_modules/app [1]/a b.txt")
+    put("node_modules/app [1]/node_modules/dep.js")
+    put("node_modules/app [1]/skip/x.txt")
+    local tree = child([[
+      require("insights.config").setup({ tree = {
+        outdir = dir .. "/tree-out",
+        exclude_patterns = { "*/node_modules/*", dir .. "/node_modules/app ?1]/skip/*" },
+      } })
+      vim.fn.chdir(dir .. "/node_modules/app [1]")
+      local tree = require("insights.tree")
+      tree.count_files(done)
+      finished(1)
+      tree.write_tree(done)
+      finished(2)
+      result = { out[1].extra, vim.fn.readfile(out[2].extra) }
+    ]])
+    H.eq(tree[1], 1, "the project's own file is counted, its dependencies are not")
+    H.eq(tree[2][1], "a b.txt", "and listed, relative to the project")
     -- NEXT
   end)
 
