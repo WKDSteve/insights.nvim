@@ -364,6 +364,11 @@ word set. `<Tab>` completes both. With no UI token the report goes to
 `todos.search.ui` — `"auto"` by default, which takes snacks, telescope or
 fzf-lua in that order and the quickfix list when none is installed.
 
+The command does not wait for ripgrep: the editor stays usable and the report
+appears when the search is through (given up on after
+`symbols.indexing.timeout_ms`). Running it again stops the search that is still
+going, and only the newest one reports.
+
 The scan matches the keywords as whole words, case-sensitively, and does
 **not** require a colon after them: `-- TODO rewrite` and `-- TODO: rewrite`
 are both annotations, because both are how they get written. A host that

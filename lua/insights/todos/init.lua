@@ -256,24 +256,22 @@ function M.words_for(keywords)
   return out
 end
 
----Scan the tree for annotation comments.
----
----One ripgrep pass, case-sensitive regardless of a `--smart-case` in the
----user's ripgrep config, since the point of an upper-case keyword is
----that `todo` in prose is not one. Sorted by file then line, so the report
----reads in tree order.
----@param opts { keywords?: string[], cwd?: string }|nil
----@return Insights.Todos.Entry[] entries
+---@class Insights.Todos.Plan
+---@field cmd string[]
+---@field words string[]|nil  The keyword filter's words; nil = no filter.
+
+---@internal
+---The rg command for `opts`, or why there is none.
+---@param opts { keywords?: string[], cwd?: string }
+---@return Insights.Todos.Plan|nil plan
 ---@return string|nil err
-function M.scan(opts)
-  opts = opts or {}
-  local cfg = config()
-  local search = cfg.search or {}
+local function plan_scan(opts)
+  local search = config().search or {}
   local rg = require("insights.scan.rg")
 
   local words = M.words_for(opts.keywords)
   if opts.keywords and #opts.keywords > 0 and not words then
-    return {}, "no known keyword in the filter"
+    return nil, "no known keyword in the filter"
   end
   local cmd = rg.build_cmd(M.rg_pattern(words), search.extensions or {}, {
     cwd = opts.cwd,
@@ -283,12 +281,15 @@ function M.scan(opts)
   })
   -- Before the pattern (second-to-last element, the cwd is last).
   table.insert(cmd, #cmd - 1, "--case-sensitive")
+  return { cmd = cmd, words = words }
+end
 
-  local lines, err = rg.run(cmd, "todos")
-  if err then
-    return {}, err
-  end
-
+---@internal
+---Turn rg's `--vimgrep` lines into entries, sorted by file then line.
+---@param lines string[]
+---@param words string[]|nil
+---@return Insights.Todos.Entry[]
+local function collect(lines, words)
   -- Resolved once for the whole scan rather than via a per-hit `classify()`
   -- call: `words` is invariant across this loop, but `classify` rebuilds
   -- the alternation string (to know what to look up in `regex_cache`) on
@@ -331,7 +332,53 @@ function M.scan(opts)
     end
     return a.lnum < b.lnum
   end)
-  return entries, nil
+  return entries
+end
+
+---Scan the tree for annotation comments and wait for the result.
+---
+---For the headless CLI and Lua callers that need a return value; whatever a
+---key or a command starts uses `scan_async`.
+---
+---One ripgrep pass, case-sensitive regardless of a `--smart-case` in the
+---user's ripgrep config, since the point of an upper-case keyword is
+---that `todo` in prose is not one. Sorted by file then line, so the report
+---reads in tree order.
+---@param opts { keywords?: string[], cwd?: string }|nil
+---@return Insights.Todos.Entry[] entries
+---@return string|nil err
+function M.scan(opts)
+  local plan, plan_err = plan_scan(opts or {})
+  if not plan then
+    return {}, plan_err
+  end
+  local lines, err = require("insights.scan.rg").run(plan.cmd, "todos")
+  if err then
+    return {}, err
+  end
+  return collect(lines, plan.words), nil
+end
+
+---`scan` without waiting: `cb(entries, err)` runs on the main loop once rg is
+---through or was stopped at the time limit (`symbols.indexing.timeout_ms`).
+---@param opts { keywords?: string[], cwd?: string }|nil
+---@param cb fun(entries: Insights.Todos.Entry[], err: string|nil)
+---@return { kill: fun() } handle  stops rg; the callback still runs
+function M.scan_async(opts, cb)
+  local plan, plan_err = plan_scan(opts or {})
+  if not plan then
+    vim.schedule(function()
+      cb({}, plan_err)
+    end)
+    return { kill = function() end }
+  end
+  return require("insights.scan.rg").run_async(plan.cmd, "todos", function(lines, err)
+    if err then
+      cb({}, err)
+    else
+      cb(collect(lines, plan.words), nil)
+    end
+  end)
 end
 
 ---Whichever UI is actually available, best first.
@@ -431,18 +478,33 @@ function M.show(entries, ui, title)
   })
 end
 
----Scan and show. The entry point `:Insights todos` and the keymaps use.
----@param opts { keywords?: string[], ui?: string, cwd?: string }|nil
----@return integer count
-function M.open(opts)
-  opts = opts or {}
-  local cfg = config()
-  if not cfg.enable then
-    notify.warn("todos feature is disabled (set todos.enable = true in setup)")
-    return 0
-  end
+-- The scan `open` is waiting for. Only the newest one reports.
+local generation = 0
+---@type { kill: fun() }|nil
+local pending = nil
 
-  local entries, err = M.scan({ keywords = opts.keywords, cwd = opts.cwd })
+---@internal
+---rg prints paths relative to the directory it was started in. After a `:cd`
+---while it ran they would point into the other tree.
+---@param entries Insights.Todos.Entry[]
+---@param root string  the working directory at the start of the scan
+local function anchor(entries, root)
+  if vim.fn.getcwd() == root then
+    return
+  end
+  for _, e in ipairs(entries) do
+    if not (e.filename:match("^%a:[/\\]") or e.filename:match("^[/\\]")) then
+      e.filename = vim.fs.normalize(vim.fs.joinpath(root, e.filename))
+    end
+  end
+end
+
+---@internal
+---@param opts { keywords?: string[], ui?: string, cwd?: string }
+---@param entries Insights.Todos.Entry[]
+---@param err string|nil
+---@return integer count
+local function report(opts, entries, err)
   if err then
     notify.error(err)
     return 0
@@ -462,6 +524,43 @@ function M.open(opts)
   end
   M.show(entries, opts.ui, title)
   return #entries
+end
+
+---Scan and show. The entry point `:Insights todos` and the keymaps use.
+---
+---Returns at once; the report appears when rg is through. A second call while
+---one is running stops it, and only the newest scan reports.
+---@param opts { keywords?: string[], ui?: string, cwd?: string }|nil
+---@param on_done fun(count: integer)|nil  after the report; not called for a superseded scan
+function M.open(opts, on_done)
+  opts = opts or {}
+  local cfg = config()
+  if not cfg.enable then
+    notify.warn("todos feature is disabled (set todos.enable = true in setup)")
+    if on_done then
+      on_done(0)
+    end
+    return
+  end
+
+  generation = generation + 1
+  local mine = generation
+  if pending then
+    pending.kill()
+  end
+
+  local root = vim.fn.getcwd()
+  pending = M.scan_async({ keywords = opts.keywords, cwd = opts.cwd }, function(entries, err)
+    if mine ~= generation then
+      return
+    end
+    pending = nil
+    anchor(entries, root)
+    local count = report(opts, entries, err)
+    if on_done then
+      on_done(count)
+    end
+  end)
 end
 
 ---Split `:Insights todos` tokens into a UI and a keyword filter. Tokens are
