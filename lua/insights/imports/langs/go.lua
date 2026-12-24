@@ -42,11 +42,38 @@ local function module_path(cwd)
   return found
 end
 
+---@internal
+--- `src` with its comments blanked out, every byte and line in its place. A comment marker inside a string is taken
+--- for one too; that only matters below the imports, which come first in a Go file and contain neither.
+---@param src string
+---@return string
+local function without_comments(src)
+  local out, pos = {}, 1
+  while true do
+    local s = src:find("/[/%*]", pos)
+    if not s then
+      break
+    end
+    local e
+    if src:sub(s + 1, s + 1) == "/" then
+      e = (src:find("\n", s, true) or #src + 1) - 1
+    else
+      e = select(2, src:find("*/", s + 2, true)) or #src
+    end
+    out[#out + 1] = src:sub(pos, s - 1)
+    out[#out + 1] = (src:sub(s, e):gsub("[^\n]", " "))
+    pos = e + 1
+  end
+  out[#out + 1] = src:sub(pos)
+  return table.concat(out)
+end
+
 --- Scan Go source text for import specs.
 ---@param src string
 ---@return { module: string, name: string|nil, lnum: integer }[]
 function M.scan_source(src)
   local result = {}
+  src = without_comments(src)
   local starts = util.line_starts(src)
 
   -- Grouped: import ( … )

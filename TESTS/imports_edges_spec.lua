@@ -79,6 +79,21 @@ return function(H)
       "a.css:-:1 | b:x:2 | c:y:3",
       "JS: each import has its own name and line"
     )
+
+    -- Go: comments inside the import block.
+    local grouped = scan("go", {
+      "import (",
+      '  "fmt" // printing (and more)',
+      '  // "old/pkg"',
+      '  /* "older/pkg" ) */',
+      '  "os"',
+      ")",
+    })
+    H.eq(
+      grouped:gsub(":%d+", ""), -- the lines: see imports_langs_detail_spec
+      "fmt:- | os:-",
+      "Go: a bracket in a comment does not end the block, and what is commented out is not imported"
+    )
     -- NEXT
   end)
 
