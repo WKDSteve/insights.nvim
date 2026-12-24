@@ -60,6 +60,6 @@ run.
 | Code | Meaning |
 | --- | --- |
 | 0 | Done (findings alone do not change it, unless `--strict`). |
-| 1 | `--strict` and something was found, or an analysis failed (for example `metrics` found no file to analyze). |
+| 1 | `--strict` and something was found, or an analysis failed (for example `metrics` found no file to analyze, or a ripgrep run of `scan` was stopped by the time limit). |
 | 2 | Usage: an unknown command or option, a root that is no folder, a `--keywords` filter with no known keyword, an unknown `--lang`. |
 | 3 | The environment: ripgrep missing for `scan` or `todos`, `lib.nvim` not found, or the analysis raised. |

@@ -358,6 +358,7 @@ end
 ---@param stats Insights.Symbols.BuildStats
 ---@return table[] entries
 ---@return string status_message
+---@return string|nil failure  why this is not the index: a pass was stopped, or there are only errors
 local function settle(cfg, entries, errors, stats)
   local c = cfg.symbols.cache
   if #errors > 0 then
@@ -380,13 +381,15 @@ local function settle(cfg, entries, errors, stats)
     end
   end
 
+  local failure = (stats.incomplete or #entries == 0) and errors[1] or nil
   return entries,
     string.format(
       "indexed %d symbols in %d files (%ds)",
       stats.total_symbols,
       stats.total_files,
       stats.duration
-    )
+    ),
+    failure
 end
 
 ---@internal
