@@ -29,6 +29,14 @@ return function(H)
   local windows = false
   local clipboard = { ok = true, text = nil }
 
+  -- The archivers write `<archive>.<pid>.part`, which the module moves into place: leave one, as they would.
+  local function archive(cmd, ok)
+    local part = cmd:match("([^'\"]+%.part)")
+    if ok and part and not cmd:find("^find") then
+      vim.fn.writefile({ "archive" }, cmd:match("'(/[^']+%.part)'") or part)
+    end
+  end
+
   package.loaded["insights.util.platform"] = {
     is_windows = function()
       return windows
@@ -39,6 +47,7 @@ return function(H)
     run_shell = function(cmd, cb)
       shell.calls[#shell.calls + 1] = cmd
       local a = shell.answer
+      archive(cmd, a.ok)
       cb(a.ok, a.stdout, a.stderr)
     end,
     copy_to_clipboard = function(text)
