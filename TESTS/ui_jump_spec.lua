@@ -123,6 +123,21 @@ return function(H)
     H.ok(ok_none, "telescope: nothing selected is not an error: " .. tostring(none_err))
     local ok_empty, empty_err = pcall(fzf_opts.actions.default, {})
     H.ok(ok_empty, "fzf: neither: " .. tostring(empty_err))
+
+    -- `:Insights smells` indents its lines, and its paths are relative to the folder it was given.
+    follow("   " .. plain .. ":2   defer      500    vim.defer_fn(f, 500)")
+    H.eq(select(1, here()), plain, "an indented line is followed to the file")
+    H.eq(select(2, here()), 2, "at its line")
+    vim.fn.mkdir(dir .. "/proj", "p")
+    vim.fn.writefile({ "-- x", "vim.defer_fn(f, 500)" }, dir .. "/proj/smelly.lua")
+    vim.cmd("silent! %bwipeout!")
+    require("insights.smells").run({ root = dir .. "/proj" })
+    local hit
+    for _, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+      hit = line:find("smelly.lua:2", 1, true) and line or hit
+    end
+    follow(hit)
+    H.eq(select(1, here()), dir .. "/proj/smelly.lua", "a report on another folder too")
     -- NEXT
   end)
 
