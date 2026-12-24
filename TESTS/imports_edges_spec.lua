@@ -72,6 +72,13 @@ return function(H)
       "a.h:-:3",
       "C: an unfinished include does not run into the next lines"
     )
+
+    -- No semicolons: a side-effect import must not swallow the import after it.
+    H.eq(
+      scan("javascript", { 'import "a.css"', 'import x from "b"', 'import { y } from "c"' }),
+      "a.css:-:1 | b:x:2 | c:y:3",
+      "JS: each import has its own name and line"
+    )
     -- NEXT
   end)
 

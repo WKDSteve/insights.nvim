@@ -88,17 +88,22 @@ function M.scan_source(src)
     if not s then
       break
     end
-    mark(s, e)
-    local lnum = util.lnum_at(starts, s)
-    local entries = parse_clause(clause)
-    if #entries == 0 then
-      result[#result + 1] = { module = mod, lnum = lnum }
+    if clause:find("^[\"']") then
+      -- `import "a"` with no semicolon: the `from` belongs to a later statement.
+      pos = s + #"import"
     else
-      for _, en in ipairs(entries) do
-        result[#result + 1] = { module = mod, name = en.name, field = en.field, lnum = lnum }
+      mark(s, e)
+      local lnum = util.lnum_at(starts, s)
+      local entries = parse_clause(clause)
+      if #entries == 0 then
+        result[#result + 1] = { module = mod, lnum = lnum }
+      else
+        for _, en in ipairs(entries) do
+          result[#result + 1] = { module = mod, name = en.name, field = en.field, lnum = lnum }
+        end
       end
+      pos = e + 1
     end
-    pos = e + 1
   end
 
   -- 2. side-effect only: import "mod" (the frontier: not the end of a string that says "import")
