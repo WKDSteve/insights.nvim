@@ -23,6 +23,7 @@ is the short version of all of it.
 | [automatic-triggers.md](automatic-triggers.md) | The four things that act without being asked, and why only those four |
 | [hover.md](hover.md) | Resting the cursor on a dotted module name and getting what it is — the hover.nvim integration and what it costs |
 | [WORKFLOW.md](WORKFLOW.md) | The different question: not what each feature does, but which one answers which everyday question about a codebase |
+| [GLOSSARY.md](GLOSSARY.md) | What the words in the commands and reports mean |
 
 ## Why it is the way it is
 

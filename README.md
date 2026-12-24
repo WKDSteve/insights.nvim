@@ -73,6 +73,7 @@ each page answers.
 - [Requirements](docs/installation.md#requirements) — Neovim version, required plugins and CLI tools.
 - [Installation](docs/installation.md) — every package manager, and the automatic-trigger caveat.
 - [Quickstart](docs/quickstart.md) — the first thing to run after installing.
+- [Glossary](docs/GLOSSARY.md) — the words used here and in the reports.
 
 ### Configuration
 
