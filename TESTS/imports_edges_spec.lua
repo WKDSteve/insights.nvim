@@ -94,6 +94,35 @@ return function(H)
       "fmt:- | os:-",
       "Go: a bracket in a comment does not end the block, and what is commented out is not imported"
     )
+
+    -- `:cd` while the scan runs.
+    write("one/a.lua", { 'local x = require("mod.x")' })
+    write("two/b.lua", { "return 1" })
+    vim.fn.chdir(dir .. "/one")
+    index.forget()
+    local real_schedule = vim.schedule
+    for i = 1, 60 do
+      write(("one/many/f%02d.lua"):format(i), { 'require("mod.many")' })
+    end
+    vim.schedule = function(fn) -- between two chunks
+      vim.schedule = real_schedule
+      vim.fn.chdir(dir .. "/two")
+      real_schedule(fn)
+    end
+    local ok_scan, moved = pcall(scan_async)
+    vim.schedule = real_schedule
+    H.ok(ok_scan, tostring(moved))
+    for _, e in ipairs(moved.entries) do
+      if vim.fn.filereadable(e.filename) ~= 1 then
+        error("the report names a file that cannot be opened from here: " .. e.filename)
+      end
+    end
+    vim.fn.chdir(dir .. "/one")
+    local left = index.get()
+    H.ok(
+      not left or not left.data.entries[1].filename:find("^/"),
+      "the index has paths relative to its project, or nothing"
+    )
     -- NEXT
   end)
 
