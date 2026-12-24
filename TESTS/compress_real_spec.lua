@@ -6,11 +6,11 @@
 
 return function(H)
   if vim.fn.has("win32") == 1 then
-    print("      (skipped: the tar/zip engines are Unix-only)")
+    print("n/a  the tar and zip engines are Unix-only")
     return
   end
   if vim.fn.executable("tar") == 0 or vim.fn.executable("zip") == 0 then
-    print("      (skipped: needs tar and zip)")
+    print("n/a  needs tar and zip")
     return
   end
 
