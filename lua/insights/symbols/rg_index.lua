@@ -101,7 +101,8 @@ local function start_progress(total, style)
   return handle
 end
 
----@alias Insights.Symbols.BuildStats { total_files: integer, total_symbols: integer, duration: number }
+---`incomplete`: a pass was stopped before it was through, the entries are not the whole index.
+---@alias Insights.Symbols.BuildStats { total_files: integer, total_symbols: integer, duration: number, incomplete?: boolean }
 ---@alias Insights.Symbols.BuildCb fun(entries: table[], errors: string[], stats: Insights.Symbols.BuildStats, cancelled: boolean)
 
 ---@internal
@@ -210,7 +211,7 @@ function M.build_async(cfg, cb)
 
   ---@param passes Insights.Symbols.Pass[]
   local function run_passes(passes)
-    local results, pass_errors = {}, {}
+    local results, pass_errors, incomplete = {}, {}, false
     local pending, started = #passes, 0
 
     local function finish()
@@ -240,7 +241,9 @@ function M.build_async(cfg, cb)
         entries, parse_errors = {}, { "parse failed: " .. tostring(entries) }
       end
       vim.list_extend(errors, parse_errors)
-      cb(entries, errors, stats_for(entries, t0), false)
+      local stats = stats_for(entries, t0)
+      stats.incomplete = incomplete
+      cb(entries, errors, stats, false)
     end
 
     if #passes == 0 then
@@ -266,8 +269,10 @@ function M.build_async(cfg, cb)
       procs[i] = rg.run_async(
         rg.build_cmd(pass.patterns, pass.exts, rg_opts),
         pass.language,
-        function(lines, err)
+        function(lines, err, code)
           results[i], pass_errors[i] = lines, err
+          -- Exit 2 is rg's own answer and the next run gives the same one; anything else (time limit, killed) is not.
+          incomplete = incomplete or (err ~= nil and code ~= 2)
           procs[i] = nil
           pending = pending - 1
           if progress and not cancelled then
@@ -366,7 +371,7 @@ local function settle(cfg, entries, errors, stats)
     )
   end
 
-  if c.enabled and #entries > 0 then
+  if c.enabled and #entries > 0 and not stats.incomplete then
     local ok, err = cache.save(c.dir, "symbols", entries, M.cache_variant(cfg.symbols))
     if not ok then
       notify.warn("cache save failed: " .. tostring(err))
