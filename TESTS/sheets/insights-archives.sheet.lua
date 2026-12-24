@@ -1,10 +1,10 @@
 -- Feature sheet: what the real sh, tar, zip and find make of the commands of `:Insights compress`, tree and count, on
 -- folders that need care: a trailing slash, `.git`, a leading dash, brackets, a run that fails, a project below
 -- `node_modules`, a percent sign. compress_commands_spec checks the text of the commands; which member ends up in an
--- archive shows only here. The plain run on a small project is on insights-files.
+-- archive shows only here. No `feature`: CI takes the skip of such a sheet for a missing program, and on Windows this
+-- one is skipped by design. The plain run on a small project is on insights-files.
 return {
   id = "insights.archives",
-  feature = "insights.project",
   title = ":Insights compress, tree and count with the real tar, zip and find on awkward folders",
   sizes = { { rows = 40, cols = 160 } },
   requires = {
