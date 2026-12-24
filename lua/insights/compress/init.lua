@@ -16,6 +16,8 @@ local notify = require("insights.util.notify").create("[insights.compress]")
 local expand_path = require("lib.nvim.cross.fs.expand_path")
 local ps_escape = require("lib.nvim.cross.powershell").escape_single
 
+local uv = vim.uv or vim.loop
+
 local M = {}
 
 -- ---------------------------------------------------------------------------
@@ -61,6 +63,59 @@ end
 local engines = {}
 
 ---@internal
+---Where the archiver writes until it is through: next to the archive, so the rename stays on one file system, and
+---unique per Neovim.
+---@param out_path string
+---@return string
+local function part_path(out_path)
+  return ("%s.%d.part"):format(out_path, uv.os_getpid())
+end
+
+---@internal
+---Put the finished `part` in the place of `out_path`. A rename, except where it would do more than change the
+---content: a link or a file with several hard links is written through, a write-protected one is left alone.
+---@param part string
+---@param out_path string
+---@return string|nil err
+local function publish(part, out_path)
+  local st = uv.fs_lstat(out_path)
+  if st and not uv.fs_access(out_path, "W") then
+    uv.fs_unlink(part)
+    return "cannot write " .. out_path
+  end
+  if not (st and (st.type == "link" or st.nlink > 1)) and uv.fs_rename(part, out_path) then
+    return nil
+  end
+  -- Also the way out when the rename is refused (Windows, while a program holds the archive open).
+  local ok, err = uv.fs_copyfile(part, out_path)
+  uv.fs_unlink(part)
+  return not ok and tostring(err) or nil
+end
+
+---@internal
+---The end of an archiver run: the result goes to `on_complete`, the archive to its place only when it is whole.
+---@param label string       the archiver, for the message
+---@param part string
+---@param out_path string
+---@param on_complete fun(success: boolean, message: string)
+---@return fun(ok: boolean, stdout: string, stderr: string)
+local function archived(label, part, out_path, on_complete)
+  return function(ok, _, err)
+    if not ok then
+      uv.fs_unlink(part)
+      on_complete(false, label .. " failed: " .. err)
+      return
+    end
+    local publish_err = publish(part, out_path)
+    if publish_err then
+      on_complete(false, label .. " failed: " .. publish_err)
+    else
+      on_complete(true, "compressed → " .. out_path)
+    end
+  end
+end
+
+---@internal
 ---The name the archiver packs, relative to the parent directory: `-x` would be read as options, `./-x` is a path.
 ---@param name string
 ---@return string
@@ -95,6 +150,7 @@ end
 function engines.tar(path, outdir, on_complete)
   local name = vim.fn.fnamemodify(path, ":t")
   local out_path = outdir .. "/" .. name .. ".tar.gz"
+  local part = part_path(out_path)
   local list_path = outdir .. "/file-list.txt"
   local parent = vim.fn.shellescape(vim.fn.fnamemodify(path, ":h"))
 
@@ -105,12 +161,12 @@ function engines.tar(path, outdir, on_complete)
   -- A bare name: tar matches the pattern against the member names (`<name>/.git/...`), so the absolute path that
   -- stood here never matched and the whole repository history went into the archive.
   local cmd_arc = "tar --exclude=" .. vim.fn.shellescape(".git")
-  for _, pattern in ipairs(own_files(path, { out_path, list_path })) do
+  for _, pattern in ipairs(own_files(path, { out_path, part, list_path })) do
     cmd_arc = cmd_arc .. " --exclude=" .. pattern
   end
   cmd_arc = cmd_arc
     .. " -czf "
-    .. vim.fn.shellescape(out_path)
+    .. vim.fn.shellescape(part)
     .. " -C "
     .. parent
     .. " "
@@ -121,13 +177,7 @@ function engines.tar(path, outdir, on_complete)
       on_complete(false, "file listing failed: " .. err1)
       return
     end
-    platform.run_shell(cmd_arc, function(ok2, _, err2)
-      if not ok2 then
-        on_complete(false, "tar failed: " .. err2)
-      else
-        on_complete(true, "compressed → " .. out_path)
-      end
-    end)
+    platform.run_shell(cmd_arc, archived("tar", part, out_path, on_complete))
   end)
 end
 
@@ -139,6 +189,7 @@ end
 function engines.zip(path, outdir, on_complete)
   local name = vim.fn.fnamemodify(path, ":t")
   local out_path = outdir .. "/" .. name .. ".zip"
+  local part = part_path(out_path)
   local list_path = outdir .. "/file-list.txt"
   local parent = vim.fn.shellescape(vim.fn.fnamemodify(path, ":h"))
 
@@ -150,11 +201,11 @@ function engines.zip(path, outdir, on_complete)
   local cmd_arc = "cd "
     .. parent
     .. " && zip -r "
-    .. vim.fn.shellescape(out_path)
+    .. vim.fn.shellescape(part)
     .. " "
     .. vim.fn.shellescape(member(name))
     .. " --exclude '*.git/*'"
-  for _, pattern in ipairs(own_files(path, { out_path, list_path })) do
+  for _, pattern in ipairs(own_files(path, { out_path, part, list_path })) do
     cmd_arc = cmd_arc .. " " .. pattern
   end
 
@@ -163,13 +214,7 @@ function engines.zip(path, outdir, on_complete)
       on_complete(false, "file listing failed: " .. err1)
       return
     end
-    platform.run_shell(cmd_arc, function(ok2, _, err2)
-      if not ok2 then
-        on_complete(false, "zip failed: " .. err2)
-      else
-        on_complete(true, "compressed → " .. out_path)
-      end
-    end)
+    platform.run_shell(cmd_arc, archived("zip", part, out_path, on_complete))
   end)
 end
 

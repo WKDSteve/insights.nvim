@@ -115,6 +115,59 @@ local dir = %q
     H.ok(vim.tbl_contains(own[2], "own [x]/compressed/mine.txt"), "zip packs that file too")
     H.falsy(vim.tbl_contains(own[2], "own [x]/compressed/own [x].zip"), "zip: not itself")
     H.falsy(vim.tbl_contains(own[2], "own [x]/compressed/file-list.txt"), "nor the listing")
+
+    -- A run that fails leaves the archive of the last one alone, and a run that works replaces it: `zip` adds to an
+    -- existing file, so a source file deleted since stayed in the archive.
+    put("keep/a.txt")
+    put("keep/b.txt")
+    local keep = child([[
+      local compress = require("insights.compress")
+      local base = dir .. "/keep/compressed/keep"
+      result = {}
+      for i, engine in ipairs({ "tar", "zip" }) do
+        local file = base .. (engine == "tar" and ".tar.gz" or ".zip")
+        local list = engine == "tar" and "tar tzf " or "unzip -Z1 "
+        compress.compress(dir .. "/keep", { engine = engine, outdir = "" }, done)
+        finished(3 * i - 2)
+        -- a broken archiver in front of the real one
+        local bin = dir .. "/bin"
+        vim.fn.mkdir(bin, "p")
+        local fake = '#!/bin/sh\nfor a in "$@"; do case "$a" in /*keep.*) echo broken > "$a";; esac; done\nexit 2'
+        vim.fn.writefile(vim.split(fake, "\n"), bin .. "/" .. engine)
+        vim.fn.setfperm(bin .. "/" .. engine, "rwxr-xr-x")
+        local platform = require("insights.util.platform")
+        local run_shell = platform.run_shell
+        platform.run_shell = function(cmd, cb)
+          return run_shell("PATH='" .. bin .. "':$PATH; " .. cmd, cb)
+        end
+        compress.compress(dir .. "/keep", { engine = engine, outdir = "" }, done)
+        finished(3 * i - 1)
+        platform.run_shell = run_shell
+        local after_failure = sh(list .. "'" .. file .. "'")
+        vim.fn.rename(dir .. "/keep/b.txt", dir .. "/b.txt")
+        compress.compress(dir .. "/keep", { engine = engine, outdir = "" }, done)
+        finished(3 * i)
+        result[i] = { after_failure = after_failure, after_delete = sh(list .. "'" .. file .. "'") }
+        vim.fn.rename(dir .. "/b.txt", dir .. "/keep/b.txt")
+      end
+      result.out = out
+      result.files = vim.fn.readdir(dir .. "/keep/compressed")
+      result = { result[1], result[2], out, result.files }
+    ]])
+    for i, engine in ipairs({ "tar", "zip" }) do
+      H.falsy(keep[3][3 * i - 1].ok, engine .. ": the broken run reports a failure")
+      H.ok(
+        vim.tbl_contains(keep[i].after_failure, "keep/b.txt"),
+        engine .. ": and the previous archive is still whole"
+      )
+      H.ok(keep[3][3 * i].ok, engine .. ": the next run works: " .. tostring(keep[3][3 * i].msg))
+      H.ok(vim.tbl_contains(keep[i].after_delete, "keep/a.txt"), engine .. ": it has the files")
+      H.falsy(
+        vim.tbl_contains(keep[i].after_delete, "keep/b.txt"),
+        engine .. ": a file deleted since is not in the new archive"
+      )
+    end
+    H.eq(#keep[4], 3, "nothing half-written is left behind: " .. table.concat(keep[4], ", "))
     -- NEXT
   end)
 
