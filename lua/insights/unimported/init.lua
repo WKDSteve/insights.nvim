@@ -26,6 +26,11 @@ local function used_components(lines)
   return require("lib.lua.tables").dedup_list(order)
 end
 
+---What may stand before a declaration, and what declares a name.
+local MODIFIERS = { "export", "default", "declare", "abstract", "async" }
+local DECLARATIONS =
+  { "local", "const", "let", "var", "function", "class", "interface", "type", "enum" }
+
 ---@internal
 ---Is `name` bound in this file — imported, or declared locally?
 ---
@@ -48,16 +53,22 @@ local function is_bound(lines, name)
     if line:match("^%s*import%s") and line:match(word) then
       return true
     end
-    -- const Button = … / function Button(…) / class Button …
-    if
-      line:match("^%s*local%s+" .. word)
-      or line:match("^%s*const%s+" .. word)
-      or line:match("^%s*let%s+" .. word)
-      or line:match("^%s*var%s+" .. word)
-      or line:match("^%s*function%s+" .. word)
-      or line:match("^%s*class%s+" .. word)
-      or line:match("^%s*export%s+.*" .. word .. "%s*=")
-    then
+    -- const Button = … / function Button(…) / class Button … / interface Props …, with any modifiers in front
+    local decl, stripped = line:match("^%s*(.*)$"), 1
+    while stripped > 0 do
+      stripped = 0
+      for _, modifier in ipairs(MODIFIERS) do
+        local n
+        decl, n = decl:gsub("^" .. modifier .. "%s+", "")
+        stripped = stripped + n
+      end
+    end
+    for _, keyword in ipairs(DECLARATIONS) do
+      if decl:match("^" .. keyword .. "%s+" .. word) then
+        return true
+      end
+    end
+    if line:match("^%s*export%s+.*" .. word .. "%s*=") then
       return true
     end
     -- Astro/Svelte dynamic import: const Button = await import("…")
