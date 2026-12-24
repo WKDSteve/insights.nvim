@@ -335,7 +335,7 @@ already collects.
 :Insights conflicts
 ```
 
-Asks git for files in the unmerged state (`git diff --diff-filter=U`) and puts
+Asks git (`git status --porcelain`) for files in the unmerged state and puts
 them in the quickfix list, then `:copen`. Runs automatically on `VimEnter` —
 see [Automatic triggers](automatic-triggers.md).
 
