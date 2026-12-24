@@ -34,9 +34,25 @@ end
 ---`force_new` is set -- so we never hijack an *existing scratch buffer's own
 ---window* either (that buffer is typically `bufhidden = "wipe"`, and
 ---swapping it out from under itself would silently destroy it).
+---
+---With `asked` (a report that took a while) it is the window the report was
+---asked from, without moving the focus; nil when that one is closed or shows
+---another buffer by now, so what the user went on to is never replaced.
 ---@param force_new boolean|nil
----@return integer win
-local function target_window(force_new)
+---@param asked Insights.Scratch.Asked|nil
+---@return integer|nil win
+local function target_window(force_new, asked)
+  if asked then
+    if not api.nvim_win_is_valid(asked.win) or api.nvim_win_get_buf(asked.win) ~= asked.buf then
+      return nil
+    end
+    if is_usable_window(asked.win) then
+      return asked.win
+    end
+    if api.nvim_get_current_win() ~= asked.win then
+      return nil
+    end
+  end
   if not force_new then
     if is_usable_window(api.nvim_get_current_win()) then
       return api.nvim_get_current_win()
@@ -51,6 +67,12 @@ local function target_window(force_new)
   vim.cmd("botright split")
   return api.nvim_get_current_win()
 end
+
+---Where a report was asked for. Taken before a scan that does not block: the user may be in another window, or have
+---opened another buffer, when it is through.
+---@class Insights.Scratch.Asked
+---@field win integer
+---@field buf integer
 
 ---Extra buffer-local keymap to install in a scratch buffer.
 ---@class ScratchKeymap
@@ -111,10 +133,12 @@ end
 ---Open a scratch buffer containing `lines`, closing on `q` / `<Esc>`.
 ---@param lines string[]
 ---@param title string|nil
----@param opts { keymaps: ScratchKeymap[]|nil, new_window: boolean|nil }|nil
+---@param opts { keymaps: ScratchKeymap[]|nil, new_window: boolean|nil, asked: Insights.Scratch.Asked|nil }|nil
 ---   extra buffer-local keymaps; `new_window = true` forces a fresh split
 ---   instead of possibly reusing (and thereby destroying) the current
----   window's own scratch buffer -- see `show_help`'s fallback above.
+---   window's own scratch buffer -- see `show_help`'s fallback above;
+---   `asked` puts it into that window, and keeps it as a hidden buffer that
+---   is named to the user when the window went on to something else.
 ---@return integer|nil bufnr
 function M.open(lines, title, opts)
   if not lines or #lines == 0 then
@@ -137,13 +161,33 @@ function M.open(lines, title, opts)
   -- Display in a normal window; never replace a sidebar's buffer (neo-tree
   -- would misread the buffer name as a path, and BufEnter-driven plugins can
   -- error on the transient buffer id).
-  local win = target_window(opts and opts.new_window)
-  api.nvim_win_set_buf(win, buf)
+  local win = target_window(opts and opts.new_window, opts and opts.asked)
+  if win then
+    api.nvim_win_set_buf(win, buf)
+  else
+    api.nvim_set_option_value("bufhidden", "hide", { buf = buf })
+    api.nvim_set_option_value("buflisted", true, { buf = buf })
+    notify.info(
+      ("%s is ready, its window is in other use: :buffer %d"):format(title or "The report", buf)
+    )
+  end
 
   local ui_cfg = require("insights.config").get().ui or {}
   local km = { noremap = true, silent = true, buffer = buf }
   local close_keys = ui_cfg.close_keys or { "q", "<Esc>" }
-  window.nice_quit(win, { keys = close_keys })
+  if win then
+    window.nice_quit(win, { keys = close_keys })
+  else
+    -- shown later: from then on it is like any other report
+    api.nvim_create_autocmd("BufWinEnter", {
+      buffer = buf,
+      once = true,
+      callback = function()
+        api.nvim_set_option_value("bufhidden", "wipe", { buf = buf })
+        window.nice_quit(api.nvim_get_current_win(), { keys = close_keys })
+      end,
+    })
+  end
 
   local help_rows = { { lhs = table.concat(close_keys, ", "), desc = "Close" } }
 
