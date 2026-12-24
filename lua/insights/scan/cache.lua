@@ -137,15 +137,23 @@ end
 ---@param ns  string
 ---@param entries table[]  must each have a `.filename` field
 ---@param variant string|nil  see `cache_path`
----@param scan { cwd?: string }|nil  the directory the entries were scanned in, when it may not be the current one
+---@param scan { cwd?: string, started_at?: integer }|nil  the directory the entries were scanned in and when that
+---scan began (`os.time()`), for a scan that ran while the editor took input
 ---@return boolean, string|nil
 function M.save(dir, ns, entries, variant, scan)
   local cwd = scan and scan.cwd or vim.fn.getcwd()
+  local started_at = scan and scan.started_at
   local index_entries = {}
   for _, e in ipairs(entries) do
+    local mtime = get_mtime(e.filename) or os.time()
+    -- Written since the scan began: rg may have read the version before. Recorded as older than it is, so the next
+    -- load finds it changed.
+    if started_at and mtime >= started_at then
+      mtime = started_at - 1
+    end
     index_entries[#index_entries + 1] = {
       entry = e,
-      file_mtime = get_mtime(e.filename) or os.time(),
+      file_mtime = mtime,
       indexed_at = os.time(),
     }
   end
