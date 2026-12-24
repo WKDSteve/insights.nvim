@@ -112,6 +112,12 @@ local function setup_devserver(cfg)
     local chan = vim.b[ev.buf].terminal_job_id
     if chan then
       devserver.consider(chan, devserver.chan_cmd(chan, ev.buf))
+      -- The channel's argv stays the shell's whatever runs in it: the title is the only sign of the program. Until
+      -- one is set, `term_title` is the buffer name (`term://<cwd>//<pid>:<shell>`), which says nothing.
+      local title = vim.b[ev.buf].term_title
+      if type(title) == "string" and not vim.startswith(title, "term://") then
+        devserver.consider(chan, title)
+      end
     end
   end, {
     group = grp,

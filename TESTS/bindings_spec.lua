@@ -166,6 +166,32 @@ return function(H)
     H.ok(dev_events.TermRequest, "and so is a terminal title change")
     H.ok(dev_events.VimLeavePre, "and tracked servers are killed on exit")
 
+    -- The command typed into an open shell: the channel's argv is the shell, the title names the program.
+    do
+      local devserver = require("insights.devserver")
+      local real_consider, real_cmd = devserver.consider, devserver.chan_cmd
+      local considered = {}
+      devserver.consider = function(_, cmd)
+        considered[#considered + 1] = cmd
+      end
+      devserver.chan_cmd = function()
+        return "/bin/bash"
+      end
+      local term = vim.api.nvim_create_buf(false, true)
+      vim.b[term].terminal_job_id = 4711
+      vim.b[term].term_title = "npm run dev"
+      vim.api.nvim_exec_autocmds("TermRequest", { group = "Insights_devserver", buffer = term })
+      local titled = vim.tbl_contains(considered, "npm run dev")
+      considered = {}
+      vim.b[term].term_title = "term://~/vite-app//4711:/bin/bash"
+      vim.api.nvim_exec_autocmds("TermRequest", { group = "Insights_devserver", buffer = term })
+      local initial = vim.tbl_contains(considered, "term://~/vite-app//4711:/bin/bash")
+      devserver.consider, devserver.chan_cmd = real_consider, real_cmd
+      vim.api.nvim_buf_delete(term, { force = true })
+      H.ok(titled, "a program's title is considered although the channel has an argv")
+      H.falsy(initial, "the name Neovim gives a new terminal is no title")
+    end
+
     local todos_events = {}
     for _, a in ipairs(autocmds_of("Insights_todos")) do
       todos_events[a.event] = true
