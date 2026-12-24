@@ -114,7 +114,7 @@ function M.analyze_file(filepath)
     return st
   end
 
-  local in_block = false
+  local in_block = false ---@type string|false  what closes the open block comment
 
   for line in fh:lines() do
     st.total_lines = st.total_lines + 1
@@ -128,11 +128,12 @@ function M.analyze_file(filepath)
       if in_block then
         comment_part = code_part
         code_part = ""
-        if trimmed:find("%]%]") then
+        if trimmed:find(in_block, 1, true) then
           in_block = false
         end
-      elseif trimmed:match("^%-%-%[%[") then
-        in_block = true
+      elseif trimmed:match("^%-%-%[=*%[") then
+        local close = "]" .. trimmed:match("^%-%-%[(=*)%[") .. "]"
+        in_block = not trimmed:find(close, 1, true) and close
         comment_part = code_part
         code_part = ""
       else
