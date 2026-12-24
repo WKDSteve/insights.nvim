@@ -4,7 +4,7 @@
 :checkhealth insights
 ```
 
-Fifteen sections. Most degrade gracefully — a missing optional tool is
+Sixteen sections. Most degrade gracefully — a missing optional tool is
 `info`, not `warn`; only a missing **required** piece (`lib.nvim`, `ui.nvim`'s
 `ui.kit`, an unsatisfiable Neovim version) is `error`.
 
@@ -16,6 +16,7 @@ Fifteen sections. Most degrade gracefully — a missing optional tool is
 | Neovim version | `>= 0.9` required (`error` below it); separately notes whether `vim.system` (0.10+) is available, since async tree/count paths need it |
 | External tools | `rg` (ripgrep — required for the symbol indexer, `error` if missing); PowerShell on Windows / `find`+`sed` on Unix for the file tree |
 | Optional pickers | telescope.nvim / fzf-lua — `info` either way, since the scratch-buffer fallback always works |
+| Optional: inline graph preview | images.nvim, which shows the import graph inline; `info` when it is missing |
 | Optional: PDF export | pdfport.nvim, only relevant when `metrics.output_file` ends in `.pdf` |
 | Tree-sitter | nvim-treesitter, the optional Lua scanner backend |
 | Configuration | Dumps the active config summary: `symbols.default_scope`, `symbols.languages`, `symbols.cache.enabled`, `metrics.output_file`, `tree.outdir`, `imports.enable`, `imports.engine` |

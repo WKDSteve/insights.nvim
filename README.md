@@ -86,14 +86,14 @@ each page answers.
 ### What it does
 
 - [Features](docs/FEATURES/README.md) — every module and what it does.
-- [Automatic triggers](docs/automatic-triggers.md) — the `conflicts`, `unimported` and `devserver` autocmds, and how dev-server tracking works.
+- [Automatic triggers](docs/automatic-triggers.md) — the `conflicts`, `unimported`, `devserver` and `todos.highlight` autocmds, and how dev-server tracking works.
 - [Workflow](docs/WORKFLOW.md) — which feature answers which everyday question about a codebase, rather than what each one does.
 - [Hover](docs/hover.md) — the hover.nvim contribution: why a cold index says nothing, and why a module nobody imports is silence rather than a zero.
 
 ### Under the hood
 
 - [Architecture](docs/architecture.md) — source tree layout and module responsibilities.
-- [Health check](docs/health.md) — the thirteen `:checkhealth insights` sections, and which findings are actually problems.
+- [Health check](docs/health.md) — the sixteen `:checkhealth insights` sections, and which findings are actually problems.
 
 ### Working on it
 
