@@ -189,6 +189,18 @@ local dir = %q
     ]])
     H.eq(tree[1], 1, "the project's own file is counted, its dependencies are not")
     H.eq(tree[2][1], "a b.txt", "and listed, relative to the project")
+
+    -- A percent sign in the project's name is text, not a replacement reference.
+    put("100% %1/a.txt")
+    local percent = child([[
+      require("insights.config").setup({ tree = { outdir = dir .. "/tree-out" } })
+      vim.fn.chdir(dir .. "/100% %1")
+      local ok, err = pcall(require("insights.tree").write_tree, done)
+      if ok then finished(1) end
+      result = { ok, tostring(err), out[1] and out[1].extra or "" }
+    ]])
+    H.ok(percent[1], "write_tree does not raise: " .. percent[2])
+    H.contains(percent[3], "/100% %1-tree.txt", "and names the file after the project")
     -- NEXT
   end)
 
