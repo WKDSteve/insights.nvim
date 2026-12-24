@@ -123,6 +123,26 @@ return function(H)
       not left or not left.data.entries[1].filename:find("^/"),
       "the index has paths relative to its project, or nothing"
     )
+
+    -- A file saved while the scan runs may have been read before.
+    index.forget()
+    scan_async(function() end)
+    H.eq(index.get().stale, false, "a scan nothing happened to is fresh")
+    for _, warm in ipairs({ true, false }) do
+      if not warm then
+        index.forget()
+      end
+      local real = vim.schedule
+      vim.schedule = function(fn)
+        vim.schedule = real
+        vim.api.nvim_exec_autocmds("BufWritePost", {})
+        real(fn)
+      end
+      local ok_write, write_err = pcall(scan_async)
+      vim.schedule = real
+      H.ok(ok_write, tostring(write_err))
+      H.eq(index.get().stale, true, "a write during the scan leaves it stale")
+    end
     -- NEXT
   end)
 

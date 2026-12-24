@@ -19,6 +19,9 @@ local _by_cwd = {}
 ---@type boolean Guard for the invalidation autocmd; module-local, not global.
 local _hooked = false
 
+---@type integer Writes seen so far, see `begin`.
+local _writes = 0
+
 ---@internal
 --- Normalise a directory to the shape `vim.fn.getcwd()` hands back, so a
 --- caller passing a path with backslashes or a trailing slash finds the entry
@@ -31,7 +34,7 @@ local function key(dir)
 end
 
 ---@internal
---- Mark every entry stale on the next write.
+--- Mark every entry stale on the next write, and count the writes for the scans that are running.
 ---
 --- Every entry rather than the written file's own project: a session has one
 --- working directory in practice, and deciding which tree a path belongs to
@@ -48,6 +51,7 @@ local function hook_invalidation()
   _hooked = true
   local group = vim.api.nvim_create_augroup("InsightsImportIndex", { clear = true })
   local function mark_stale()
+    _writes = _writes + 1
     for _, entry in pairs(_by_cwd) do
       entry.stale = true
     end
@@ -69,16 +73,26 @@ local function hook_invalidation()
   })
 end
 
+--- To be called when a scan starts; `put` takes the answer. A file written while the scan runs may have been read
+--- before that, so the result is stale from the beginning.
+---@return integer
+function M.begin()
+  hook_invalidation()
+  return _writes
+end
+
 --- Remember the result of a full scan.
 ---@param cwd string|nil defaults to the current working directory
 ---@param data ImportData
+---@param begun integer|nil what `begin` answered, for a scan the editor did not wait for
 ---@return nil
-function M.put(cwd, data)
+function M.put(cwd, data, begun)
   if type(data) ~= "table" then
     return
   end
   hook_invalidation()
-  _by_cwd[key(cwd)] = { data = data, built_at = os.time(), stale = false }
+  local stale = begun ~= nil and begun ~= _writes
+  _by_cwd[key(cwd)] = { data = data, built_at = os.time(), stale = stale }
 end
 
 --- The remembered scan for `cwd`, or nil when there has not been one.

@@ -388,8 +388,9 @@ end
 ---@param cb fun(data: ImportData)
 function M.scan_cwd_async(cb)
   local cwd = vim.fn.getcwd()
+  local begun = require("insights.imports.index").begin()
   build_worklist_async(cwd, function(todo, methods)
-    M._scan_worklist(cwd, todo, methods, cb)
+    M._scan_worklist(cwd, todo, methods, cb, begun)
   end)
 end
 
@@ -399,7 +400,8 @@ end
 ---@param todo table[]
 ---@param methods table<string,string>
 ---@param cb fun(data: ImportData)
-function M._scan_worklist(cwd, todo, methods, cb)
+---@param begun integer|nil  `index.begin` at the start of the scan
+function M._scan_worklist(cwd, todo, methods, cb, begun)
   local raw = {}
   local CHUNK = 40
   local i = 1
@@ -412,7 +414,7 @@ function M._scan_worklist(cwd, todo, methods, cb)
     local data = build_data(raw, methods, cwd)
     -- The index holds paths relative to its project; after a `:cd` these are not.
     if vim.fn.getcwd() == cwd then
-      require("insights.imports.index").put(cwd, data)
+      require("insights.imports.index").put(cwd, data, begun)
     end
     if h then
       h:finish(string.format("%d import(s) in %d file(s)", #data.entries, #todo))
