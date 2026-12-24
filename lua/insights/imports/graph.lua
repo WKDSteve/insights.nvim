@@ -159,6 +159,11 @@ function M.render(dot_source, out_png, layout, on_done)
           on_done(nil, "graphviz failed: " .. why)
           return
         end
+        -- A process ended by a signal has code 0; the file may be the last run's.
+        if (result.signal or 0) ~= 0 then
+          on_done(nil, "graphviz was killed (signal " .. result.signal .. ")")
+          return
+        end
         if vim.fn.filereadable(out_png) == 0 then
           on_done(nil, "graphviz produced no output file")
           return
