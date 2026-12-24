@@ -113,6 +113,23 @@ local function to_lines(out)
   return vim.split(out:gsub("\r?\n$", ""), "\r?\n")
 end
 
+---Exit code `vim.system` reports when its `timeout` killed the process. rg
+---itself only ever exits 0, 1 or 2.
+local TIMEOUT_CODE = 124
+
+---@internal
+---The exit code of a finished rg, `-1` when it was stopped before it was
+---through: `vim.system` reports a process a signal ended (the OOM killer) as
+---`code = 0, signal = N`, and half its output is not the answer.
+---@param res vim.SystemCompleted
+---@return integer
+local function exit_code(res)
+  if res.code == TIMEOUT_CODE or (res.signal or 0) ~= 0 then
+    return -1
+  end
+  return res.code
+end
+
 ---Execute rg and wait for it; returns (lines, exit_code).
 ---
 ---Deliberately `vim.system` + `vim.wait` rather than `vim.fn.systemlist`, even
@@ -148,12 +165,8 @@ function M.exec_sync(cmd)
     return {}, -1
   end
 
-  return to_lines(result.stdout), result.code
+  return to_lines(result.stdout), exit_code(result)
 end
-
----Exit code `vim.system` reports when its `timeout` killed the process. rg
----itself only ever exits 0, 1 or 2.
-local TIMEOUT_CODE = 124
 
 ---Execute rg without waiting: `cb(lines, exit_code)` runs on the main loop
 ---once the process is through, so it may touch `vim.api`/`vim.fn`.
@@ -170,7 +183,7 @@ function M.exec_async(cmd, cb)
   local proc
   local ok = pcall(function()
     proc = vim.system(cmd, { text = true, timeout = timeout_ms() }, function(res)
-      local code = res.code == TIMEOUT_CODE and -1 or res.code
+      local code = exit_code(res)
       local stdout = res.stdout
       vim.schedule(function()
         cb(to_lines(stdout), code)
@@ -205,7 +218,7 @@ local function classify(lines, code, label)
   elseif code == 1 then
     return {}, nil -- exit 1 = no matches, not an error
   elseif code == -1 then
-    return {}, string.format("%s: rg timed out or could not start", label or "rg")
+    return {}, string.format("%s: rg timed out, was killed or could not start", label or "rg")
   else
     return {}, string.format("%s: rg exited %d", label or "rg", code)
   end
