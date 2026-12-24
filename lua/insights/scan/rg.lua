@@ -217,6 +217,10 @@ local function classify(lines, code, label)
     return lines, nil
   elseif code == 1 then
     return {}, nil -- exit 1 = no matches, not an error
+  elseif code == 2 and #lines > 0 then
+    -- rg exits 2 for a single file or folder it may not read, after searching all the others. A run that could not
+    -- search at all (a bad pattern) prints nothing.
+    return lines, nil
   elseif code == -1 then
     return {}, string.format("%s: rg timed out, was killed or could not start", label or "rg")
   else
