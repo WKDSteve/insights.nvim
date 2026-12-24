@@ -69,7 +69,15 @@ return function(H)
       end)
     end
 
-    todos.open({ ui = "qf" }, on_done("first"))
+    local real_wait, waits = vim.wait, 0
+    vim.wait = function(...)
+      waits = waits + 1
+      return real_wait(...)
+    end
+    local opened, open_err = pcall(todos.open, { ui = "qf" }, on_done("first"))
+    vim.wait = real_wait
+    H.ok(opened, tostring(open_err))
+    H.eq(waits, 0, "open does not wait for rg")
     H.eq(#runs, 1, "one rg started")
     H.eq(#reports, 0, "open returns before rg is through")
     H.eq(runs[1].opts.timeout, 200, "rg runs under the configured time limit")
