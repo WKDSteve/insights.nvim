@@ -205,7 +205,6 @@ return function(H)
     end, 5)
     H.eq(png, nil, "a killed layout does not hand out the old image")
     H.contains(graph_err or "", "signal 9", "but says what happened")
-    -- NEXT
   end)
 
   vim.fn.executable = real_executable

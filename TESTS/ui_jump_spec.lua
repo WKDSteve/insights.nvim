@@ -155,7 +155,6 @@ return function(H)
     H.falsy(fzf_lines[1]:find("\n", 1, true), "fzf gets one line for it")
     telescope.open({ long }, "t")
     H.falsy(finder.entry_maker(long).display:find("\n", 1, true), "and so does telescope")
-    -- NEXT
   end)
 
   for name, mod in pairs(real) do

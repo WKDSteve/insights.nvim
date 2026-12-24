@@ -106,7 +106,7 @@ return function(H)
     { lua = true }
   )
   ok(
-    not vim.inspect(parsed):find("\\195%."),
+    not vim.inspect(parsed):find("\195%."),
     "nor in a shortened signature: " .. vim.inspect(parsed)
   )
 

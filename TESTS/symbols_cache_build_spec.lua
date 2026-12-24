@@ -109,7 +109,6 @@ return function(H)
     H.eq(edited, nil, "an index older than one of its files is not served")
     H.eq(reason, "source files changed", "and says why")
     vim.uv.fs_utime(src, os.time() - 100, os.time() - 100)
-    -- NEXT
   end)
 
   vim.fn.chdir(before)
