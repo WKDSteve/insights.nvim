@@ -71,6 +71,23 @@ return function(H)
   H.eq(expired, nil, "a cache older than the TTL is a miss")
   H.contains(expired_reason or "", "expired", "and says so")
 
+  -- A header field of the wrong type: a miss, not an error.
+  for _, bad in ipairs({ vim.NIL, "yesterday", {} }) do
+    blob = json.read(stats.path)
+    blob.indexed_at = bad
+    vim.fn.writefile({ vim.json.encode(blob) }, stats.path)
+    local ok_bad, bad_hit = pcall(cache.load, cache_dir, "symbols", 60)
+    H.ok(ok_bad, "indexed_at = " .. vim.inspect(bad) .. " does not raise: " .. tostring(bad_hit))
+    H.eq(bad_hit, nil, "it is no cache")
+    blob.entries = vim.NIL
+    vim.fn.writefile({ vim.json.encode(blob) }, stats.path)
+    local ok_stats, bad_stats = pcall(cache.stats, cache_dir, "symbols")
+    H.ok(ok_stats, "nor do the stats: " .. tostring(bad_stats))
+    H.eq(bad_stats, nil, "which have nothing to report")
+    blob.entries = {}
+  end
+  cache.save(cache_dir, "symbols", { entry(src, "f") })
+
   -- Version ------------------------------------------------------------------
   blob = json.read(stats.path)
   blob.indexed_at = os.time()

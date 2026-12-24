@@ -105,7 +105,10 @@ function M.load(dir, ns, ttl_seconds, variant)
   -- (string, bool, ...) must degrade to "never expire" here rather than
   -- crash this comparison (ERR-22).
   if type(ttl_seconds) == "number" and ttl_seconds > 0 then
-    local age = os.time() - (decoded.indexed_at or 0)
+    if type(decoded.indexed_at) ~= "number" then
+      return nil, "corrupt cache: indexed_at is not a number"
+    end
+    local age = os.time() - decoded.indexed_at
     if age > ttl_seconds then
       return nil, string.format("expired (%ds old, TTL %ds)", age, ttl_seconds)
     end
@@ -201,11 +204,14 @@ function M.stats(dir, ns, variant)
   if not decoded then
     return nil, read_err or "unreadable cache file"
   end
+  if type(decoded.indexed_at) ~= "number" or type(decoded.entries) ~= "table" then
+    return nil, "corrupt cache"
+  end
   return {
     version = decoded.version,
     indexed_at = decoded.indexed_at,
     cwd = decoded.cwd,
-    entry_count = #(decoded.entries or {}),
+    entry_count = #decoded.entries,
     size_bytes = file_stat and file_stat.size or 0,
     path = path,
   }
