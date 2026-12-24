@@ -45,6 +45,7 @@ return function(H)
   local name = "app [1] it's"
   local app = dir .. "/" .. name
   local archive = app .. "/compressed/" .. name .. ".zip"
+  local links = { app .. "/up", app .. "/dep" }
 
   local function put(rel)
     vim.fn.mkdir(vim.fs.dirname(app .. "/" .. rel), "p")
@@ -95,6 +96,13 @@ return function(H)
       put(rel)
     end
     vim.fn.mkdir(app .. "/empty", "p")
+    -- Two junctions: one up to the project itself (following it never ends), one out to a folder beside it.
+    vim.fn.mkdir(dir .. "/store", "p")
+    vim.fn.writefile({ "x" }, dir .. "/store/dep.txt")
+    for link, target in pairs({ [links[1]] = app, [links[2]] = dir .. "/store" }) do
+      local made, err = vim.uv.fs_symlink(target, link, { dir = true, junction = true })
+      H.ok(made, "a junction: " .. tostring(err))
+    end
     local hide = powershell(
       "(Get-Item -LiteralPath '" .. quote(app .. "/hidden.txt") .. "').Attributes += 'Hidden'"
     )
@@ -125,6 +133,10 @@ return function(H)
         )
         H.falsy(entry == "hidden.txt", "run " .. run .. ": a hidden file stays out")
         H.falsy(
+          entry:find("^up/") or entry:find("^dep/"),
+          "run " .. run .. ": a junction is not entered, but " .. entry
+        )
+        H.falsy(
           entry:find(".zip", 1, true),
           "run " .. run .. ": the archive does not hold itself: " .. entry
         )
@@ -150,6 +162,15 @@ return function(H)
   for _, mod in ipairs(replaced) do
     package.loaded[mod] = saved[mod]
   end
-  cleanup()
+  -- The junctions go first, each on its own: the fixture is only removed when no link is left to delete through.
+  local unlinked = true
+  for _, link in ipairs(links) do
+    vim.uv.fs_rmdir(link)
+    unlinked = unlinked and vim.uv.fs_lstat(link) == nil
+  end
+  if unlinked then
+    cleanup()
+  end
   H.ok(ok_body, tostring(err_body))
+  H.ok(unlinked, "the junctions are removed")
 end

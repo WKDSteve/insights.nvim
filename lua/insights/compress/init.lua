@@ -299,8 +299,10 @@ end
 ---@internal
 ---The start of both PowerShell commands: `$root`, and `Get-Packed`, which lists what goes into the archive below a
 ---folder. `.git` is left out by name, whatever its attributes: `Compress-Archive` only passed over a hidden one, and
----the `config` of a visible one can hold credentials. Without `-Force` other hidden entries stay out. No double
----quotes: Windows PowerShell loses them on the way into `-Command`.
+---the `config` of a visible one can hold credentials. Without `-Force` other hidden entries stay out. A linked folder
+---(junction, directory symlink) is left out as `Compress-Archive` left it out: one that points to a parent would never
+---end. Cloud placeholders are reparse points without a `LinkType` and are packed. No double quotes: Windows
+---PowerShell loses them on the way into `-Command`.
 ---@param path string
 ---@param own string[] the files this module writes, which may lie below `path`
 ---@return string
@@ -316,6 +318,7 @@ local function walk_script(path, own)
     "| ForEach-Object { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($_) };",
     "function Get-Packed($dir) { foreach ($item in Get-ChildItem -LiteralPath $dir) {",
     "if ($item.Name -eq '.git' -or $own -contains $item.FullName) { continue };",
+    "if ($item.PSIsContainer -and @('Junction', 'SymbolicLink') -contains $item.LinkType) { continue };",
     "$item; if ($item.PSIsContainer) { Get-Packed $item.FullName } } };",
   }, " ")
 end
