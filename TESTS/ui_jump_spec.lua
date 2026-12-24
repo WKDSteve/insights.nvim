@@ -99,6 +99,23 @@ return function(H)
       H.eq(select(1, here()), colon, "and so does the fzf action")
       H.eq(select(2, here()), 3, "at the line")
     end
+
+    -- The file got shorter since the scan (a cached index): its last line, not an error.
+    local ok_follow, follow_err = follow(plain .. ":99  [local] x")
+    H.ok(ok_follow, "the follow key does not raise past the end: " .. tostring(follow_err))
+    H.eq(select(2, here()), 3, "it goes to the last line")
+    local entry = { filename = plain, lnum = 99, func_type = "local", name = "x" }
+    vim.cmd("silent! %bwipeout!")
+    fzf.open({ entry }, "t")
+    local ok_fzf, fzf_err = pcall(fzf_opts.actions.default, { fzf_lines[1] })
+    H.ok(ok_fzf, "nor the fzf action: " .. tostring(fzf_err))
+    H.eq(select(2, here()), 3, "with the same line")
+    vim.cmd("silent! %bwipeout!")
+    telescope.open({ entry }, "t")
+    selected = finder.entry_maker(entry)
+    local ok_tele, tele_err = pcall(select_default)
+    H.ok(ok_tele, "nor the telescope one: " .. tostring(tele_err))
+    H.eq(select(2, here()), 3, "with the same line")
     -- NEXT
   end)
 

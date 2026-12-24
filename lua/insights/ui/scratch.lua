@@ -151,9 +151,8 @@ function M.open(lines, title, opts)
     map("n", ui_cfg.follow_key, function()
       local line = api.nvim_get_current_line()
       local file, lnum = jump.parse(line)
-      if file then
-        vim.cmd("edit " .. vim.fn.fnameescape(file))
-        api.nvim_win_set_cursor(0, { lnum, 0 })
+      if file and lnum then
+        jump.open(file, lnum)
       end
     end, km, "insights: follow path:line")
     help_rows[#help_rows + 1] = { lhs = ui_cfg.follow_key, desc = "Follow path:line under cursor" }
