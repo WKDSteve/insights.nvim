@@ -224,15 +224,40 @@ return function(H)
     local capped_path = cache.stats(cache_dir, "capped").path
     local capped_blob = json.read(capped_path)
     local template = capped_blob.entries[1]
+    local real_max = cache.MAX_ENTRIES
+    cache.MAX_ENTRIES = 50
     local huge = {}
-    for i = 1, 20001 do
+    for i = 1, 51 do
       huge[i] = vim.deepcopy(template)
     end
     capped_blob.entries = huge
     json.write(capped_path, capped_blob)
     local over_cap, over_cap_reason = cache.load(cache_dir, "capped", 0)
+
+    -- What `load` would refuse is not written, and the smaller index before it does not stay in its place.
+    cache.save(cache_dir, "capped", many)
+    local too_many = {}
+    for i = 1, 51 do
+      too_many[i] = entry(src, "f" .. i)
+    end
+    local ok_over, err_over = cache.save(cache_dir, "capped", too_many)
+    local left = cache.stats(cache_dir, "capped")
+    cache.MAX_ENTRIES = real_max
     H.eq(over_cap, nil, "an entry count over the cap is rejected")
     H.contains(over_cap_reason or "", "corrupt cache", "not silently truncated")
+    H.eq(ok_over, false, "saving more than the cap is refused")
+    H.contains(err_over or "", "51 entries", "saying why")
+    H.eq(left, nil, "and leaves no older index behind")
+
+    -- A large project: every index that is written can be read again.
+    local large = {}
+    for i = 1, 20001 do
+      large[i] = entry(src, "f" .. i)
+    end
+    H.ok(cache.save(cache_dir, "large", large), "20001 symbols are saved")
+    local back, back_reason = cache.load(cache_dir, "large", 0)
+    H.ok(back, "and loaded: " .. tostring(back_reason))
+    H.eq(#back, 20001, "all of them")
   end
 
   -- stats distinguishes "no cache" from "cache present but unreadable"
