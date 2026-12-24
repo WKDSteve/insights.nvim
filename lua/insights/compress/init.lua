@@ -192,17 +192,20 @@ end
 ---@internal
 ---The exclude patterns for the files this module itself writes, quoted for the shell: with the default `outdir`
 ---they lie inside the directory being packed, and tar would put its own half-written output into the archive. Only
----these files, not the folder: `compressed/` may be the project's own.
+---these files, not the folder: `compressed/` may be the project's own. The `.part` of every run counts, not only of
+---this one: another Neovim may be packing the same project.
 ---@param path string
----@param files string[] absolute paths
+---@param out_path string the archive
+---@param list_path string
 ---@return string[]
-local function own_files(path, files)
+local function own_files(path, out_path, list_path)
   local out = {}
-  for _, file in ipairs(files) do
+  for _, own in ipairs({ { out_path, "" }, { out_path, ".*.part" }, { list_path, "" } }) do
+    local file, pattern = own[1], own[2]
     if file:sub(1, #path + 1) == path .. "/" then
       local name = member(vim.fn.fnamemodify(path, ":t")) .. file:sub(#path + 1)
       -- The archivers read a pattern: `[x]` in a directory name has to stand for itself.
-      out[#out + 1] = vim.fn.shellescape((name:gsub("[%*%?%[%]\\]", "\\%0")))
+      out[#out + 1] = vim.fn.shellescape(name:gsub("[%*%?%[%]\\]", "\\%0") .. pattern)
     end
   end
   return out
@@ -227,7 +230,7 @@ function engines.tar(path, outdir, on_complete)
   -- A bare name: tar matches the pattern against the member names (`<name>/.git/...`), so the absolute path that
   -- stood here never matched and the whole repository history went into the archive.
   local cmd_arc = "tar --exclude=" .. vim.fn.shellescape(".git")
-  for _, pattern in ipairs(own_files(path, { out_path, part, list_path })) do
+  for _, pattern in ipairs(own_files(path, out_path, list_path)) do
     cmd_arc = cmd_arc .. " --exclude=" .. pattern
   end
   cmd_arc = cmd_arc
@@ -272,7 +275,7 @@ function engines.zip(path, outdir, on_complete)
     .. " "
     .. vim.fn.shellescape(member(name))
     .. " --exclude '*/.git' '*/.git/*'"
-  for _, pattern in ipairs(own_files(path, { out_path, part, list_path })) do
+  for _, pattern in ipairs(own_files(path, out_path, list_path)) do
     cmd_arc = cmd_arc .. " " .. pattern
   end
 
@@ -301,24 +304,28 @@ end
 ---folder. `.git` is left out by name, whatever its attributes: `Compress-Archive` only passed over a hidden one, and
 ---the `config` of a visible one can hold credentials. Without `-Force` other hidden entries stay out. A linked folder
 ---(junction, directory symlink) is left out as `Compress-Archive` left it out: one that points to a parent would never
----end. Cloud placeholders are reparse points without a `LinkType` and are packed. No double quotes: Windows
----PowerShell loses them on the way into `-Command`.
+---end. A linked file is packed with the content of its target, as `zip` does it; one whose target is gone has none and
+---is left out. Cloud placeholders are reparse points without a `LinkType` and are packed. Left out as well: the files
+---this module writes, and the `.part` of any run (`own_files`). No double quotes: Windows PowerShell loses them on the
+---way into `-Command`.
 ---@param path string
----@param own string[] the files this module writes, which may lie below `path`
+---@param out_path string the archive
+---@param list_path string
 ---@return string
-local function walk_script(path, own)
-  local quoted = {}
-  for i, file in ipairs(own) do
-    quoted[i] = q(file)
-  end
+local function walk_script(path, out_path, list_path)
   return table.concat({
     "$ErrorActionPreference = 'Stop';",
     "$root = (Get-Item -Force -LiteralPath " .. q(path) .. ").FullName.TrimEnd('\\');",
-    "$own = @(" .. table.concat(quoted, ", ") .. ")",
+    "$own = @(" .. q(out_path) .. ", " .. q(list_path) .. ")",
     "| ForEach-Object { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($_) };",
+    "function Test-Target($file) { try { [IO.File]::OpenRead($file).Dispose(); $true }",
+    "catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] { $false } catch { $true } };",
     "function Get-Packed($dir) { foreach ($item in Get-ChildItem -LiteralPath $dir) {",
     "if ($item.Name -eq '.git' -or $own -contains $item.FullName) { continue };",
+    "if ($item.FullName.StartsWith($own[0] + '.', 'OrdinalIgnoreCase') -and $item.Name -match '[.][0-9]+[.]part$')",
+    "{ continue };",
     "if ($item.PSIsContainer -and @('Junction', 'SymbolicLink') -contains $item.LinkType) { continue };",
+    "if ($item.LinkType -eq 'SymbolicLink' -and -not (Test-Target $item.FullName)) { continue };",
     "$item; if ($item.PSIsContainer) { Get-Packed $item.FullName } } };",
   }, " ")
 end
@@ -338,15 +345,22 @@ function engines.powershell(path, outdir, on_complete)
   -- gets the same "/" the tar/zip engines already use for their own
   -- `list_path`, not the shell-facing backslash.
   local list_path = outdir .. "/file-list.txt"
-  local walk = walk_script(path, { out_path, part, list_path })
+  local walk = walk_script(path, out_path, list_path)
 
   -- The listing is written from Lua rather than piped into Out-File. Out-File
   -- defaults to UTF-16LE with a BOM in Windows PowerShell -- verified, not
   -- assumed -- so file-list.txt came out as wide characters while the Unix
   -- engines, redirecting through sh, wrote plain UTF-8 for the same listing.
   -- `-Encoding utf8` would only trade that for a UTF-8 BOM; writing it here
-  -- gives all three engines byte-identical output.
-  local cmd_list = walk .. " Get-Packed $root | ForEach-Object { $_.FullName }"
+  -- gives all three engines byte-identical output. The names come as UTF-8 bytes: PowerShell's own output is in the
+  -- code page of the console, where an umlaut is another byte and a name in another script is only question marks.
+  local cmd_list = table.concat({
+    walk,
+    "$out = [Console]::OpenStandardOutput();",
+    "Get-Packed $root | ForEach-Object {",
+    "$line = [Text.Encoding]::UTF8.GetBytes($_.FullName + [char]10); $out.Write($line, 0, $line.Length) };",
+    "$out.Flush()",
+  }, " ")
   -- Entry by entry: `Compress-Archive` takes a whole folder and cannot leave anything inside it out. As there, the
   -- folder's name leads every entry, and a folder gets an entry of its own when nothing in it is packed: it is empty, or
   -- holds only a `.git` or a link.

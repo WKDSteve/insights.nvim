@@ -91,8 +91,13 @@ return function(H)
       local own = pack(engine, dir .. "/own [x]")
       local excludes = own:sub((own:find("--exclude", 1, true)))
       local base = "own \\[x\\]/compressed/"
-      local target = "own \\[x\\]" .. vim.fs.basename(written):sub(#"own [x]" + 1) -- while the archiver runs
-      for _, file in ipairs({ "own \\[x\\]" .. ext, target, "file-list.txt" }) do
+      -- What an archiver writes while it runs, this one or that of another Neovim.
+      H.ok(
+        vim.fs.basename(written):find("^own %[x%]" .. vim.pesc(ext) .. "%.%d+%.part$"),
+        engine .. " writes to a name the pattern below covers: " .. written
+      )
+      local parts = "own \\[x\\]" .. ext .. ".*.part"
+      for _, file in ipairs({ "own \\[x\\]" .. ext, parts, "file-list.txt" }) do
         H.contains(excludes, quoted(base .. file), engine .. " leaves out " .. file)
       end
       H.excludes(
