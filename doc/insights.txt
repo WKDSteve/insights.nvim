@@ -70,7 +70,7 @@ Tab-completion works at every level.
 ==============================================================================
 2. REQUIREMENTS                                *insights-requirements*
 
-  • Neovim ≥ 0.9           (required)
+  • Neovim ≥ 0.11          (required)
   • lib.nvim                (required, shared notify + cross-platform helpers,
                              ui.kit for the dev-server prompt)
   • rg (ripgrep)            (required for symbol indexing)
@@ -1242,7 +1242,7 @@ After calling `setup()`, the following functions are available:
 <
 Reports:
 
-  Neovim version      Requires ≥ 0.9; notes vim.system availability (0.10+).
+  Neovim version      Requires ≥ 0.11; notes vim.system availability (0.10+).
   External tools      rg (required); PowerShell (Windows) or find/sed (Unix)
                       for the file tree.
   Optional pickers    telescope.nvim, fzf-lua.

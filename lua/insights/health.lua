@@ -116,12 +116,12 @@ end
 local function check_neovim()
   start_s("Neovim version")
   local v = vim.version()
-  if v.major > 0 or v.minor >= 9 then
-    ok_s(string.format("Neovim %d.%d.%d (>= 0.9 required)", v.major, v.minor, v.patch))
+  if v.major > 0 or v.minor >= 11 then
+    ok_s(string.format("Neovim %d.%d.%d (>= 0.11 required)", v.major, v.minor, v.patch))
   else
     err_s(
-      string.format("Neovim %d.%d.%d — insights requires 0.9+", v.major, v.minor, v.patch),
-      { "Upgrade Neovim to 0.9+" }
+      string.format("Neovim %d.%d.%d — insights requires 0.11+", v.major, v.minor, v.patch),
+      { "Upgrade Neovim to 0.11+" }
     )
   end
   if v.major > 0 or v.minor >= 10 then
