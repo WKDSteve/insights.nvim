@@ -121,7 +121,7 @@ local function prefilter_cmd(cwd, mods)
   if vim.fn.executable("rg") ~= 1 then
     return nil
   end
-  local cmd = { "rg", "--files-with-matches", "--no-heading", "--pcre2" }
+  local cmd = { "rg", "--files-with-matches", "--no-heading", "--pcre2", rg.NO_CONFIG }
   local filters = {}
   for _, lang_mod in ipairs(mods) do
     if lang_mod.rg_prefilter then
