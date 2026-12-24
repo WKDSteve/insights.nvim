@@ -8,6 +8,10 @@
 --- in this repo (likely stale, or an nvim-config planning doc) — verify or drop.
 local M = {}
 
+---In every rg command of this plugin: the user's `RIPGREP_CONFIG_PATH` file is written for the shell. A `--no-line-number`,
+---`--max-count`, `--glob` or `--heading` in it changes the output the parsers read, or which files are searched.
+M.NO_CONFIG = "--no-config"
+
 ---@alias Insights.Rg.Opts { cwd?: string, exclude_patterns?: string[], max_file_size_kb?: integer, follow_symlinks?: boolean }
 
 ---@internal
@@ -54,7 +58,7 @@ end
 ---@return string[]
 function M.build_cmd(pattern, extensions, opts)
   opts = opts or {}
-  local cmd = { "rg", "--vimgrep", "--no-heading", "--pcre2" }
+  local cmd = { "rg", "--vimgrep", "--no-heading", "--pcre2", M.NO_CONFIG }
   add_selection(cmd, extensions, opts)
 
   if type(pattern) == "table" then
@@ -77,7 +81,7 @@ end
 ---@return string[]
 function M.build_files_cmd(extensions, opts)
   opts = opts or {}
-  local cmd = { "rg", "--files" }
+  local cmd = { "rg", "--files", M.NO_CONFIG }
   add_selection(cmd, extensions, opts)
   cmd[#cmd + 1] = opts.cwd or "."
   return cmd

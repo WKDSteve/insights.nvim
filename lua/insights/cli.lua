@@ -340,7 +340,9 @@ local function unimported_files(root)
     end
   end
   if vim.fn.executable("rg") == 1 then
-    local res = vim.system({ "rg", "--files" }, { cwd = root, text = true }):wait()
+    local res = vim
+      .system({ "rg", "--files", require("insights.scan.rg").NO_CONFIG }, { cwd = root, text = true })
+      :wait()
     -- a process a signal ended is `code = 0, signal = N` with half the list: walk the tree instead
     if (res.signal or 0) == 0 and (res.code == 0 or res.code == 1) then
       for line in (res.stdout or ""):gmatch("[^\r\n]+") do
