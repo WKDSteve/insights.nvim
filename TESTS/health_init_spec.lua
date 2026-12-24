@@ -216,7 +216,7 @@ return function(H)
       health.check()
       compress_text = text_of("Compress feature")
       if require("insights.util.platform").is_windows() then
-        H.contains(compress_text, "Compress-Archive available", "on Windows that engine is fine")
+        H.contains(compress_text, "zip engine available", "on Windows that engine is fine")
       else
         H.contains(compress_text, "not on Windows", "elsewhere it is flagged")
       end

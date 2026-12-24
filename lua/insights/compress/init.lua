@@ -4,7 +4,7 @@
 --- Supported engines:
 ---   "tar"        — find + tar  → .tar.gz   (Unix/macOS)
 ---   "zip"        — find + zip  → .zip      (Unix/macOS, requires zip)
----   "powershell" — Compress-Archive → .zip (Windows)
+---   "powershell" — Get-ChildItem + .NET ZipFile → .zip (Windows)
 ---   "auto"       — tar on Unix, powershell on Windows (default)
 ---
 --- outdir resolution (compress.outdir in config):
@@ -297,19 +297,45 @@ local function q(s)
 end
 
 ---@internal
----Compress `path` into `outdir` via PowerShell's Compress-Archive (Windows).
+---The start of both PowerShell commands: `$root`, and `Get-Packed`, which lists what goes into the archive below a
+---folder. `.git` is left out by name, whatever its attributes: `Compress-Archive` only passed over a hidden one, and
+---the `config` of a visible one can hold credentials. Without `-Force` other hidden entries stay out. No double
+---quotes: Windows PowerShell loses them on the way into `-Command`.
+---@param path string
+---@param own string[] the files this module writes, which may lie below `path`
+---@return string
+local function walk_script(path, own)
+  local quoted = {}
+  for i, file in ipairs(own) do
+    quoted[i] = q(file)
+  end
+  return table.concat({
+    "$ErrorActionPreference = 'Stop';",
+    "$root = (Get-Item -Force -LiteralPath " .. q(path) .. ").FullName.TrimEnd('\\');",
+    "$own = @(" .. table.concat(quoted, ", ") .. ")",
+    "| ForEach-Object { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($_) };",
+    "function Get-Packed($dir) { foreach ($item in Get-ChildItem -LiteralPath $dir) {",
+    "if ($item.Name -eq '.git' -or $own -contains $item.FullName) { continue };",
+    "$item; if ($item.PSIsContainer) { Get-Packed $item.FullName } } };",
+  }, " ")
+end
+
+---@internal
+---Compress `path` into `outdir` via PowerShell and .NET's zip classes (Windows).
 ---@param path string
 ---@param outdir string
 ---@param on_complete fun(success: boolean, message: string)
 function engines.powershell(path, outdir, on_complete)
   local name = vim.fn.fnamemodify(path, ":t")
   local out_path = outdir .. "\\" .. name .. ".zip"
+  local part = part_path(out_path)
   -- Unlike `out_path` above (only ever seen by a real PowerShell command
   -- string), this one goes straight into `vim.fn.writefile` below -- real
   -- Lua-side I/O, which Neovim resolves the same way on every host, so it
   -- gets the same "/" the tar/zip engines already use for their own
   -- `list_path`, not the shell-facing backslash.
   local list_path = outdir .. "/file-list.txt"
+  local walk = walk_script(path, { out_path, part, list_path })
 
   -- The listing is written from Lua rather than piped into Out-File. Out-File
   -- defaults to UTF-16LE with a BOM in Windows PowerShell -- verified, not
@@ -317,16 +343,26 @@ function engines.powershell(path, outdir, on_complete)
   -- engines, redirecting through sh, wrote plain UTF-8 for the same listing.
   -- `-Encoding utf8` would only trade that for a UTF-8 BOM; writing it here
   -- gives all three engines byte-identical output.
-  local cmd_list = table.concat({
-    "Get-ChildItem -Recurse -LiteralPath " .. q(path),
-    "| Where-Object { $_.FullName -notlike '*\\.git\\*' }",
-    "| Select-Object -ExpandProperty FullName",
+  local cmd_list = walk .. " Get-Packed $root | ForEach-Object { $_.FullName }"
+  -- Entry by entry: `Compress-Archive` takes a whole folder and cannot leave anything inside it out. As there, the
+  -- folder's name leads every entry and an empty folder gets an entry of its own.
+  local cmd_arc = table.concat({
+    walk,
+    "Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem;",
+    "$part = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath("
+      .. q(part)
+      .. ");",
+    "[IO.File]::Delete($part);",
+    "$zip = [IO.Compression.ZipFile]::Open($part, 'Create');",
+    "try { Get-Packed $root | ForEach-Object {",
+    "$entry = "
+      .. q(name .. "/")
+      .. " + $_.FullName.Substring($root.Length + 1).Replace('\\', '/');",
+    "if (-not $_.PSIsContainer) {",
+    "$null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entry) }",
+    "elseif (-not (Get-ChildItem -LiteralPath $_.FullName)) { $null = $zip.CreateEntry($entry + '/') }",
+    "} } finally { $zip.Dispose() }",
   }, " ")
-  local cmd_arc = "Compress-Archive -LiteralPath "
-    .. q(path)
-    .. " -DestinationPath "
-    .. q(out_path)
-    .. " -Force"
 
   platform.run_shell(cmd_list, function(ok1, listing, err1)
     if not ok1 then
@@ -345,13 +381,7 @@ function engines.powershell(path, outdir, on_complete)
       on_complete(false, "file listing failed: cannot write " .. list_path)
       return
     end
-    platform.run_shell(cmd_arc, function(ok2, _, err2)
-      if not ok2 then
-        on_complete(false, "Compress-Archive failed: " .. err2)
-      else
-        on_complete(true, "compressed → " .. out_path)
-      end
-    end)
+    platform.run_shell(cmd_arc, archived("powershell", part, out_path, on_complete))
   end)
 end
 

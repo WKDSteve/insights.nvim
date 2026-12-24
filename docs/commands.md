@@ -160,7 +160,8 @@ project — the same `cwd`/directory scope `metrics` already uses.
 
 Creates a `compressed/` sub-directory inside the target path (default) or
 inside `compress.outdir` if set, and places the archive + `file-list.txt`
-there. `.git/` is excluded automatically.
+there. `.git` is left out automatically, at any depth and whether hidden or not; on
+Windows other hidden files stay out as well.
 
 | Engine | Produces | Platform |
 |---|---|---|
