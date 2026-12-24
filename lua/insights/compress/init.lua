@@ -71,25 +71,91 @@ local function part_path(out_path)
   return ("%s.%d.part"):format(out_path, uv.os_getpid())
 end
 
+local CHUNK = 1024 * 1024
+
+---@internal
+---Copy the bytes `from`..`to` (exclusive) of one open file to the same place of another.
+---@param src integer
+---@param dst integer
+---@param from integer
+---@param to integer
+---@return string|nil err
+local function copy_range(src, dst, from, to)
+  while from < to do
+    local bytes, read_err = uv.fs_read(src, math.min(CHUNK, to - from), from)
+    if not bytes or bytes == "" then
+      return read_err or "the finished archive is cut short"
+    end
+    local n, err = uv.fs_write(dst, bytes, from)
+    if not n or n == 0 then
+      return err or "nothing written"
+    end
+    from = from + n
+  end
+end
+
+---@internal
+---Write the content of `part` into the existing file `out_path`. Not `fs_copyfile`: it deletes its target when it
+---fails. What goes beyond the old size is written first, since only that needs new space: on a full disk the file is
+---cut back and has its old content.
+---@param part string
+---@param out_path string
+---@return string|nil err
+local function write_into(part, out_path)
+  local src, src_err = uv.fs_open(part, "r", 0)
+  if not src then
+    return src_err
+  end
+  local dst, dst_err = uv.fs_open(out_path, "r+", 0)
+  if not dst then
+    uv.fs_close(src)
+    return dst_err
+  end
+  local size, old = uv.fs_fstat(src).size, uv.fs_fstat(dst).size
+  local err = copy_range(src, dst, old, size)
+  if err then
+    uv.fs_ftruncate(dst, old)
+  else
+    err = copy_range(src, dst, 0, math.min(old, size))
+    if not err then
+      local ok, cut_err = uv.fs_ftruncate(dst, size)
+      err = not ok and cut_err or nil
+    end
+  end
+  uv.fs_close(src)
+  local closed, close_err = uv.fs_close(dst)
+  return err or (not closed and close_err or nil)
+end
+
 ---@internal
 ---Put the finished `part` in the place of `out_path`. A rename, except where it would do more than change the
----content: a link or a file with several hard links is written through, a write-protected one is left alone.
+---content: for a link it is the file behind it that is replaced, a file with several hard links is written into, a
+---write-protected one is left alone.
 ---@param part string
 ---@param out_path string
 ---@return string|nil err
 local function publish(part, out_path)
+  out_path = uv.fs_realpath(out_path) or out_path
   local st = uv.fs_lstat(out_path)
   if st and not uv.fs_access(out_path, "W") then
     uv.fs_unlink(part)
     return "cannot write " .. out_path
   end
-  if not (st and (st.type == "link" or st.nlink > 1)) and uv.fs_rename(part, out_path) then
-    return nil
+  local err
+  if not (st and st.nlink > 1) then
+    local ok, rename_err = uv.fs_rename(part, out_path)
+    if ok then
+      return nil
+    end
+    err = rename_err
   end
-  -- Also the way out when the rename is refused (Windows, while a program holds the archive open).
-  local ok, err = uv.fs_copyfile(part, out_path)
+  -- Also the way out when the rename is refused (Windows, while a program holds the archive open; a link to another
+  -- file system).
+  if st then
+    err = write_into(part, out_path)
+  end
   uv.fs_unlink(part)
-  return not ok and tostring(err) or nil
+  return err
 end
 
 ---@internal
