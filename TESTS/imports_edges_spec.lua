@@ -143,6 +143,24 @@ return function(H)
       H.ok(ok_write, tostring(write_err))
       H.eq(index.get().stale, true, "a write during the scan leaves it stale")
     end
+
+    -- `unused`: the bound name inside the module string, or as a part of another name, is no use of it.
+    write("three/a.lua", {
+      'local config = require("x.config")',
+      'local foo = require("y")',
+      'local used = require("z.used")',
+      "local foo_bar = 1",
+      "return used, foo_bar",
+    })
+    write("three/b.js", { 'import $ from "jquery"', "$('p')" })
+    write("three/c.py", { "import os.path", "print(os.path.join('a'))" })
+    vim.fn.chdir(dir .. "/three")
+    local report = table.concat(imports.build_unused_report(imports.scan_cwd(), {}), "\n")
+    H.contains(report, "x.config", "a name that only its own module string repeats is unused")
+    H.contains(report, "a.lua:2", "so is one that is only the beginning of another name")
+    H.excludes(report, "z.used", "a used one is not reported")
+    H.excludes(report, "jquery", "nor is a name with a $")
+    H.excludes(report, "c.py", "nor a dotted Python import")
     -- NEXT
   end)
 

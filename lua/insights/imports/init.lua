@@ -743,7 +743,8 @@ end
 ---@return integer
 local function count_word(text, name)
   local n = 0
-  for _ in text:gmatch("%f[%w_]" .. vim.pesc(name) .. "%f[%W]") do
+  -- `_` and `$` belong to a name: `foo` is not in `foo_bar`, and `$` (jQuery) is one itself.
+  for _ in text:gmatch("%f[%w_%$]" .. vim.pesc(name) .. "%f[^%w_%$]") do
     n = n + 1
   end
   return n
@@ -781,8 +782,18 @@ function M.build_unused_report(data, filters, on_done)
   local function check_one(e, unused)
     if e.name and e.name ~= "_" and e.name ~= "*" then
       local text = file_text(e.filename)
-      if text and count_word(text, e.name) <= 1 then
-        unused[#unused + 1] = e
+      if text then
+        local count = count_word(text, e.name)
+        -- `local config = require("x.config")`: the module string repeats the name, which is no use of it. Languages
+        -- that write the module without quotes bind a part of it, there it is the one occurrence that is expected.
+        if
+          text:find('"' .. e.module .. '"', 1, true) or text:find("'" .. e.module .. "'", 1, true)
+        then
+          count = count - count_word(e.module, e.name)
+        end
+        if count <= 1 then
+          unused[#unused + 1] = e
+        end
       end
     end
   end
