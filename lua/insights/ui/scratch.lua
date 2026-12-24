@@ -123,7 +123,7 @@ function M.open(lines, title, opts)
   end
 
   local buf = api.nvim_create_buf(false, true)
-  api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  api.nvim_buf_set_lines(buf, 0, -1, false, vim.tbl_map(jump.one_line, lines))
   api.nvim_set_option_value("modifiable", false, { buf = buf })
   api.nvim_set_option_value("buftype", "nofile", { buf = buf })
   api.nvim_set_option_value("bufhidden", "wipe", { buf = buf })

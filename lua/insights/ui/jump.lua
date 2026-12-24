@@ -28,4 +28,12 @@ function M.open(file, lnum)
   vim.api.nvim_win_set_cursor(0, { math.max(1, math.min(lnum, last)), 0 })
 end
 
+---`text` on one line, its line breaks shown as `\n`: a Lua long string is one entry, and a buffer line or a picker
+---row cannot hold a line break (`nvim_buf_set_lines` raises).
+---@param text string
+---@return string
+function M.one_line(text)
+  return (text:gsub("\r?\n", "\\n"))
+end
+
 return M
