@@ -30,6 +30,13 @@ function M.run_shell(cmd, cb)
   -- elsewhere) duplicated lib.nvim.cross.run.shell()/run() exactly.
   require("lib.nvim.cross.run").run(cmd, function(ok, res)
     local stdout, stderr = res.stdout or "", res.stderr or ""
+    -- A process ended by a signal (the OOM killer) arrives as exit code 0 with `signal` set: a half-written archive
+    -- or listing, not a result.
+    local signal = res.signal or 0
+    if signal ~= 0 then
+      ok = false
+      stderr = stderr ~= "" and stderr or ("killed by signal " .. signal)
+    end
     vim.schedule(function()
       cb(ok, stdout, stderr)
     end)
