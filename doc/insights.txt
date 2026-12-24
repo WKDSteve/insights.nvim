@@ -337,10 +337,15 @@ vim-plug: >
     compress.outdir = "/some/dir"   →  /some/dir/<name>-compressed/
 
   Available engines:
-    auto        tar on Unix, Compress-Archive on Windows (default)
+    auto        tar on Unix, powershell on Windows (default)
     tar         find + tar → .tar.gz  (requires tar + find)
     zip         find + zip → .zip     (requires zip + find)
-    powershell  Get-ChildItem + Compress-Archive → .zip  (Windows)
+    powershell  Get-ChildItem + .NET ZipFile → .zip  (Windows)
+
+  Symbolic links: `tar` stores the link itself. `zip` and `powershell` pack a
+  linked file with the content of its target, also when that lies outside the
+  project. `powershell` leaves out linked folders (junctions too) and links
+  whose target is gone.
 
   Runs asynchronously. A notification is shown on completion (or failure).
   Requires `compress.enable = true` (default).
@@ -864,7 +869,7 @@ All of these can be overridden per invocation with the flags documented under
     "auto"        OS detection: tar on Unix, powershell on Windows. Default.
     "tar"         find + tar → .tar.gz  (Unix/macOS, requires tar + find)
     "zip"         find + zip → .zip     (Unix/macOS, requires zip + find)
-    "powershell"  PowerShell Compress-Archive → .zip  (Windows)
+    "powershell"  Get-ChildItem + .NET ZipFile → .zip  (Windows)
 
 `outdir`
   Base directory for output. Two behaviours:
@@ -1316,7 +1321,7 @@ Compress fails~
     available on your system.
   • `tar` engine: `tar` and `find` must be in `PATH`.
   • `zip` engine: `zip` and `find` must be in `PATH`.
-  • `powershell` engine: PowerShell 5.1+ required (`Compress-Archive`).
+  • `powershell` engine: PowerShell 5.1+ required (.NET `ZipFile`).
   • Verify the output directory (or its parent) is writable.
   • Paths with spaces: the PowerShell engine uses single-quoted strings
     which handle spaces, but if problems occur use a simpler `outdir`.
