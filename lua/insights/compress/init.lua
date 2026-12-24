@@ -75,8 +75,10 @@ function engines.tar(path, outdir, on_complete)
     .. vim.fn.shellescape(path)
     .. " -not -path '*/.git/*' > "
     .. vim.fn.shellescape(list_path)
+  -- A bare name: tar matches the pattern against the member names (`<name>/.git/...`), so the absolute path that
+  -- stood here never matched and the whole repository history went into the archive.
   local cmd_arc = "tar --exclude="
-    .. vim.fn.shellescape(path .. "/.git")
+    .. vim.fn.shellescape(".git")
     .. " -czf "
     .. vim.fn.shellescape(out_path)
     .. " -C "
