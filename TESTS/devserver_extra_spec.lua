@@ -201,6 +201,40 @@ return function(H)
     H.eq(devserver.kill_all(), 0, "an empty ledger kills nothing")
     H.eq(devserver.kill_all(true), 0, "forced or not")
 
+    -- A server that already ended is no target: its pid may belong to somebody else's process by now.
+    local ended = start_job()
+    devserver.reset()
+    answer = true
+    devserver.consider(ended, "npm run dev")
+    H.ok(devserver.tracked()[ended], "a running server is tracked")
+    vim.fn.jobstop(ended)
+    vim.fn.jobwait({ ended }, 2000)
+    vim.wait(2000, function()
+      return not pcall(vim.fn.jobpid, ended)
+    end, 10)
+    H.eq(devserver.tracked()[ended], nil, "one that ended is not listed any more")
+    for _, force in ipairs({ false, true }) do
+      devserver.reset()
+      local alive = start_job()
+      devserver.consider(alive, "npm run dev")
+      vim.fn.jobstop(alive)
+      vim.fn.jobwait({ alive }, 2000)
+      vim.wait(2000, function()
+        return not pcall(vim.fn.jobpid, alive)
+      end, 10)
+      signalled = {}
+      H.eq(devserver.kill_all(force), 0, "nothing is killed for it")
+      local async_killed
+      devserver.kill_all_async(force, function(n)
+        async_killed = n
+      end)
+      vim.wait(1000, function()
+        return async_killed ~= nil
+      end, 5)
+      H.eq(async_killed, 0, "nor by :Insights devserver kill")
+      H.eq(#signalled, 0, "no signal is sent to the old pid")
+    end
+
     -- ── chan_cmd ───────────────────────────────────────────────────────────
     -- A channel with no job behind it has no argv and no terminal title.
     H.eq(devserver.chan_cmd(999999, 1), "", "an unknown channel has no command")
