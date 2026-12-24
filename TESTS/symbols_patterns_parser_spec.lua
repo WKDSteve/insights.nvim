@@ -6,6 +6,24 @@
 -- anything: `rg` produces text, and everything after that is string work.
 
 return function(H)
+  -- A colon in the file name: the fields are found from `:<line>:<column>:`, not from the first colon.
+  do
+    local entries = require("insights.symbols.parser").parse(
+      { "/p/a:b.lua:12:3:local function alpha()", "E:/p/x.lua:4:1:function beta()" },
+      { lua = true }
+    )
+    H.eq(#entries, 2, "both hits are read")
+    H.eq(entries[1].filename, "/p/a:b.lua", "the file name with its colon")
+    H.eq(entries[1].lnum, 12, "the line")
+    H.eq(entries[1].col, 3, "the column")
+    H.eq(entries[2].filename, "E:/p/x.lua", "and a drive letter as before")
+    local todo = require("insights.todos").parse_vimgrep("./a:b.lua:7:4:-- TODO: 12:30:00")
+    H.ok(todo, "the annotation scan reads it too")
+    H.eq(todo.filename, "./a:b.lua", "with the same file name")
+    H.eq(todo.lnum, 7, "and line")
+    H.eq(todo.text, "-- TODO: 12:30:00", "and the text whole")
+  end
+
   local patterns = require("insights.symbols.patterns")
   local parser = require("insights.symbols.parser")
 

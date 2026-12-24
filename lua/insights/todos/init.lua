@@ -160,18 +160,14 @@ end
 
 ---Split one `rg --vimgrep` line into its parts.
 ---
----An absolute Windows path carries a colon of its own (`E:\...`), which a
----plain `^([^:]+):(%d+)` stops at -- the same blind spot that once made the
----symbol parser discard every hit on this platform, so the drive-prefixed
----shape is tried first.
+---The path ends at the first `:<line>:<column>:`, not at the first colon: an
+---absolute Windows path carries one of its own (`E:\...`), and elsewhere a
+---file name may.
 ---@param line string
 ---@return { filename: string, lnum: integer, col: integer, text: string }|nil
 function M.parse_vimgrep(line)
-  local file, lnum, col, text = line:match("^(%a:[/\\][^:]*):(%d+):(%d+):(.*)$")
-  if not file then
-    file, lnum, col, text = line:match("^([^:]+):(%d+):(%d+):(.*)$")
-  end
-  if not file then
+  local file, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
+  if not file or file == "" then
     return nil
   end
   return { filename = file, lnum = tonumber(lnum), col = tonumber(col), text = text }
