@@ -52,10 +52,13 @@ and the seam is replaced *before* the module under test is required:
 | Graphviz | only the "not installed" branch is driven | `imports_graph_spec` |
 | pandoc, via pdfport.nvim | a stand-in `pdfport` module | `metrics_init_spec` |
 
-The two exceptions are deliberate and harmless: `devserver_spec` and
+The exceptions are deliberate and harmless: `devserver_spec` and
 `devserver_extra_spec` start a real `nvim --headless -c qa!` job, because
 `track()` resolves a channel to an OS pid and a fabricated channel number
 records nothing.
+`compress_real_spec` starts a headless Neovim in a
+fixture folder, and that one runs the real `sh`, `tar`, `zip` and `find`:
+what a command line leaves behind cannot be read off its text.
 
 Tree-sitter is *not* stubbed. The Lua parser ships with Neovim, and the
 scanners built on it are driven against it for real — see "Tree-sitter" below.
@@ -76,6 +79,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `imports_graph_spec.lua` | the Graphviz `digraph`: node/edge selection, de-duplication, deterministic order, DOT quoting, and the two "no layout engine" guards |
 | `import_index_spec.lua` | the remembered import scan: cold answers nil, a warm index answers, staleness after a write, and the chunked `build_unused_report` re-read pass |
 | `imports_report_spec.lua` | `insights.imports` end to end against a fixture tree: the scan, the filter language (languages, aliases, groups, prefix boundaries), all four reports, the writers, and `run`/`run_reverse`/`run_unused` |
+| `imports_edges_spec.lua` | sources and moments the others leave out: strings that look like imports, comments in a Go block, a `:cd` or a saved file during the scan, a project below a `build` folder, a killed Graphviz |
 | `hover_spec.lua` | the hover.nvim contribution: dotted-name detection, cold/warm/stale answers, and graceful decline without hover.nvim |
 
 ### symbols
@@ -87,6 +91,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `scan_cache_spec.lua` | the on-disk JSON cache and every invalidation reason (version, cwd, TTL, source mtime) |
 | `symbols_ts_lua_spec.lua` | the three Tree-sitter Lua scanners — functions, tables, strings — against real buffers |
 | `symbols_index_spec.lua` | `rg_index.build`/`get`/`rebuild` against a fake ripgrep and an in-memory cache, plus `insights.symbols`' scope/type dispatch |
+| `symbols_cache_build_spec.lua` | what an index build may leave in the real cache: nothing after a killed pass, the right project after a `:cd`, and no stale file |
 | `symbols_open_spec.lua` | the keymap-config normaliser, and which scanner and UI adapter each `open()` option reaches |
 
 ### metrics and smells
@@ -106,10 +111,13 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `unimported_spec.lua` | which component tags count as referenced, what counts as a binding, and the frontier rule that keeps `ButtonGroup` from satisfying `Button` |
 | `conflicts_spec.lua` | the blocking and non-blocking scans against a fake git, every failure mode, and the quickfix payload |
 | `compress_tree_spec.lua` | all three compression engines and both tree backends (Unix and Windows), built and inspected rather than run |
+| `compress_real_spec.lua` | the same with the real tools (Unix): which files end up in the archive and the tree, and what is left after a failed run |
+| `run_shell_signal_spec.lua` | that a shell command ended by a signal is a failure |
 | `devserver_spec.lua` | the pattern match that decides whether a terminal job is a dev server, and the tracking ledger |
 | `devserver_extra_spec.lua` | `consider`/`ask`/`kill_all`/`chan_cmd`, and `kill_tree`'s fallback from the process group to the plain pid |
 | `ui_fileinfo_spec.lua` | the scratch buffer (keymaps, the `?` cheatsheet, the follow key, the sidebar guard), the file-info float, and the platform helpers |
 | `ui_fzf_spec.lua` | the fzf-lua adapter's "backend missing" guard, the entries-to-lines shape it hands `fzf.fzf_exec`, and its default action's own `path:line` parsing |
+| `ui_jump_spec.lua` | from a report line to the file, in the scratch view, fzf-lua and telescope: names with a colon, lines past the end, no selection, indented lines, line breaks |
 
 ### config and wiring
 

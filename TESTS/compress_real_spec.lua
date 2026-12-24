@@ -9,6 +9,10 @@ return function(H)
     print("      (skipped: the tar/zip engines are Unix-only)")
     return
   end
+  if vim.fn.executable("tar") == 0 or vim.fn.executable("zip") == 0 then
+    print("      (skipped: needs tar and zip)")
+    return
+  end
 
   local dir, cleanup = H.fixture("compress-real")
   local root = vim.fs.normalize(vim.fn.getcwd())
@@ -201,7 +205,6 @@ local dir = %q
     ]])
     H.ok(percent[1], "write_tree does not raise: " .. percent[2])
     H.contains(percent[3], "/100% %1-tree.txt", "and names the file after the project")
-    -- NEXT
   end)
 
   cleanup()
