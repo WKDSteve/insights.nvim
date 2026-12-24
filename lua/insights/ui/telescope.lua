@@ -33,7 +33,7 @@ function M.open(entries, title)
             e.filename or "?",
             e.lnum or 0,
             e.func_type or "?",
-            e.name or "?"
+            jump.one_line(e.name or "?")
           )
           return {
             value = e,

@@ -138,6 +138,23 @@ return function(H)
     end
     follow(hit)
     H.eq(select(1, here()), dir .. "/proj/smelly.lua", "a report on another folder too")
+
+    -- A string literal over several lines is one entry (`:Insights symbols strings`), and one line of a view.
+    local long = { filename = plain, lnum = 1, func_type = "string", name = "[[ a\n  b\r\nc ]]" }
+    local ok_long, long_err = pcall(function()
+      local buf = scratch.open({
+        ("%s:%d  [%s] %s"):format(long.filename, long.lnum, long.func_type, long.name),
+        "second",
+      }, "strings")
+      return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    end)
+    H.ok(ok_long, "the scratch view opens: " .. tostring(long_err))
+    H.eq(#long_err, 2, "one line per entry")
+    H.contains(long_err[1], "[[ a\\n  b\\nc ]]", "with the line breaks shown")
+    fzf.open({ long }, "t")
+    H.falsy(fzf_lines[1]:find("\n", 1, true), "fzf gets one line for it")
+    telescope.open({ long }, "t")
+    H.falsy(finder.entry_maker(long).display:find("\n", 1, true), "and so does telescope")
     -- NEXT
   end)
 
