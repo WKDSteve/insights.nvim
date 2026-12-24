@@ -3,6 +3,7 @@
 local M = {}
 
 local notify = require("insights.util.notify").create("[insights.ui.telescope]")
+local jump = require("insights.ui.jump")
 
 ---Open a telescope picker over the provided symbol entries.
 ---@param entries table[]   each has `.filename`, `.lnum`, `.name`, `.func_type`, `.language`
@@ -50,8 +51,7 @@ function M.open(entries, title)
         actions.select_default:replace(function()
           local sel = action_state.get_selected_entry()
           actions.close(prompt_bufnr)
-          vim.cmd("edit " .. vim.fn.fnameescape(sel.filename))
-          vim.api.nvim_win_set_cursor(0, { sel.lnum, 0 })
+          jump.open(sel.filename, sel.lnum)
         end)
         return true
       end,

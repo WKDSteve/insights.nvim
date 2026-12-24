@@ -33,8 +33,7 @@ function M.open(entries, title)
       ["default"] = function(sel)
         local file, lnum = jump.parse(sel[1])
         if file and lnum then
-          vim.cmd("edit " .. vim.fn.fnameescape(file))
-          vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+          jump.open(file, lnum)
         end
       end,
     },

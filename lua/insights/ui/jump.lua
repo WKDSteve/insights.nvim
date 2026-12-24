@@ -15,4 +15,13 @@ function M.parse(line)
   return file, tonumber(lnum)
 end
 
+---Open `file` at `lnum`, or at its last line when it is shorter by now (a cached index, a file edited since).
+---@param file string
+---@param lnum integer
+function M.open(file, lnum)
+  vim.cmd("edit " .. vim.fn.fnameescape(file))
+  local last = vim.api.nvim_buf_line_count(0)
+  vim.api.nvim_win_set_cursor(0, { math.max(1, math.min(lnum, last)), 0 })
+end
+
 return M
