@@ -22,7 +22,10 @@ local str_fmt = string.format
 ---@param path string
 ---@return string
 function M.normalize_dir(path)
-  local p = vim.fn.fnamemodify(expand_path(path), ":p")
+  -- An existing folder is taken as it is written: the working directory comes through here too, and its name may
+  -- contain a `$` or a `%`.
+  local exists = vim.fn.isdirectory(path) == 1
+  local p = vim.fn.fnamemodify(exists and path or expand_path(path), ":p")
   return (p:gsub("\\", "/"):gsub("/+$", ""))
 end
 

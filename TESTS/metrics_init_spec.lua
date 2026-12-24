@@ -7,6 +7,18 @@
 -- for pdfport.nvim, which is an optional dependency and not installed here.
 
 return function(H)
+  -- A folder whose name looks like a variable is that folder.
+  do
+    local base, drop = H.fixture("metrics-dollar")
+    local real_home = vim.env.HOME
+    vim.fn.mkdir(base .. "/$HOME", "p")
+    local got = require("insights.metrics").normalize_dir(base .. "/$HOME")
+    local typed = require("insights.metrics").normalize_dir("$HOME")
+    drop()
+    H.eq(got, vim.fn.fnamemodify(base, ":p"):gsub("/$", "") .. "/$HOME", "the name is kept")
+    H.eq(typed, (real_home:gsub("/+$", "")), "a variable that names no folder is still expanded")
+  end
+
   local metrics = require("insights.metrics")
   local config = require("insights.config")
 
