@@ -23,7 +23,7 @@ return function(H)
     local current
 
     -- Restored by name at the end, not `pairs(real)`: on a pre-0.10 Neovim
-    -- (this plugin claims 0.9+ support) `vim.health.start/ok/warn/error/info`
+    -- (older than the supported 0.11) `vim.health.start/ok/warn/error/info`
     -- do not exist yet -- only the older `report_*` functions do -- so
     -- `real[key] = vim.health[key]` would be nil and never create that key in
     -- `real`, silently skipping its restore and leaking this spec's recorder
