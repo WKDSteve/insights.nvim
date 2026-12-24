@@ -36,7 +36,14 @@ end
 ---@return boolean
 local function is_bound(lines, name)
   local word = "%f[%w_]" .. name .. "%f[^%w_]"
+  local in_import = false -- between `import {` and the line with its `}`
   for _, line in ipairs(lines) do
+    if in_import or line:match("^%s*import%s[^}]*{[^}]*$") then
+      if line:match(word) then
+        return true
+      end
+      in_import = not line:find("}", 1, true)
+    end
     -- import Button from "…" / import { Button, X } from "…" / import * as Button
     if line:match("^%s*import%s") and line:match(word) then
       return true
