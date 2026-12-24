@@ -64,6 +64,21 @@ local dir = %q
     ]])
     H.ok(slash[1].ok, "a path with a trailing slash is compressed: " .. tostring(slash[1].msg))
     H.ok(vim.tbl_contains(slash[2], "slash/a.txt"), "into an archive named after the directory")
+
+    -- `.git` stays out, the project's own and a nested one, as in the listing and the other engines.
+    put("git/a.txt")
+    put("git/.git/config")
+    put("git/sub/.git/config")
+    put("git/x.git/keep.txt")
+    local git = child([[
+      require("insights.compress").compress(dir .. "/git", { engine = "tar", outdir = "" }, done)
+      finished(1)
+      result = sh("tar tzf '" .. dir .. "/git/compressed/git.tar.gz'")
+    ]])
+    H.ok(vim.tbl_contains(git, "git/a.txt"), "the files are in the archive")
+    H.ok(vim.tbl_contains(git, "git/x.git/keep.txt"), "a folder that only ends in .git too")
+    H.falsy(vim.tbl_contains(git, "git/.git/config"), "the repository data is not")
+    H.falsy(vim.tbl_contains(git, "git/sub/.git/config"), "nor that of a nested repository")
     -- NEXT
   end)
 
