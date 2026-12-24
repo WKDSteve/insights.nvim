@@ -189,6 +189,15 @@ return function(H)
     eq(missing.Missing.line, 4, "the line of its first use, not the line of <MissingGroup>")
     eq(missing.MissingGroup.line, 3)
 
+    -- A file name with a `$` in it (Remix and TanStack routes are called so) is not a variable.
+    write("web/$HOME.vue", { "<template>", "  <Lost />", "</template>" })
+    local dollar
+    for _, it in ipairs(json({ "unimported" }).items) do
+      dollar = it.component == "Lost" and it.file or dollar
+    end
+    vim.fn.delete(dir .. "/web/$HOME.vue")
+    eq(dollar, "web/$HOME.vue", "the file is read, and named as it is")
+
     -- todos and scan need ripgrep; on a machine without it they say so with exit 3 ------------------
     if vim.fn.executable("rg") == 1 then
       local todos = json({ "todos" })

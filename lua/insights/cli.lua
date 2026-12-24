@@ -159,7 +159,7 @@ local function rel(root, path)
   if not path or path == "" then
     return ""
   end
-  local p = vim.fs.normalize(path)
+  local p = vim.fs.normalize(path, { expand_env = false })
   if p:sub(1, #root + 1):lower() == (root .. "/"):lower() then
     return p:sub(#root + 2)
   end
@@ -344,7 +344,7 @@ local function unimported_files(root)
     -- a process a signal ended is `code = 0, signal = N` with half the list: walk the tree instead
     if (res.signal or 0) == 0 and (res.code == 0 or res.code == 1) then
       for line in (res.stdout or ""):gmatch("[^\r\n]+") do
-        consider(root .. "/" .. vim.fs.normalize(line))
+        consider(root .. "/" .. vim.fs.normalize(line, { expand_env = false }))
       end
       table.sort(files)
       return files
@@ -458,8 +458,9 @@ function M.run(argv)
     return 2
   end
 
-  local root =
-    vim.fs.normalize(vim.fn.fnamemodify(opts.root or vim.fn.getcwd(), ":p")):gsub("/$", "")
+  local root = vim.fs
+    .normalize(vim.fn.fnamemodify(opts.root or vim.fn.getcwd(), ":p"), { expand_env = false })
+    :gsub("/$", "")
   if vim.fn.isdirectory(root) == 0 then
     say(io.stderr, ("error: not a directory: %s"):format(root))
     return 2
