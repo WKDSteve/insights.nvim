@@ -12,6 +12,10 @@ function M.parse(line)
   if not file or file == "" then
     return nil, nil
   end
+  -- The smells report indents its lines; a name that really starts with a space wins.
+  if file:find("^%s") and vim.fn.filereadable(file) == 0 then
+    file = vim.trim(file)
+  end
   return file, tonumber(lnum)
 end
 

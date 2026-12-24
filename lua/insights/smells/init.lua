@@ -238,6 +238,10 @@ function M.run(opts)
     return
   end
 
+  -- Absolute when the folder is not the working directory, so the follow key finds the file (as in the patterns report).
+  local here = require("insights.metrics").normalize_dir(vim.fn.getcwd())
+  local prefix = root == here and "" or (root .. "/")
+
   local want_magic = opts.magic_numbers ~= false
   local want_const = opts.hardcoded_constants ~= false
 
@@ -248,7 +252,7 @@ function M.run(opts)
     lines[#lines + 1] = ("-- Magic numbers: %d"):format(#hits)
     for _, h in ipairs(hits) do
       lines[#lines + 1] = ("   %-46s %-10s %-6s %s"):format(
-        h.rel .. ":" .. h.lnum,
+        prefix .. h.rel .. ":" .. h.lnum,
         h.kind,
         h.value,
         h.src
@@ -261,7 +265,11 @@ function M.run(opts)
     local hits = M.hardcoded_constants(root)
     lines[#lines + 1] = ("-- Hardcoded constants: %d"):format(#hits)
     for _, h in ipairs(hits) do
-      lines[#lines + 1] = ("   %-46s %-24s = %s"):format(h.rel .. ":" .. h.lnum, h.name, h.value)
+      lines[#lines + 1] = ("   %-46s %-24s = %s"):format(
+        prefix .. h.rel .. ":" .. h.lnum,
+        h.name,
+        h.value
+      )
     end
     lines[#lines + 1] = ""
   end
