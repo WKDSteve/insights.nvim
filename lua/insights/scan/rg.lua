@@ -242,10 +242,10 @@ function M.run(cmd, label)
   return classify(lines, code, label)
 end
 
----`run` without waiting: `cb(lines, err)` runs on the main loop.
+---`run` without waiting: `cb(lines, err, code)` runs on the main loop; `code` is `exec_async`'s (nil without rg).
 ---@param cmd string[]
 ---@param label string|nil
----@param cb fun(lines: string[], err: string|nil)
+---@param cb fun(lines: string[], err: string|nil, code: integer|nil)
 ---@return { kill: fun() } handle
 function M.run_async(cmd, label, cb)
   if vim.fn.executable("rg") ~= 1 then
@@ -255,7 +255,8 @@ function M.run_async(cmd, label, cb)
     return { kill = function() end }
   end
   return M.exec_async(cmd, function(lines, code)
-    cb(classify(lines, code, label))
+    local hits, err = classify(lines, code, label)
+    cb(hits, err, code)
   end)
 end
 
