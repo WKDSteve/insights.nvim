@@ -235,10 +235,14 @@ function M.copy_to_clipboard(callback)
 
   local ok_r, lines = pcall(fn.readfile, out)
   if ok_r and type(lines) == "table" then
-    if platform.copy_to_clipboard(table.concat(lines, "\n")) then
-      callback(true, "tree copied to clipboard")
-      return
-    end
+    platform.copy_to_clipboard(table.concat(lines, "\n"), function(ok)
+      if ok then
+        callback(true, "tree copied to clipboard")
+      else
+        callback(false, "clipboard backend unavailable")
+      end
+    end)
+    return
   end
   callback(false, "clipboard backend unavailable")
 end

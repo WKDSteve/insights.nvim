@@ -43,11 +43,26 @@ function M.run_shell(cmd, cb)
   end)
 end
 
----Copy text to system clipboard; returns true on success.
+---Copy text to system clipboard. Without `on_done` it waits and returns true
+---on success. With `on_done` it does not wait for the clipboard tool: nil is
+---returned and `on_done(ok)` comes later, also with a lib.nvim that has no
+---callback form (that one copies synchronously).
 ---@param text string
----@return boolean
-function M.copy_to_clipboard(text)
-  return require("lib.nvim.cross.copy_to_clipboard")(text)
+---@param on_done? fun(ok: boolean)
+---@return boolean|nil
+function M.copy_to_clipboard(text, on_done)
+  local copy = require("lib.nvim.cross.copy_to_clipboard")
+  if not on_done then
+    return copy(text)
+  end
+  -- The callback form answers nil; a boolean means an older lib.nvim ignored the callback.
+  local answered = copy(text, on_done)
+  if type(answered) == "boolean" then
+    vim.schedule(function()
+      on_done(answered)
+    end)
+  end
+  return nil
 end
 
 return M
