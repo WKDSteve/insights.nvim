@@ -117,6 +117,33 @@ return function(H)
   H.contains(err or "", "not found", "and an error naming the missing engine")
   H.contains(err or "", "insights-no-such-layout", "specifically")
 
+  -- render, with a layout engine that a signal ended ------------------------
+  -- It is `code = 0, signal = 9`, and the PNG it was writing is there.
+  do
+    local system, executable = vim.system, vim.fn.executable
+    local png = vim.fn.tempname() .. ".png"
+    vim.fn.writefile({ "half" }, png)
+    vim.fn.executable = function()
+      return 1
+    end
+    vim.system = function(_, _, on_exit)
+      on_exit({ code = 0, signal = 9, stdout = "", stderr = "" })
+      return {}
+    end
+    local got
+    local ran, why = pcall(graph.render, "digraph {}", png, "dot", function(p, e_)
+      got = { png = p, err = e_ }
+    end)
+    vim.system, vim.fn.executable = system, executable
+    H.ok(ran, tostring(why))
+    vim.wait(2000, function()
+      return got ~= nil
+    end, 5)
+    vim.fn.delete(png)
+    H.eq(got.png, nil, "a killed layout engine has no PNG to show")
+    H.contains(got.err or "", "killed by signal 9", "and the reason is told")
+  end
+
   -- show, without a layout engine -------------------------------------------
   -- The same guard one level up: `show` returns false rather than starting a
   -- render, and says so through notify.

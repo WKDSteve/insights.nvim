@@ -149,8 +149,14 @@ function M.render(dot_source, out_png, layout, on_done)
       -- vim.system callbacks run off the main loop; the caller notifies and
       -- hands the PNG to images.nvim, which draws into the terminal.
       vim.schedule(function()
-        if result.code ~= 0 then
-          on_done(nil, "graphviz failed: " .. vim.trim(result.stderr or ""))
+        -- a process a signal ended is `code = 0, signal = N`, and its PNG may be cut short
+        local signal = result.signal or 0
+        if result.code ~= 0 or signal ~= 0 then
+          local why = vim.trim(result.stderr or "")
+          if why == "" and signal ~= 0 then
+            why = "killed by signal " .. signal
+          end
+          on_done(nil, "graphviz failed: " .. why)
           return
         end
         if vim.fn.filereadable(out_png) == 0 then

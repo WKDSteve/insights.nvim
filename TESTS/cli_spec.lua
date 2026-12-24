@@ -168,6 +168,23 @@ return function(H)
       missing[it.component] = it
     end
     eq(vim.tbl_count(missing), 2, vim.inspect(unimported.items))
+    do -- an rg that a signal ended listed nothing yet: that is not "no files"
+      local system, executable = vim.system, vim.fn.executable
+      vim.system = function()
+        return {
+          wait = function()
+            return { code = 0, signal = 9, stdout = "", stderr = "" }
+          end,
+        }
+      end
+      vim.fn.executable = function()
+        return 1
+      end
+      local ran, killed = pcall(json, { "unimported" })
+      vim.system, vim.fn.executable = system, executable
+      ok(ran, tostring(killed))
+      eq(#killed.items, #unimported.items, "a killed rg leaves no file out")
+    end
     eq(missing.Missing.file, "web/Page.vue")
     eq(missing.Missing.line, 4, "the line of its first use, not the line of <MissingGroup>")
     eq(missing.MissingGroup.line, 3)
