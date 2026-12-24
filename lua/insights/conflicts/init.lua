@@ -78,14 +78,28 @@ function M.list(cfg)
 end
 
 ---@internal
+---What the paths of a scan from `cwd` are relative to: git answers relative to the repository root. Nil when `cwd` is
+---the root itself (the paths are right as they are) or no root is found.
+---@param cwd string
+---@return string|nil
+local function path_base(cwd)
+  local root = vim.fs.root(cwd, ".git")
+  if not root or vim.fs.normalize(root) == vim.fs.normalize(cwd) then
+    return nil
+  end
+  return root
+end
+
+---@internal
 ---Report a finished scan: quickfix list, `:copen`, notification.
 ---Shared by the blocking and the non-blocking entry point.
 ---@param files string[]|nil
 ---@param err string|nil
 ---@param cfg Insights.ConflictsConfig
 ---@param opts { silent?: boolean }
+---@param cwd string  the directory git was asked in
 ---@return integer count
-local function report(files, err, cfg, opts)
+local function report(files, err, cfg, opts, cwd)
   if not files then
     if not opts.silent then
       notify.warn(err or "conflict scan failed")
@@ -100,9 +114,16 @@ local function report(files, err, cfg, opts)
     return 0
   end
 
+  -- The scan's directory may be left by now (run_async): then the root's own files need it spelled out as well.
+  local base = path_base(cwd) or (cwd ~= vim.fn.getcwd() and cwd or nil)
   local qf = {}
   for i, file in ipairs(files) do
-    qf[i] = { filename = file, lnum = 1, col = 1, text = "Git conflict" }
+    qf[i] = {
+      filename = base and (base .. "/" .. file) or file,
+      lnum = 1,
+      col = 1,
+      text = "Git conflict",
+    }
   end
   list.qf(qf, "Insights: git conflicts", {
     -- Replaces rather than pushes: a re-scan is an update of this report, not
@@ -134,8 +155,9 @@ end
 function M.run(opts)
   opts = opts or {}
   local cfg = require("insights.config").get().conflicts or {}
+  local cwd = vim.fn.getcwd()
   local files, err = M.list(cfg)
-  return report(files, err, cfg, opts)
+  return report(files, err, cfg, opts, cwd)
 end
 
 ---Non-blocking counterpart to `run`.
@@ -152,9 +174,10 @@ function M.run_async(opts, on_done)
   opts = opts or {}
   local cfg = require("insights.config").get().conflicts or {}
   local git_cmd = cfg.git_cmd or "git"
+  local cwd = vim.fn.getcwd()
 
   local function finish(files, err)
-    local count = report(files, err, cfg, opts)
+    local count = report(files, err, cfg, opts, cwd)
     if on_done then
       on_done(count)
     end
@@ -164,7 +187,7 @@ function M.run_async(opts, on_done)
     return finish(nil, "git not executable: " .. git_cmd)
   end
 
-  git.status_porcelain_async({ dir = vim.fn.getcwd() }, function(status, err)
+  git.status_porcelain_async({ dir = cwd }, function(status, err)
     if not status then
       return finish(nil, err)
     end

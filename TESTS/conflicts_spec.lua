@@ -299,6 +299,39 @@ return function(H)
     )
     H.eq(async_count, 0, "reporting nothing found")
 
+    -- git names the files relative to the repository root, whatever directory it was asked from.
+    local repo, cleanup_repo = H.fixture("conflicts-sub")
+    vim.fn.mkdir(repo .. "/.git", "p")
+    vim.fn.mkdir(repo .. "/sub", "p")
+    local before = vim.fn.getcwd()
+    vim.fn.chdir(repo .. "/sub")
+    local ok_sub, err_sub = pcall(function()
+      reset()
+      conflicts.run()
+      H.eq(
+        vim.fs.normalize(qf_calls[1].items[1].filename),
+        repo .. "/a.txt",
+        "run: an entry opens the file, not <subdirectory>/a.txt"
+      )
+      reset()
+      async_count = nil
+      conflicts.run_async({}, function(c)
+        async_count = c
+      end)
+      vim.fn.chdir(before) -- while git runs
+      vim.wait(2000, function()
+        return async_count ~= nil
+      end)
+      H.eq(
+        vim.fs.normalize(qf_calls[1].items[1].filename),
+        repo .. "/a.txt",
+        "run_async too, wherever the editor went meanwhile"
+      )
+    end)
+    vim.fn.chdir(before)
+    cleanup_repo()
+    H.ok(ok_sub, err_sub)
+
     -- run_async with no callback must not raise: that is how the VimEnter
     -- autocmd calls it.
     reset()
