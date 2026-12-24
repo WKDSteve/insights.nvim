@@ -59,7 +59,11 @@ end
 local function build_tree_cmd(cwd, exclude)
   if not platform.is_windows() then
     local parts = { "find", fn.shellescape(cwd), "-type f" }
+    -- `find -path` sees the absolute path. A leading `*` is meant for what lies below the project, so it starts
+    -- there: otherwise a project under `~/node_modules/x` or `~/.cache/x` excludes itself.
+    local below = cwd:gsub("[%*%?%[%]\\]", "\\%0")
     for _, p in ipairs(exclude) do
+      p = p:sub(1, 1) == "*" and below .. p or p
       parts[#parts + 1] = "-not -path " .. fn.shellescape(p)
     end
     parts[#parts + 1] = "-print"
@@ -114,7 +118,8 @@ local function build_tree_cmd(cwd, exclude)
   if #regexes > 0 then
     ps[#ps + 1] = "$rx=@(" .. table.concat(vim.tbl_map(q, regexes), ",") .. ")"
     ps[#ps + 1] =
-      "$files=$files|Where-Object{ $l=$_; foreach($r in $rx){ if($l -match $r){return $false} }; $true }"
+      -- Below the project only for a pattern with a leading `*`, as on Unix above.
+      "$files=$files|Where-Object{ $f=$_; $l=$f.Substring($cwd.Length);" .. " foreach($r in $rx){ $s=if($r.StartsWith('.*')){$l}else{$f};" .. " if($s -match $r){return $false} }; $true }"
   end
   ps[#ps + 1] =
     "$rel=$files|ForEach-Object{ $_.Substring($cwd.Length+1) -replace '\\\\','/' }|Sort-Object"
