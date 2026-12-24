@@ -168,7 +168,9 @@ function M.write_tree(callback)
       lines[#lines + 1] = line
     end
 
-    if fn.writefile(lines, out) ~= 0 then
+    -- pcall: from Lua, `writefile` raises E482 for a target it cannot open.
+    local ok_write, res = pcall(fn.writefile, lines, out)
+    if not ok_write or res ~= 0 then
       callback(false, "tree write failed: cannot write " .. out, out)
       return
     end

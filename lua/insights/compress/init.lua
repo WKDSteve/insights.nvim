@@ -272,7 +272,9 @@ function engines.powershell(path, outdir, on_complete)
       lines[#lines + 1] = line
     end
 
-    if vim.fn.writefile(lines, list_path) ~= 0 then
+    -- pcall: from Lua, `writefile` raises E482 for a target it cannot open.
+    local ok_write, res = pcall(vim.fn.writefile, lines, list_path)
+    if not ok_write or res ~= 0 then
       on_complete(false, "file listing failed: cannot write " .. list_path)
       return
     end

@@ -315,6 +315,29 @@ return function(H)
     H.contains(msg_fail, "find exploded", "quoting the shell error")
     H.ok(path_fail, "and the intended output path is still reported")
 
+    -- A target that cannot be written (here: a directory of that name). `writefile` raises instead of answering -1,
+    -- and the callback never ran.
+    shell.answer = { ok = true, stdout = "lua/a.lua\n", stderr = "" }
+    vim.fn.delete(path_w)
+    vim.fn.mkdir(path_w, "p")
+    local wrote_call, wrote_ok, wrote_msg = pcall(run_tree)
+    vim.fn.delete(path_w, "d")
+    H.ok(wrote_call, "an unwritable tree file does not raise: " .. tostring(wrote_ok))
+    H.falsy(wrote_ok, "it is a failure")
+    H.contains(wrote_msg, "cannot write", "that is reported")
+
+    windows = true
+    local list_file = dir .. "/compressed/file-list.txt"
+    vim.fn.delete(list_file)
+    vim.fn.mkdir(list_file, "p")
+    local list_call, list_ok, list_msg = pcall(run_compress, { engine = "powershell", outdir = "" })
+    vim.fn.delete(list_file, "d")
+    vim.fn.writefile({ "x" }, list_file)
+    windows = false
+    H.ok(list_call, "nor does an unwritable listing: " .. tostring(list_ok))
+    H.falsy(list_ok, "it fails the run")
+    H.contains(list_msg, "cannot write", "with the reason")
+
     -- An outdir that cannot be created.
     config.setup({ tree = { outdir = dir .. "/compressed/file-list.txt", outfile_fmt = "%s.txt" } })
     shell.answer = { ok = true, stdout = "x\n", stderr = "" }
