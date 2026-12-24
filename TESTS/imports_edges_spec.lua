@@ -161,6 +161,22 @@ return function(H)
     H.excludes(report, "z.used", "a used one is not reported")
     H.excludes(report, "jquery", "nor is a name with a $")
     H.excludes(report, "c.py", "nor a dotted Python import")
+
+    -- The ignore list is about folders in the project, not about where the project lies.
+    write("build/proj/lua/m.lua", { 'local t = { a = require("mod.x") }', "function t.go() end" })
+    write("build/proj/build/gen.lua", { 'local g = { a = require("mod.generated") }' })
+    vim.fn.chdir(dir .. "/build/proj")
+    local below = imports.scan_cwd()
+    H.eq(#below.entries, 1, "a project below `build` is scanned, its own `build` is not")
+    if vim.treesitter.language.add("lua") then
+      for _, name in ipairs({ "ts_lua", "ts_lua_strings", "ts_lua_tables" }) do
+        local found = require("insights.symbols." .. name).scan_cwd()
+        H.ok(#found > 0, name .. " finds something in it")
+        for _, m in ipairs(found) do
+          H.excludes(m.filename, "gen.lua", name .. " leaves out the generated file")
+        end
+      end
+    end
     -- NEXT
   end)
 
