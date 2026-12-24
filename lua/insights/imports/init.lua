@@ -210,7 +210,6 @@ local function scan_file(lang_mod, path, use_ts, raw)
   if not ok or not src_lines then
     return
   end
-  local rel = vim.fn.fnamemodify(path, ":."):gsub("\\", "/")
   local src = table.concat(src_lines, "\n")
   local scanner = (use_ts and lang_mod.ts_scan_source) or lang_mod.scan_source
   for _, e in ipairs(scanner(src)) do
@@ -219,7 +218,7 @@ local function scan_file(lang_mod, path, use_ts, raw)
       name = e.name,
       field = e.field,
       external = e.external,
-      filename = rel,
+      filename = path, -- made relative at the end, by `build_data`
       lnum = e.lnum,
       lang = lang_mod.id,
     }
@@ -333,7 +332,11 @@ end
 ---@return ImportData
 local function build_data(raw, methods, cwd)
   local entries, counts, externals, lang_totals = {}, {}, {}, {}
+  -- All at once, against the directory the report is read in: a `:cd` during an async scan would otherwise leave
+  -- half of the names relative to the old one.
+  local rel = {}
   for _, e in ipairs(raw) do
+    rel[e.filename] = rel[e.filename] or vim.fn.fnamemodify(e.filename, ":."):gsub("\\", "/")
     local k = ckey(e.lang, e.module)
     if externals[k] == nil then
       if e.external ~= nil then
@@ -349,7 +352,7 @@ local function build_data(raw, methods, cwd)
       module = e.module,
       name = e.name,
       field = e.field,
-      filename = e.filename,
+      filename = rel[e.filename],
       lnum = e.lnum,
       lang = e.lang,
       external = externals[k],
@@ -407,7 +410,10 @@ function M._scan_worklist(cwd, todo, methods, cb)
   -- two call sites are two chances to forget only one of them.
   local function finish()
     local data = build_data(raw, methods, cwd)
-    require("insights.imports.index").put(cwd, data)
+    -- The index holds paths relative to its project; after a `:cd` these are not.
+    if vim.fn.getcwd() == cwd then
+      require("insights.imports.index").put(cwd, data)
+    end
     if h then
       h:finish(string.format("%d import(s) in %d file(s)", #data.entries, #todo))
     end
