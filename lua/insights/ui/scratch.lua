@@ -6,6 +6,7 @@ local api = vim.api
 local map = require("lib.nvim.bindings.keymap")
 local window = require("lib.nvim.window")
 local notify = require("insights.util.notify").create("[insights.ui.scratch]")
+local jump = require("insights.ui.jump")
 
 ---@internal
 ---Can `win` host the scratch buffer? True for a normal editing window
@@ -149,20 +150,10 @@ function M.open(lines, title, opts)
   if ui_cfg.follow_key and ui_cfg.follow_key ~= false then
     map("n", ui_cfg.follow_key, function()
       local line = api.nvim_get_current_line()
-      -- Try to open path:line from the current line. An absolute Windows path
-      -- carries a colon of its own, so `^([^:]+):(%d+)` stops at the drive
-      -- letter and then fails against the rest of the path -- the same blind
-      -- spot that made symbols/parser.lua discard every rg hit. Try the
-      -- drive-prefixed shape first, then the ordinary one.
-      local file, lnum = line:match("^(%a:[/\\][^:]*):(%d+)")
-      if not file then
-        file, lnum = line:match("^([^:]+):(%d+)")
-      end
+      local file, lnum = jump.parse(line)
       if file then
         vim.cmd("edit " .. vim.fn.fnameescape(file))
-        if lnum then
-          api.nvim_win_set_cursor(0, { tonumber(lnum), 0 })
-        end
+        api.nvim_win_set_cursor(0, { lnum, 0 })
       end
     end, km, "insights: follow path:line")
     help_rows[#help_rows + 1] = { lhs = ui_cfg.follow_key, desc = "Follow path:line under cursor" }

@@ -1,0 +1,113 @@
+-- TESTS/ui_jump_spec.lua -- from a line of a report to the place in the file: the follow key of the scratch view and
+-- the default actions of the fzf-lua and telescope pickers (both replaced by stand-ins that capture the action).
+
+return function(H)
+  local config = require("insights.config")
+  config.setup({})
+  local scratch = require("insights.ui.scratch")
+  local real = {}
+  for _, name in ipairs({
+    "fzf-lua",
+    "telescope.pickers",
+    "telescope.finders",
+    "telescope.config",
+    "telescope.actions",
+    "telescope.actions.state",
+    "telescope.actions.layout",
+  }) do
+    real[name] = package.loaded[name] or false
+  end
+
+  local fzf_opts, fzf_lines
+  package.loaded["fzf-lua"] = {
+    fzf_exec = function(lines, opts)
+      fzf_lines, fzf_opts = lines, opts
+    end,
+  }
+  local selected, select_default, finder
+  package.loaded["telescope.pickers"] = {
+    new = function(_, opts)
+      finder = opts.finder
+      return {
+        find = function()
+          opts.attach_mappings(1, function() end)
+        end,
+      }
+    end,
+  }
+  package.loaded["telescope.finders"] = {
+    new_table = function(opts)
+      return opts
+    end,
+  }
+  package.loaded["telescope.config"] = { values = { generic_sorter = function() end } }
+  package.loaded["telescope.actions"] = {
+    close = function() end,
+    select_default = {
+      replace = function(_, fn)
+        select_default = fn
+      end,
+    },
+  }
+  package.loaded["telescope.actions.state"] = {
+    get_selected_entry = function()
+      return selected
+    end,
+  }
+  package.loaded["telescope.actions.layout"] = {}
+
+  local fzf = require("insights.ui.fzf")
+  local telescope = require("insights.ui.telescope")
+  local dir, cleanup = H.fixture("ui-jump")
+  dir = vim.fn.fnamemodify(dir, ":p"):gsub("/$", "")
+
+  ---Press the follow key on `line` in a scratch report.
+  ---@param line string
+  ---@return boolean ok
+  ---@return any err
+  local function follow(line)
+    vim.cmd("silent! %bwipeout!")
+    local buf = scratch.open({ line }, "jump")
+    for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+      if map.lhs == "gf" then
+        return pcall(map.callback)
+      end
+    end
+    error("no follow key")
+  end
+
+  ---@return string name, integer lnum
+  local function here()
+    return vim.fs.normalize(vim.api.nvim_buf_get_name(0)), vim.api.nvim_win_get_cursor(0)[1]
+  end
+
+  local ok_body, err_body = pcall(function()
+    local body = { "one", "two", "three" }
+    local plain = dir .. "/plain.lua"
+    vim.fn.writefile(body, plain)
+
+    -- A colon in the file name (not on Windows, where it cannot be there).
+    if vim.fn.has("win32") == 0 then
+      local colon = dir .. "/a:b c.lua"
+      vim.fn.writefile(body, colon)
+      follow(colon .. ":2  [local] x")
+      H.eq(select(1, here()), colon, "the follow key opens a file with a colon in its name")
+      H.eq(select(2, here()), 2, "at the line")
+      vim.cmd("silent! %bwipeout!")
+      fzf.open({ { filename = colon, lnum = 3, func_type = "local", name = "x" } }, "t")
+      fzf_opts.actions.default({ fzf_lines[1] })
+      H.eq(select(1, here()), colon, "and so does the fzf action")
+      H.eq(select(2, here()), 3, "at the line")
+    end
+    -- NEXT
+  end)
+
+  for name, mod in pairs(real) do
+    package.loaded[name] = mod or nil
+  end
+  vim.cmd("silent! %bwipeout!")
+  cleanup()
+  if not ok_body then
+    error(err_body, 0)
+  end
+end
