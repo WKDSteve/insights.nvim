@@ -184,24 +184,14 @@ return function(H)
     H.ok(seen["fmt"], "a grouped block yields one entry per spec")
     H.eq(seen["example.com/proj/pkg"].name, "alias", "an alias is the bound name")
     H.eq(seen["example.com/proj/blank"].name, "_", "a blank import keeps its underscore")
-    -- BUG (pinned, not fixed): every entry of a grouped block is reported one
-    -- line too early. `()` in the gmatch pattern captures the start of the
-    -- match, which is the first byte the `[ \t]*` prefix could consume -- the
-    -- entry's own indentation, i.e. block offset `off`. The absolute position
-    -- is therefore `e + off`, but the code computes `e + off - 1`, which lands
-    -- on the newline terminating the *previous* line. `"fmt"` sits on line 4
-    -- and is reported as line 3; `alias` on 5 as 4; `_` on 6 as 5. The
-    -- single-line form below (which uses `find`'s own `s`) is correct, so
-    -- `:Insights imports` jumps to the right line for one Go form and one line
-    -- short for the other.
-    H.eq(seen["fmt"].lnum, 3, "BUG: a grouped entry on line 4 is reported on line 3")
-    H.eq(seen["example.com/proj/pkg"].lnum, 4, "BUG: and the one on line 5 as line 4")
-    H.eq(seen["example.com/proj/blank"].lnum, 5, "BUG: the off-by-one is uniform, not a one-off")
+    H.eq(seen["fmt"].lnum, 4, "a grouped entry is reported on its own line")
+    H.eq(seen["example.com/proj/pkg"].lnum, 5, "with an alias")
+    H.eq(seen["example.com/proj/blank"].lnum, 6, "and as a blank import")
 
     local single = go.scan_source('package main\nimport "single/path"\n')
     H.eq(#single, 1, "the single-line form is found too")
     H.eq(single[1].name, nil, "with no alias")
-    H.eq(single[1].lnum, 2, "and its line number is right -- only the grouped form drifts")
+    H.eq(single[1].lnum, 2, "and its line number is right")
 
     -- is_external needs go.mod; without one nothing can be resolved, so
     -- everything is reported as external rather than guessed at.

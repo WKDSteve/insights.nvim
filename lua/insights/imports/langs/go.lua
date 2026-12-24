@@ -90,7 +90,7 @@ function M.scan_source(src)
     local block = src:sub(e + 1, close - 1)
 
     for off, alias, path in block:gmatch("()[ \t]*([%w_%.]*)[ \t]*[\"']([^\"'\r\n]+)[\"']") do
-      local abs_pos = e + off - 1
+      local abs_pos = e + off -- `off` is 1 for the byte after the bracket
       result[#result + 1] = {
         module = path,
         name = (alias ~= "" and alias) or nil,

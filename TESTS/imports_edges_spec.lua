@@ -90,8 +90,8 @@ return function(H)
       ")",
     })
     H.eq(
-      grouped:gsub(":%d+", ""), -- the lines: see imports_langs_detail_spec
-      "fmt:- | os:-",
+      grouped,
+      "fmt:-:2 | os:-:5",
       "Go: a bracket in a comment does not end the block, and what is commented out is not imported"
     )
 

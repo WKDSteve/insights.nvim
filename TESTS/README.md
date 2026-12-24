@@ -145,10 +145,10 @@ unavailable.
 
 ## Bugs found here
 
-Seven real defects have been found across this suite: four while it was first
+Eight real defects have been found across this suite: four while it was first
 written, three more in a later re-audit that went back over every skip
 reason and checked the four recurring bug shapes this campaign keeps finding
-elsewhere. **All seven are now fixed**; the assertions that pinned them
+elsewhere. **All eight are now fixed**; the assertions that pinned them
 stayed on as regression guards.
 
 1. **`symbols/parser.lua` discarded every match on Windows — fixed.**
@@ -227,9 +227,11 @@ Found in a later re-audit, after the four above were already fixed:
    All three now match against a forward-slash copy instead of the raw path.
    Pinned in `symbols_ts_lua_spec.lua`, against a real (small) fixture tree.
 
-One further quirk is pinned as documented behaviour rather than as a bug:
-`go.lua` reports every entry of a grouped `import ( … )` block one line early
-(`imports_langs_detail_spec.lua`).
+8. **`imports/langs/go.lua` reported every entry of a grouped `import ( … )`
+   block one line early — fixed.** The position of the match was one byte
+   short, which on an indented line is the line break before it. This was
+   pinned as a known quirk for a while; `imports_langs_detail_spec.lua` has
+   the right lines now.
 
 ## What is deliberately not here
 
