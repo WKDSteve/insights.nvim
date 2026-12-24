@@ -125,10 +125,12 @@ local function report(files, err, cfg, opts, cwd)
       text = "Git conflict",
     }
   end
-  list.qf(qf, "Insights: git conflicts", {
+  local title = "Insights: git conflicts"
+  list.qf(qf, title, {
     -- Replaces rather than pushes: a re-scan is an update of this report, not
-    -- a second one to page back through.
-    action = "r",
+    -- a second one to page back through. Only this report, though: "r" on a list
+    -- of someone else's (`nvim -q`, a grep) would destroy it.
+    action = vim.fn.getqflist({ title = 0 }).title == title and "r" or " ",
     open = cfg.open_qf ~= false,
   })
   if cfg.notify ~= false then

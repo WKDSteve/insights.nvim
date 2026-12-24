@@ -24,6 +24,7 @@ return function(H)
   package.loaded["lib.nvim.ui.list"] = {
     qf = function(items, title, opts)
       qf_calls[#qf_calls + 1] = { items = items, title = title, opts = opts }
+      vim.fn.setqflist({}, opts.action, { title = title, items = {} })
     end,
   }
 
@@ -218,8 +219,14 @@ return function(H)
     H.eq(qf_calls[1].items[1].lnum, 1, "at the top of it")
     H.eq(qf_calls[1].items[1].text, "Git conflict", "with a fixed description")
     H.contains(qf_calls[1].title, "Insights", "under a titled list")
-    H.eq(qf_calls[1].opts.action, "r", "replacing the previous scan rather than pushing a second")
     H.eq(qf_calls[1].opts.open, true, "and opening it by default")
+
+    -- The list on top may be somebody else's (`nvim -q`, a grep): only this report's own list is replaced.
+    vim.fn.setqflist({}, " ", { title = ":grep foo", items = { { text = "hit" } } })
+    conflicts.run()
+    H.eq(qf_calls[2].opts.action, " ", "a foreign list stays in the history")
+    conflicts.run()
+    H.eq(qf_calls[3].opts.action, "r", "replacing the previous scan rather than pushing a second")
 
     config.setup({ conflicts = { enable = true, notify = false, open_qf = false } })
     reset()
