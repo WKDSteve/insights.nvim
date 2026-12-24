@@ -181,7 +181,10 @@ local function run_scan(opts, root)
   if vim.fn.executable("rg") ~= 1 then
     return { err = "ripgrep (rg) not found on PATH: the symbol index is built with it", code = 3 }
   end
-  local entries = require("insights.symbols").get("cwd", opts.rebuild)
+  local entries, _, failure = require("insights.symbols").get("cwd", opts.rebuild)
+  if failure then
+    return { err = "the symbol index could not be built: " .. failure, code = 1 }
+  end
   local items = {}
   for _, e in ipairs(entries or {}) do
     local file = rel(root, e.filename)

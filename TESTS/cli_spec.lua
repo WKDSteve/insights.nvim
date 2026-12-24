@@ -210,6 +210,27 @@ return function(H)
         names[it.name] = it.file
       end
       ok(names["M.setup"] or names["setup"], "the index has M.setup: " .. vim.inspect(names))
+
+      -- A build that fails is not an empty or a shorter index: the caller (a CI job) has to see it.
+      local rg = require("insights.scan.rg")
+      local real_run = rg.run_async
+      for _, answer in ipairs({
+        { lines = {}, code = 2 },
+        { lines = { dir .. "/lua/proj/init.lua:4:1:function M.setup()" }, code = -1 },
+      }) do
+        rg.run_async = function(_, label, cb)
+          vim.schedule(function()
+            cb(answer.lines, label .. ": rg failed", answer.code)
+          end)
+          return { kill = function() end }
+        end
+        local ok_run, code = pcall(run, { "scan", "--rebuild", "--root=" .. dir })
+        rg.run_async = real_run
+        ok(ok_run, tostring(code))
+        eq(code, 1, "scan: a failed build is exit 1")
+        ok(table.concat(err):find("rg failed", 1, true), "with the reason on stderr")
+        eq(table.concat(out), "", "and no part of a list on stdout")
+      end
     else
       eq(run({ "todos", "--root=" .. dir }), 3, "without ripgrep: exit 3")
     end
