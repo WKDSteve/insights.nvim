@@ -92,6 +92,29 @@ local dir = %q
     ]])
     H.ok(dash[1].ok, "tar packs a directory called -dash: " .. tostring(dash[1].msg))
     H.ok(dash[2].ok, "and so does zip: " .. tostring(dash[2].msg))
+
+    -- The default output folder lies inside the project: what this feature writes there is no part of the project,
+    -- anything else in a folder called `compressed` is. The brackets would be a pattern to the archivers.
+    put("own [x]/a.txt")
+    put("own [x]/compressed/mine.txt")
+    local own = child([[
+      local compress = require("insights.compress")
+      for i = 1, 2 do
+        compress.compress(dir .. "/own [x]", { engine = "tar", outdir = "" }, done)
+        finished(2 * i - 1)
+        compress.compress(dir .. "/own [x]", { engine = "zip", outdir = "" }, done)
+        finished(2 * i)
+      end
+      local base = "'" .. dir .. "/own [x]/compressed/own [x]"
+      result = { sh("tar tzf " .. base .. ".tar.gz'"), sh("unzip -Z1 " .. base .. ".zip'"), out }
+    ]])
+    H.ok(own[3][4].ok, "both engines run twice: " .. tostring(own[3][4].msg))
+    H.ok(vim.tbl_contains(own[1], "own [x]/compressed/mine.txt"), "a file of the project is packed")
+    H.falsy(vim.tbl_contains(own[1], "own [x]/compressed/own [x].tar.gz"), "tar: not itself")
+    H.falsy(vim.tbl_contains(own[1], "own [x]/compressed/file-list.txt"), "nor the listing")
+    H.ok(vim.tbl_contains(own[2], "own [x]/compressed/mine.txt"), "zip packs that file too")
+    H.falsy(vim.tbl_contains(own[2], "own [x]/compressed/own [x].zip"), "zip: not itself")
+    H.falsy(vim.tbl_contains(own[2], "own [x]/compressed/file-list.txt"), "nor the listing")
     -- NEXT
   end)
 
