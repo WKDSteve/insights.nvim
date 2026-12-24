@@ -921,7 +921,8 @@ end
 ---@param data ImportData
 ---@param filters string[]
 ---@param ui string|nil  "telescope"|"fzf"|nil (nil = scratch buffer)
-local function present(data, filters, ui)
+---@param asked Insights.Scratch.Asked
+local function present(data, filters, ui, asked)
   local cfg = config.get()
 
   if #data.entries == 0 then
@@ -1011,8 +1012,14 @@ local function present(data, filters, ui)
   require("insights.ui.scratch").open(
     report,
     "Imports — " .. vim.fn.fnamemodify(vim.fn.getcwd(), ":t"),
-    { keymaps = keymaps }
+    { keymaps = keymaps, asked = asked }
   )
+end
+
+---@internal
+---@return Insights.Scratch.Asked
+local function asked_here()
+  return { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
 end
 
 --- Run the import analysis and open the report.
@@ -1023,8 +1030,9 @@ end
 function M.run(filters, ui)
   filters = filters or {}
   notify.info("scanning imports…")
+  local asked = asked_here()
   M.scan_cwd_async(function(data)
-    present(data, filters, ui)
+    present(data, filters, ui, asked)
   end)
 end
 
@@ -1074,9 +1082,10 @@ function M.run_reverse(query)
   end
 
   notify.info("scanning imports…")
+  local asked = asked_here()
   M.scan_cwd_async(function(data)
     local lines = M.build_reverse_report(data, query)
-    require("insights.ui.scratch").open(lines, "Imports Reverse — " .. query)
+    require("insights.ui.scratch").open(lines, "Imports Reverse — " .. query, { asked = asked })
   end)
 end
 
@@ -1085,9 +1094,10 @@ end
 function M.run_unused(filters)
   filters = filters or {}
   notify.info("scanning imports…")
+  local asked = asked_here()
   M.scan_cwd_async(function(data)
     M.build_unused_report(data, filters, function(lines)
-      require("insights.ui.scratch").open(lines, "Imports Unused")
+      require("insights.ui.scratch").open(lines, "Imports Unused", { asked = asked })
     end)
   end)
 end
