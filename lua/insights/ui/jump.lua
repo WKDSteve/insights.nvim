@@ -23,7 +23,7 @@ end
 ---@param file string
 ---@param lnum integer
 function M.open(file, lnum)
-  vim.cmd("edit " .. vim.fn.fnameescape(file))
+  require("lib.nvim.buffer.open_literal")(file)
   local last = vim.api.nvim_buf_line_count(0)
   vim.api.nvim_win_set_cursor(0, { math.max(1, math.min(lnum, last)), 0 })
 end

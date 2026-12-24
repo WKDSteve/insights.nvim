@@ -124,6 +124,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `config_spec.lua` | the merge, that `DEFAULTS` survives it unmutated, and the path expansion |
 | `bindings_spec.lua` | the keymaps (registered for real), the autocmd groups, and `:Insights` — completion at every position plus a dispatch check per subcommand and per feature gate |
 | `health_init_spec.lua` | `:checkhealth insights` against recorded `vim.health` calls, and `setup()` end to end including the "no hover.nvim, no lib.nvim.deps" path and the public façade |
+| `open_literal_spec.lua` | `ui/jump.lua`, `imports/definition.lua` and the `--root` of `cli.lua`: files are opened by their real names (a `$NAME`, a line break, a leading `+`, `%`, `#`, a backtick) |
 
 Adding one: write `TESTS/<name>_spec.lua` returning `function(H) ... end`, (it is
 discovered automatically). `H` is the harness — `eq`, `ok`, `falsy`, `contains`,

@@ -202,7 +202,7 @@ end
 --- Jump to the definition in the current window.
 ---@param loc { path: string, srow: integer }
 local function open_edit(loc)
-  vim.cmd("edit " .. vim.fn.fnameescape(loc.path))
+  require("lib.nvim.buffer.open_literal")(loc.path)
   pcall(vim.api.nvim_win_set_cursor, 0, { loc.srow + 1, 0 })
   vim.cmd("normal! zz")
 end

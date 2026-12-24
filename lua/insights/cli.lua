@@ -471,7 +471,11 @@ function M.run(argv)
     return 2
   end
   -- The analyses read the current directory (the symbol index, the import scan), as the editor's routes do.
-  vim.fn.chdir(root)
+  local changed, why = require("lib.nvim.fs.chdir")(root)
+  if not changed then
+    say(io.stderr, ("error: %s"):format(why))
+    return 2
+  end
 
   local config = require("insights.config")
   config.setup({})
