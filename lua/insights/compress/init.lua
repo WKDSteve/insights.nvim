@@ -61,6 +61,14 @@ end
 local engines = {}
 
 ---@internal
+---The name the archiver packs, relative to the parent directory: `-x` would be read as options, `./-x` is a path.
+---@param name string
+---@return string
+local function member(name)
+  return name:sub(1, 1) == "-" and "./" .. name or name
+end
+
+---@internal
 ---Compress `path` into `outdir` via find + tar (Unix/macOS).
 ---@param path string
 ---@param outdir string
@@ -84,7 +92,7 @@ function engines.tar(path, outdir, on_complete)
     .. " -C "
     .. parent
     .. " "
-    .. vim.fn.shellescape(name)
+    .. vim.fn.shellescape(member(name))
 
   platform.run_shell(cmd_list, function(ok1, _, err1)
     if not ok1 then
@@ -122,7 +130,7 @@ function engines.zip(path, outdir, on_complete)
     .. " && zip -r "
     .. vim.fn.shellescape(out_path)
     .. " "
-    .. vim.fn.shellescape(name)
+    .. vim.fn.shellescape(member(name))
     .. " --exclude '*.git/*'"
 
   platform.run_shell(cmd_list, function(ok1, _, err1)

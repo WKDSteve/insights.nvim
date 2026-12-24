@@ -79,6 +79,19 @@ local dir = %q
     H.ok(vim.tbl_contains(git, "git/x.git/keep.txt"), "a folder that only ends in .git too")
     H.falsy(vim.tbl_contains(git, "git/.git/config"), "the repository data is not")
     H.falsy(vim.tbl_contains(git, "git/sub/.git/config"), "nor that of a nested repository")
+
+    -- A directory whose name starts with a dash is a name, not an option.
+    put("-dash/a.txt")
+    local dash = child([[
+      local compress = require("insights.compress")
+      compress.compress(dir .. "/-dash", { engine = "tar", outdir = dir .. "/out" }, done)
+      finished(1)
+      compress.compress(dir .. "/-dash", { engine = "zip", outdir = dir .. "/out" }, done)
+      finished(2)
+      result = out
+    ]])
+    H.ok(dash[1].ok, "tar packs a directory called -dash: " .. tostring(dash[1].msg))
+    H.ok(dash[2].ok, "and so does zip: " .. tostring(dash[2].msg))
     -- NEXT
   end)
 
