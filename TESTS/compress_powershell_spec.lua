@@ -45,7 +45,7 @@ return function(H)
   local name = "app [1] it's"
   local app = dir .. "/" .. name
   local archive = app .. "/compressed/" .. name .. ".zip"
-  local links = { app .. "/up", app .. "/dep" }
+  local links = { app .. "/up", app .. "/dep", app .. "/linked/dep" }
 
   local function put(rel)
     vim.fn.mkdir(vim.fs.dirname(app .. "/" .. rel), "p")
@@ -89,6 +89,7 @@ return function(H)
       "sub/.git/config",
       "link/.git",
       "link/c.txt",
+      "bare/.git/config",
       "x.git/keep",
       "hidden.txt",
       "compressed/mine.txt",
@@ -96,10 +97,15 @@ return function(H)
       put(rel)
     end
     vim.fn.mkdir(app .. "/empty", "p")
-    -- Two junctions: one up to the project itself (following it never ends), one out to a folder beside it.
+    vim.fn.mkdir(app .. "/linked", "p")
+    -- Junctions: one up to the project itself (following it never ends), two out to a folder beside it.
     vim.fn.mkdir(dir .. "/store", "p")
     vim.fn.writefile({ "x" }, dir .. "/store/dep.txt")
-    for link, target in pairs({ [links[1]] = app, [links[2]] = dir .. "/store" }) do
+    for link, target in pairs({
+      [links[1]] = app,
+      [links[2]] = dir .. "/store",
+      [links[3]] = dir .. "/store",
+    }) do
       local made, err = vim.uv.fs_symlink(target, link, { dir = true, junction = true })
       H.ok(made, "a junction: " .. tostring(err))
     end
@@ -120,6 +126,9 @@ return function(H)
         "x.git/keep",
         "compressed/mine.txt",
         "empty/",
+        -- nothing in them is packed, the folders are
+        "bare/",
+        "linked/",
       }) do
         H.ok(
           got[rel],
@@ -133,7 +142,7 @@ return function(H)
         )
         H.falsy(entry == "hidden.txt", "run " .. run .. ": a hidden file stays out")
         H.falsy(
-          entry:find("^up/") or entry:find("^dep/"),
+          entry:find("^up/") or entry:find("dep", 1, true),
           "run " .. run .. ": a junction is not entered, but " .. entry
         )
         H.falsy(

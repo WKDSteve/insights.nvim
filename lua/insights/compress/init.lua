@@ -348,7 +348,8 @@ function engines.powershell(path, outdir, on_complete)
   -- gives all three engines byte-identical output.
   local cmd_list = walk .. " Get-Packed $root | ForEach-Object { $_.FullName }"
   -- Entry by entry: `Compress-Archive` takes a whole folder and cannot leave anything inside it out. As there, the
-  -- folder's name leads every entry and an empty folder gets an entry of its own.
+  -- folder's name leads every entry, and a folder gets an entry of its own when nothing in it is packed: it is empty, or
+  -- holds only a `.git` or a link.
   local cmd_arc = table.concat({
     walk,
     "Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem;",
@@ -363,7 +364,7 @@ function engines.powershell(path, outdir, on_complete)
       .. " + $_.FullName.Substring($root.Length + 1).Replace('\\', '/');",
     "if (-not $_.PSIsContainer) {",
     "$null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entry) }",
-    "elseif (-not (Get-ChildItem -LiteralPath $_.FullName)) { $null = $zip.CreateEntry($entry + '/') }",
+    "elseif (-not (Get-Packed $_.FullName | Select-Object -First 1)) { $null = $zip.CreateEntry($entry + '/') }",
     "} } finally { $zip.Dispose() }",
   }, " ")
 
