@@ -102,7 +102,7 @@ local function start_progress(total, style)
 end
 
 ---`incomplete`: a pass was stopped before it was through, the entries are not the whole index.
----@alias Insights.Symbols.BuildStats { total_files: integer, total_symbols: integer, duration: number, incomplete?: boolean, cwd?: string }
+---@alias Insights.Symbols.BuildStats { total_files: integer, total_symbols: integer, duration: number, incomplete?: boolean, cwd?: string, started_at?: integer }
 ---@alias Insights.Symbols.BuildCb fun(entries: table[], errors: string[], stats: Insights.Symbols.BuildStats, cancelled: boolean)
 
 ---@internal
@@ -242,7 +242,7 @@ function M.build_async(cfg, cb)
       end
       vim.list_extend(errors, parse_errors)
       local stats = stats_for(entries, t0)
-      stats.incomplete, stats.cwd = incomplete, cwd
+      stats.incomplete, stats.cwd, stats.started_at = incomplete, cwd, t0
       cb(entries, errors, stats, false)
     end
 
@@ -373,8 +373,8 @@ local function settle(cfg, entries, errors, stats)
 
   if c.enabled and #entries > 0 and not stats.incomplete then
     -- The scan's directory, not today's: the editor took input while rg ran.
-    local ok, err =
-      cache.save(c.dir, "symbols", entries, M.cache_variant(cfg.symbols), { cwd = stats.cwd })
+    local scan = { cwd = stats.cwd, started_at = stats.started_at }
+    local ok, err = cache.save(c.dir, "symbols", entries, M.cache_variant(cfg.symbols), scan)
     if not ok then
       notify.warn("cache save failed: " .. tostring(err))
     end

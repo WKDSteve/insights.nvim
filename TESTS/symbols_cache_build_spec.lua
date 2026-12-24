@@ -97,6 +97,18 @@ return function(H)
     H.eq(load(cfg), nil, "the other project does not get this one's symbols")
     vim.fn.chdir(one)
     H.ok(load(cfg), "the project that was scanned does")
+
+    -- A file saved after ripgrep read it: the index shows its old state.
+    cfg = setup("cache-edit")
+    during = function()
+      vim.uv.fs_utime(src, os.time(), os.time())
+    end
+    rg_index.get(cfg)
+    during = nil
+    local edited, reason = load(cfg)
+    H.eq(edited, nil, "an index older than one of its files is not served")
+    H.eq(reason, "source files changed", "and says why")
+    vim.uv.fs_utime(src, os.time() - 100, os.time() - 100)
     -- NEXT
   end)
 
