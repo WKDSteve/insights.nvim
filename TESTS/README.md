@@ -52,13 +52,10 @@ and the seam is replaced *before* the module under test is required:
 | Graphviz | only the "not installed" branch is driven | `imports_graph_spec` |
 | pandoc, via pdfport.nvim | a stand-in `pdfport` module | `metrics_init_spec` |
 
-The exceptions are deliberate and harmless: `devserver_spec` and
+The two exceptions are deliberate and harmless: `devserver_spec` and
 `devserver_extra_spec` start a real `nvim --headless -c qa!` job, because
 `track()` resolves a channel to an OS pid and a fabricated channel number
 records nothing.
-`compress_real_spec` starts a headless Neovim in a
-fixture folder, and that one runs the real `sh`, `tar`, `zip` and `find`:
-what a command line leaves behind cannot be read off its text.
 
 Tree-sitter is *not* stubbed. The Lua parser ships with Neovim, and the
 scanners built on it are driven against it for real — see "Tree-sitter" below.
@@ -111,7 +108,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `unimported_spec.lua` | which component tags count as referenced, what counts as a binding, and the frontier rule that keeps `ButtonGroup` from satisfying `Button` |
 | `conflicts_spec.lua` | the blocking and non-blocking scans against a fake git, every failure mode, and the quickfix payload |
 | `compress_tree_spec.lua` | all three compression engines and both tree backends (Unix and Windows), built and inspected rather than run |
-| `compress_real_spec.lua` | the same with the real tools (Unix): which files end up in the archive and the tree, and what is left after a failed run |
+| `compress_commands_spec.lua` | the same two features on awkward paths (a trailing slash, a leading dash, brackets, `%`, a project below `node_modules`) and after a failed run; what the real `tar`, `zip` and `find` make of the commands is on `sheets/insights-archives.sheet.lua` |
 | `run_shell_signal_spec.lua` | that a shell command ended by a signal is a failure |
 | `devserver_spec.lua` | the pattern match that decides whether a terminal job is a dev server, and the tracking ledger |
 | `devserver_extra_spec.lua` | `consider`/`ask`/`kill_all`/`chan_cmd`, and `kill_tree`'s fallback from the process group to the plain pid |
