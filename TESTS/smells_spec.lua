@@ -80,6 +80,36 @@ return function(H)
   ok(not names.retry_limit, "retry_limit already appears in config/init.lua -> not flagged")
   ok(not names.greeting, "a string with no behaviour-word in its name is never flagged")
 
+  -- Long lines are cut between characters, not inside one: the JSON of the command line has to stay valid UTF-8.
+  local umlaut_dir, umlaut_cleanup = H.fixture("smells-umlaut")
+  vim.fn.mkdir(umlaut_dir .. "/lua/u/config", "p")
+  vim.fn.writefile({ "return {}" }, umlaut_dir .. "/lua/u/config/init.lua")
+  vim.fn.writefile({
+    'local MAX_LABEL = "x' .. ("ä"):rep(60) .. '"',
+    "vim.defer_fn(f, 5000) -- xy" .. ("ä"):rep(60),
+  }, umlaut_dir .. "/lua/u/init.lua")
+  local cut = {}
+  for _, h in ipairs(smells.magic_numbers(umlaut_dir)) do
+    cut[#cut + 1] = h.src
+  end
+  for _, h in ipairs(smells.hardcoded_constants(umlaut_dir)) do
+    cut[#cut + 1] = h.value
+  end
+  umlaut_cleanup()
+  ok(#cut >= 2, "both scans have a long line: " .. vim.inspect(cut))
+  for _, text in ipairs(cut) do
+    ok(vim.fn.iconv(text, "utf-8", "utf-16le") ~= "", "cut at a character: " .. text)
+    ok(not text:find("\195$"), "no half character at the end")
+  end
+  local parsed = require("insights.symbols.parser").parse(
+    { "a.lua:1:1:local function f(" .. ("ä"):rep(40) .. ")" },
+    { lua = true }
+  )
+  ok(
+    not vim.inspect(parsed):find("\\195%."),
+    "nor in a shortened signature: " .. vim.inspect(parsed)
+  )
+
   -- ------------------------------------------------------------- run()
 
   -- run() must not error with either scan disabled, or with no config
