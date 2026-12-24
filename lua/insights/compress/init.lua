@@ -243,6 +243,14 @@ function engines.tar(path, outdir, on_complete)
       on_complete(false, "file listing failed: " .. err1)
       return
     end
+    -- The file is there before tar starts: tar has it made by a child process while it already reads the project, and a
+    -- folder that gets a new entry in that moment ends the run with "file changed as we read it".
+    local fd, open_err = uv.fs_open(part, "w", 438) -- 0666, less the umask, as tar makes it
+    if not fd then
+      on_complete(false, "tar failed: " .. open_err)
+      return
+    end
+    uv.fs_close(fd)
     platform.run_shell(cmd_arc, archived("tar", part, out_path, on_complete))
   end)
 end
