@@ -39,7 +39,6 @@ more. How to use the commands is in [commands.md](commands.md).
 
 | Term | Meaning here | More |
 | --- | --- | --- |
-| **Static analysis** | Reading source without running it. It cannot see what only happens at run time, such as a callback. | [README](../README.md#around-it) |
 | **Headless** | Neovim without a user interface; `scripts/insights.lua` runs the analyses that way for CI and hooks. | [cli.md](cli.md) |
 | **Exit code, `--strict`** | What the command-line script returns; with `--strict`, findings make it exit 1. | [cli.md](cli.md#exit-codes) |
 | **Hard / optional dependency** | Hard: lib.nvim, ripgrep and, by default, ui.nvim. Optional ones add one feature each. | [installation.md](installation.md#requirements) |
@@ -60,8 +59,9 @@ more. How to use the commands is in [commands.md](commands.md).
 | --- | --- | --- |
 | **ripgrep** (`rg`) | Recursive text search; required for the symbol index and the todo report. | [ripgrep](https://github.com/BurntSushi/ripgrep) |
 | **Graphviz** (`dot`) | Lays out the dependency graph of `:Insights imports graph`; optional. | [Graphviz](https://graphviz.org/) |
-| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, helpers, pattern detection. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
-| **ui.nvim** | UI kit of this family; asks the dev-server question. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
+| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
+| **ui.nvim** | Confirm, select and input floats (`ui.kit`) used for every question. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **hover.nvim** | Shows in its float who imports the module under the cursor. | [hover.md](hover.md) |
 | **images.nvim** | Shows the import graph inside the editor. | [images.nvim](https://github.com/WKDSteve/images.nvim) |
 | **pdfport.nvim** | Writes the metrics report as a PDF. | [pdfport.nvim](https://github.com/WKDSteve/pdfport.nvim) |
+| **testing.nvim** | Test runner of this family; runs the specs headless. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |
