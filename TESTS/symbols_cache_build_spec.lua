@@ -86,6 +86,17 @@ return function(H)
     answer.go = { {}, nil, 1 }
     rg_index.get(cfg)
     H.ok(load(cfg), "a complete one is")
+
+    -- `:cd` while the build runs: the index belongs to the directory it was built for.
+    cfg = setup("cache-cd")
+    during = function()
+      vim.fn.chdir(two)
+    end
+    rg_index.get(cfg)
+    during = nil
+    H.eq(load(cfg), nil, "the other project does not get this one's symbols")
+    vim.fn.chdir(one)
+    H.ok(load(cfg), "the project that was scanned does")
     -- NEXT
   end)
 
