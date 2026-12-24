@@ -33,7 +33,10 @@ return function(H)
   local function archive(cmd, ok)
     local part = cmd:match("([^'\"]+%.part)")
     if ok and part and not cmd:find("^find") then
-      vim.fn.writefile({ "archive" }, cmd:match("'(/[^']+%.part)'") or part)
+      vim.fn.writefile(
+        { "archive" },
+        cmd:match("'(/[^']+%.part)'") or cmd:match("(%a:/[^'\"]+%.part)") or part
+      )
     end
   end
 

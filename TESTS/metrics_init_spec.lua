@@ -15,8 +15,16 @@ return function(H)
     local got = require("insights.metrics").normalize_dir(base .. "/$HOME")
     local typed = require("insights.metrics").normalize_dir("$HOME")
     drop()
-    H.eq(got, vim.fn.fnamemodify(base, ":p"):gsub("/$", "") .. "/$HOME", "the name is kept")
-    H.eq(typed, (real_home:gsub("/+$", "")), "a variable that names no folder is still expanded")
+    H.eq(
+      got,
+      vim.fn.fnamemodify(base, ":p"):gsub("\\", "/"):gsub("/$", "") .. "/$HOME",
+      "the name is kept"
+    )
+    H.eq(
+      typed,
+      (real_home:gsub("\\", "/"):gsub("/+$", "")),
+      "a variable that names no folder is still expanded"
+    )
   end
 
   local metrics = require("insights.metrics")

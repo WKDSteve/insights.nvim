@@ -59,7 +59,7 @@ return function(H)
   local fzf = require("insights.ui.fzf")
   local telescope = require("insights.ui.telescope")
   local dir, cleanup = H.fixture("ui-jump")
-  dir = vim.fn.fnamemodify(dir, ":p"):gsub("/$", "")
+  dir = vim.fn.fnamemodify(dir, ":p"):gsub("\\", "/"):gsub("/$", "")
 
   ---Press the follow key on `line` in a scratch report.
   ---@param line string
