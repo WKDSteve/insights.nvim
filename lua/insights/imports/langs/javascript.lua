@@ -84,7 +84,7 @@ function M.scan_source(src)
   -- 1. import <clause> from "mod"  (clause may span multiple lines)
   local pos = 1
   while true do
-    local s, e, clause, mod = src:find("import%s+([^;]-)from%s*[\"']([^\"']+)[\"']", pos)
+    local s, e, clause, mod = src:find("import%s+([^;]-)from%s*[\"']([^\"'\r\n]+)[\"']", pos)
     if not s then
       break
     end
@@ -101,10 +101,10 @@ function M.scan_source(src)
     pos = e + 1
   end
 
-  -- 2. side-effect only: import "mod"
+  -- 2. side-effect only: import "mod" (the frontier: not the end of a string that says "import")
   pos = 1
   while true do
-    local s, e, mod = src:find("import%s*[\"']([^\"']+)[\"']", pos)
+    local s, e, mod = src:find("%f[%w_%$\"']import%s*[\"']([^\"'\r\n]+)[\"']", pos)
     if not s then
       break
     end
@@ -115,7 +115,7 @@ function M.scan_source(src)
   -- 3. dynamic import("mod")
   pos = 1
   while true do
-    local s, e, mod = src:find("import%s*%(%s*[\"']([^\"']+)[\"']%s*%)", pos)
+    local s, e, mod = src:find("import%s*%(%s*[\"']([^\"'\r\n]+)[\"']%s*%)", pos)
     if not s then
       break
     end
@@ -127,7 +127,7 @@ function M.scan_source(src)
   pos = 1
   while true do
     local s, e, name, mod =
-      src:find("([%w_%$][%w_%$%.]*)%s*=%s*require%s*%(%s*[\"']([^\"']+)[\"']%s*%)", pos)
+      src:find("([%w_%$][%w_%$%.]*)%s*=%s*require%s*%(%s*[\"']([^\"'\r\n]+)[\"']%s*%)", pos)
     if not s then
       break
     end
@@ -139,7 +139,7 @@ function M.scan_source(src)
   -- 4b. bare require("mod") not already covered by 4a
   pos = 1
   while true do
-    local s, e, mod = src:find("require%s*%(%s*[\"']([^\"']+)[\"']%s*%)", pos)
+    local s, e, mod = src:find("require%s*%(%s*[\"']([^\"'\r\n]+)[\"']%s*%)", pos)
     if not s then
       break
     end
