@@ -33,8 +33,8 @@ function M.scan_source(src)
     end
   end
 
-  scan("#%s*include%s*<([^>]+)>", true)
-  scan('#%s*include%s*"([^"]+)"', false)
+  scan("#%s*include%s*<([^>\r\n]+)>", true)
+  scan('#%s*include%s*"([^"\r\n]+)"', false)
 
   return result
 end

@@ -62,7 +62,7 @@ function M.scan_source(src)
     end
     local block = src:sub(e + 1, close - 1)
 
-    for off, alias, path in block:gmatch("()[ \t]*([%w_%.]*)[ \t]*[\"']([^\"']+)[\"']") do
+    for off, alias, path in block:gmatch("()[ \t]*([%w_%.]*)[ \t]*[\"']([^\"'\r\n]+)[\"']") do
       local abs_pos = e + off - 1
       result[#result + 1] = {
         module = path,
@@ -76,7 +76,7 @@ function M.scan_source(src)
   -- Single-line: import "path" / import alias "path" (not the "(" form)
   pos = 1
   while true do
-    local s, e, alias, path = src:find("import%s+([%w_%.]*)%s*[\"']([^\"']+)[\"']", pos)
+    local s, e, alias, path = src:find("import%s+([%w_%.]*)%s*[\"']([^\"'\r\n]+)[\"']", pos)
     if not s then
       break
     end
