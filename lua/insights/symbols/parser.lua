@@ -96,8 +96,8 @@ local function extract_signature(text, name)
     return name .. "(...)"
   end
   local params = vim.trim(text:sub(ps + 1, pe - 1))
-  if #params > 40 then
-    params = params:sub(1, 37) .. "..."
+  if vim.fn.strchars(params) > 40 then
+    params = vim.fn.strcharpart(params, 0, 37) .. "..."
   end
   return name .. "(" .. params .. ")"
 end

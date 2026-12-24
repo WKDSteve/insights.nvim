@@ -65,8 +65,13 @@ function M.magic_numbers(root)
                 and tonumber(value)
                 and tonumber(value) <= TICK_MAX
               if not skip then
-                out[#out + 1] =
-                  { rel = rel, lnum = lnum, kind = kind, value = value, src = stripped:sub(1, 78) }
+                out[#out + 1] = {
+                  rel = rel,
+                  lnum = lnum,
+                  kind = kind,
+                  value = value,
+                  src = vim.fn.strcharpart(stripped, 0, 78),
+                }
               end
             end
           end
@@ -206,7 +211,8 @@ function M.hardcoded_constants(root)
             local key = name:lower():gsub("^_+", "")
             local without_default = key:gsub("^default_", "")
             if not (cfg:find(key, 1, true) or cfg:find(without_default, 1, true)) then
-              out[#out + 1] = { rel = rel, lnum = lnum, name = name, value = value:sub(1, 48) }
+              out[#out + 1] =
+                { rel = rel, lnum = lnum, name = name, value = vim.fn.strcharpart(value, 0, 48) }
             end
           end
         end
