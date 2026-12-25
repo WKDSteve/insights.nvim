@@ -207,7 +207,7 @@ function M.open(opts)
   -- An unknown type scans functions, as it always has.
   local scanner = SCANNERS[sym_type] or SCANNERS.functions
   notify.info(scanner.notice)
-  local asked = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
+  local asked = require("insights.ui.asked").here()
   scanner.scan(symbols, scope, opts.rebuild == true, function(entries, msg)
     if msg then
       notify.info(msg)

@@ -370,8 +370,9 @@ appears when the search is through (given up on after
 going, and only the newest one reports. The quickfix list and the scratch
 report open without taking the focus, the scratch report in a split below the
 window you asked from. A picker takes the focus, so once you are in another
-window or buffer it stays closed and a message names the command that opens it;
-an earlier report of insights.nvim does not count as another window.
+window or buffer, or in Insert mode, it stays closed and a message names the
+command that opens it; a report of insights.nvim does not count as another
+window or buffer.
 
 The scan matches the keywords as whole words, case-sensitively, and does
 **not** require a colon after them: `-- TODO rewrite` and `-- TODO: rewrite`

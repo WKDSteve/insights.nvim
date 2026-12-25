@@ -635,8 +635,8 @@ vim-plug: >
   The editor does not wait for ripgrep; running the command again stops the
   search that is still going. The quickfix list and the scratch report open
   without taking the focus. A picker opens only while you are still in the
-  window and buffer you asked from (or in an earlier report of this plugin);
-  otherwise a message names the command that opens it.
+  window and buffer you asked from (or in a report of this plugin) and have not
+  started typing; otherwise a message names the command that opens it.
 
   Examples: >
     :Insights todos

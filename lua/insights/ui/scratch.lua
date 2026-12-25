@@ -113,6 +113,7 @@ end
 ---@class Insights.Scratch.Asked
 ---@field win integer
 ---@field buf integer
+---@field mode string|nil  first letter of the mode, for a picker (`insights.ui.asked`)
 
 ---Extra buffer-local keymap to install in a scratch buffer.
 ---@class ScratchKeymap
