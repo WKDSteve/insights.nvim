@@ -88,6 +88,55 @@ return function(H)
     run_default("no colon or line number here")
     H.eq(vim.api.nvim_buf_get_name(0), before, "no match means no edit")
 
+    -- ── answered from another window ──────────────────────────────────────
+    -- The fzf-lua window stays open while another one is entered, and its
+    -- action runs in whatever window is current by then.
+    local root = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p")):gsub("/$", "")
+    local elsewhere = root .. "/elsewhere"
+    vim.fn.mkdir(elsewhere, "p")
+    vim.fn.writefile({ "other project" }, elsewhere .. "/target.lua")
+    local said, notify = {}, vim.notify
+    local ok_late, late_err = pcall(function()
+      vim.notify = function(msg)
+        said[#said + 1] = tostring(msg)
+      end
+      local function windows()
+        vim.cmd("silent! only | enew")
+        local asked = vim.api.nvim_get_current_win()
+        vim.cmd("new")
+        vim.cmd.lcd(vim.fn.fnameescape(elsewhere))
+        local other = vim.api.nvim_get_current_win()
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, { "in use" })
+        vim.bo.modified = false
+        vim.api.nvim_set_current_win(asked)
+        vim.cmd.lcd(vim.fn.fnameescape(root))
+        fzf.open({ { filename = "target.lua", lnum = 2, func_type = "f", name = "n" } }, "t")
+        return asked, other, vim.api.nvim_win_get_buf(other)
+      end
+
+      local asked, other, shown = windows()
+      vim.api.nvim_set_current_win(other)
+      captured.opts.actions["default"]({ captured.lines[1] })
+      H.eq(vim.api.nvim_win_get_buf(other), shown, "the window gone to keeps its file")
+      local opened = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(asked))
+      H.eq(vim.fs.normalize(opened), root .. "/target.lua", "the pick opens where it was asked for")
+      H.eq(vim.api.nvim_win_get_cursor(asked)[1], 2, "at its line")
+
+      asked, other, shown = windows()
+      local later = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_win_set_buf(asked, later)
+      vim.api.nvim_set_current_win(other)
+      captured.opts.actions["default"]({ captured.lines[1] })
+      H.eq(vim.api.nvim_win_get_buf(other), shown, "with that window in other use neither changes")
+      H.eq(vim.api.nvim_win_get_buf(asked), later, "nor the one it was asked in")
+      H.contains(table.concat(said, "\n"), "not opened: target.lua:2", "and it is said")
+    end)
+    vim.notify = notify
+    vim.cmd("silent! only | silent! %bwipeout!")
+    if not ok_late then
+      error(late_err, 0)
+    end
+
     cleanup()
   end)
 
