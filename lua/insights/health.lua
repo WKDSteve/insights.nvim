@@ -467,6 +467,11 @@ local function check_cache()
     return
   end
   local sym_cfg = cfg_mod.get().symbols
+  -- `:Insights cache build` refuses with the feature off, so do not advise it.
+  if not sym_cfg.enable then
+    info_s("symbols feature disabled (symbols.enable = false)")
+    return
+  end
   local c = sym_cfg.cache
   if not c.enabled then
     info_s("cache disabled")

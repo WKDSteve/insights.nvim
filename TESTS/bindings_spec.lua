@@ -606,6 +606,16 @@ return function(H)
         refused("Insights tree", tree_off)
         refused("Insights count", tree_off)
         refused("Insights clipboard", tree_off)
+
+        -- A section that sets only other keys stays enabled.
+        config.setup({
+          symbols = { default_scope = "buffer" },
+          metrics = { top_n = 5 },
+          tree = { outfile_fmt = "%s.txt" },
+        })
+        H.eq(run("Insights symbols")[1][1], "symbols.open", "symbols without `enable` runs")
+        H.eq(run("Insights metrics")[1][1], "metrics.run", "metrics without `enable` runs")
+        H.eq(run("Insights tree")[1][1], "tree.write_tree", "tree without `enable` runs")
       end)
       vim.notify = real_notify
       if not ok_gates then
