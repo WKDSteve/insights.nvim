@@ -104,10 +104,11 @@ function M.run_conflicts()
 end
 
 ---Scan the tree for annotation comments (TODO, FIX, ...) and show them.
+---Returns at once; the report opens when the scan is through.
 ---@param opts { keywords?: string[], ui?: string, cwd?: string }|nil
----@return integer count
-function M.run_todos(opts)
-  return require("insights.todos").open(opts)
+---@param on_done fun(count: integer)|nil  after the report; not called for a superseded scan
+function M.run_todos(opts, on_done)
+  require("insights.todos").open(opts, on_done)
 end
 
 ---Component tags used in a buffer without a matching import or definition.

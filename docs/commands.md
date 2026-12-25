@@ -367,7 +367,11 @@ fzf-lua in that order and the quickfix list when none is installed.
 The command does not wait for ripgrep: the editor stays usable and the report
 appears when the search is through (given up on after
 `symbols.indexing.timeout_ms`). Running it again stops the search that is still
-going, and only the newest one reports.
+going, and only the newest one reports. The quickfix list and the scratch
+report open without taking the focus, the scratch report in a split below the
+window you asked from. A picker takes the focus, so once you are in another
+window or buffer it stays closed and a message names the command that opens it;
+an earlier report of insights.nvim does not count as another window.
 
 The scan matches the keywords as whole words, case-sensitively, and does
 **not** require a colon after them: `-- TODO rewrite` and `-- TODO: rewrite`
