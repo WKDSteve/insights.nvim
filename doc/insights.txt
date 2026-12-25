@@ -632,6 +632,12 @@ vim-plug: >
   The report cannot tell whether a hit is inside a comment; the in-buffer
   highlight does (|insights-autocmds|).
 
+  The editor does not wait for ripgrep; running the command again stops the
+  search that is still going. The quickfix list and the scratch report open
+  without taking the focus. A picker opens only while you are still in the
+  window and buffer you asked from (or in an earlier report of this plugin);
+  otherwise a message names the command that opens it.
+
   Examples: >
     :Insights todos
     :Insights todos FIX AUDIT
