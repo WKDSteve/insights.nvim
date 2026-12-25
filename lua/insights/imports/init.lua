@@ -1004,6 +1004,10 @@ local function present(data, filters, ui, asked)
       return
     end
     local title = string.format("Imports — %d occurrence(s)", #entries)
+    local command = table.concat(vim.list_extend({ "Insights imports" }, filters), " ")
+    if not require("insights.ui.asked").still_there(asked, title, command .. " " .. ui) then
+      return
+    end
     local picker_entries = to_picker_entries(entries)
     if ui == "fzf" then
       require("insights.ui.fzf").open(picker_entries, title)
