@@ -1,5 +1,6 @@
 -- TESTS/compress_powershell_spec.lua -- what the archive of the PowerShell engine holds: no `.git`, visible or not, at
--- any depth; not the archive or the listing itself; no hidden files; and a run that fails keeps the older archive.
+-- any depth; not the archive or the listing itself, nor the unfinished archive of another run; no hidden files; a
+-- linked file with its content; and a run that fails keeps the older archive.
 --
 -- Needs Windows and a real powershell: which entries end up in the archive shows only there. The platform layer is a
 -- stand-in that runs each command and waits for it.
@@ -69,7 +70,9 @@ return function(H)
       "Add-Type -AssemblyName System.IO.Compression.FileSystem; "
         .. "$zip = [IO.Compression.ZipFile]::OpenRead('"
         .. quote(archive)
-        .. "'); try { $zip.Entries | ForEach-Object { $_.FullName } } finally { $zip.Dispose() }"
+        .. "'); $out = [Console]::OpenStandardOutput(); try { $zip.Entries | ForEach-Object { "
+        .. "$line = [Text.Encoding]::UTF8.GetBytes($_.FullName + [char]10); $out.Write($line, 0, $line.Length) } } "
+        .. "finally { $zip.Dispose() }"
     )
     H.eq(res.code, 0, "the archive can be read: " .. tostring(res.stderr))
     local out = {}
@@ -96,6 +99,13 @@ return function(H)
     }) do
       put(rel)
     end
+    -- An umlaut and a name no console code page has.
+    local umlaut, kanji = "\195\164.txt", "\230\151\165.txt"
+    put(umlaut)
+    put(kanji)
+    -- The unfinished archive of another Neovim, and a file of the project that only looks similar.
+    put("compressed/" .. name .. ".zip.99999.part")
+    put("compressed/mine.99999.part")
     vim.fn.mkdir(app .. "/empty", "p")
     vim.fn.mkdir(app .. "/linked", "p")
     -- Junctions: one up to the project itself (following it never ends), two out to a folder beside it.
@@ -108,6 +118,12 @@ return function(H)
     }) do
       local made, err = vim.uv.fs_symlink(target, link, { dir = true, junction = true })
       H.ok(made, "a junction: " .. tostring(err))
+    end
+    -- File symlinks need a right not every account has.
+    local linked = vim.uv.fs_symlink(dir .. "/store/dep.txt", app .. "/file-link.txt")
+      and vim.uv.fs_symlink(dir .. "/store/gone.txt", app .. "/gone-link.txt")
+    if not linked then
+      print("note: no right to make file symlinks, their part is not checked")
     end
     local hide = powershell(
       "(Get-Item -LiteralPath '" .. quote(app .. "/hidden.txt") .. "').Attributes += 'Hidden'"
@@ -125,6 +141,9 @@ return function(H)
         "link/c.txt",
         "x.git/keep",
         "compressed/mine.txt",
+        "compressed/mine.99999.part",
+        umlaut,
+        kanji,
         "empty/",
         -- nothing in them is packed, the folders are
         "bare/",
@@ -134,6 +153,14 @@ return function(H)
           got[rel],
           "run " .. run .. ": " .. rel .. " is packed, got " .. vim.inspect(vim.tbl_keys(got))
         )
+      end
+      H.falsy(
+        got["compressed/" .. name .. ".zip.99999.part"],
+        "run " .. run .. ": the unfinished archive of another run stays out"
+      )
+      if linked then
+        H.ok(got["file-link.txt"], "run " .. run .. ": a linked file is packed")
+        H.falsy(got["gone-link.txt"], "run " .. run .. ": a link without a target is left out")
       end
       for entry in pairs(got) do
         H.falsy(
@@ -154,6 +181,8 @@ return function(H)
       local listing = H.read(app .. "/compressed/file-list.txt"):gsub("\\", "/")
       H.contains(listing, "/x.git/keep", "run " .. run .. ": the listing names what is packed")
       H.excludes(listing, "/.git", "run " .. run .. ": and no .git")
+      H.contains(listing, "/" .. umlaut, "run " .. run .. ": an umlaut in it is UTF-8")
+      H.contains(listing, "/" .. kanji, "run " .. run .. ": as is every other script")
     end
 
     -- A file that another handle holds closed to everyone: the run fails in the middle.
@@ -165,7 +194,7 @@ return function(H)
     local ok, msg = pack()
     H.eq(ok, false, "the run fails: " .. tostring(msg))
     H.eq(vim.uv.fs_stat(archive).size, before, "and the older archive is as it was")
-    H.eq(#vim.fn.readdir(app .. "/compressed"), 3, "nothing half-written is left")
+    H.eq(#vim.fn.readdir(app .. "/compressed"), 5, "nothing half-written is left")
   end)
 
   for _, mod in ipairs(replaced) do

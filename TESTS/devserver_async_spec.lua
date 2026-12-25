@@ -131,8 +131,19 @@ return function(H)
     H.eq(#started, 2, "both taskkills started before either answered")
     H.eq(killed, nil, "no answer while they run")
     started[1].finish({ code = 0 })
+    -- its answer is worked off when its channel is stopped; an early total would come with it or a turn later
+    H.ok(
+      vim.wait(5000, function()
+        return vim.fn.jobwait({ chan_a }, 0)[1] ~= -1 or vim.fn.jobwait({ chan_b }, 0)[1] ~= -1
+      end, 5),
+      "the server of the first is stopped"
+    )
+    local drained = false
+    vim.schedule(function()
+      drained = true
+    end)
     settle(function()
-      return false
+      return drained
     end)
     H.eq(killed, nil, "still none after the first")
     started[2].finish({ code = 0 })

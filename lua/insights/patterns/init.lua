@@ -259,6 +259,7 @@ function M.run(opts)
     return
   end
   notify.info("scanning for patterns in " .. root .. " ...")
+  local asked = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
   M.scan_async(root, function(rows, err)
     if not rows then
       notify.error(err or "scan failed")
@@ -270,7 +271,11 @@ function M.run(opts)
     end
     local here = require("insights.metrics").normalize_dir(vim.fn.getcwd())
     local lines = M.format_lines(rows, root, root ~= here)
-    require("insights.ui.scratch").open(lines, "Patterns — " .. vim.fn.fnamemodify(root, ":t"))
+    require("insights.ui.scratch").open(
+      lines,
+      "Patterns — " .. vim.fn.fnamemodify(root, ":t"),
+      { asked = asked }
+    )
   end, { cmd = opts.cmd })
 end
 

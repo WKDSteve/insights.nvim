@@ -23,7 +23,7 @@ return function(H)
   end
 
   local dir, cleanup = H.fixture("imports-edges")
-  dir = vim.fn.fnamemodify(dir, ":p"):gsub("/$", "")
+  dir = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p"))
   local before = vim.fn.getcwd()
   local real_executable = vim.fn.executable
 
@@ -123,6 +123,45 @@ return function(H)
       not left or not left.data.entries[1].filename:find("^/"),
       "the index has paths relative to its project, or nothing"
     )
+
+    -- Another window, with a directory of its own, is entered while the scan runs: the report is about the project
+    -- it was asked for, in the names of the window it was asked in.
+    write("two/f.lua", { 'local gone = require("mod.gone")' })
+    write("one/f.lua", { 'local gone = require("mod.gone")', "return gone" })
+    write("one/g.lua", { 'local left = require("mod.left")' })
+    index.forget()
+    local asked = vim.api.nvim_get_current_win()
+    vim.cmd("split")
+    vim.cmd.lcd(vim.fn.fnameescape(dir .. "/two"))
+    local other = vim.api.nvim_get_current_win()
+    vim.api.nvim_set_current_win(asked)
+    local ok_other, other_err = pcall(function()
+      H.eq(vim.fs.normalize(vim.fn.getcwd()), dir .. "/one", "asked in the one project")
+      vim.schedule = function(fn)
+        vim.schedule = real_schedule
+        vim.api.nvim_set_current_win(other)
+        real_schedule(fn)
+      end
+      local ok_there, there = pcall(scan_async)
+      vim.schedule = real_schedule
+      H.ok(ok_there, tostring(there))
+      H.eq(vim.fs.normalize(vim.fn.getcwd()), dir .. "/two", "answered in the other one")
+      for _, e in ipairs(there.entries) do
+        H.falsy(e.filename:find("^/"), "the names are relative to the project: " .. e.filename)
+      end
+      H.contains(imports.build_report(there, {})[1], "Imports — one", "the title names it")
+      H.contains(imports.build_reverse_report(there, "mod.x")[1], "(one)", "of the reverse one too")
+      local unused = table.concat(imports.build_unused_report(there, {}), "\n")
+      H.contains(unused, "Unused — one", "and of the unused one")
+      H.contains(unused, "g.lua:1", "which reads the files of that project")
+      H.excludes(unused, "f.lua", "not the ones of the same name in the other")
+      H.ok(index.get(dir .. "/one"), "the scan is remembered for the project")
+    end)
+    vim.schedule = real_schedule
+    vim.api.nvim_win_close(other, true)
+    if not ok_other then
+      error(other_err, 0)
+    end
 
     -- A file saved while the scan runs may have been read before.
     index.forget()

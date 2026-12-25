@@ -165,6 +165,16 @@ return function(H)
     H.eq(calls[1][3], false, "with no rebuild")
     H.ok(shown, "and the result is shown")
 
+    -- `symbols.default_scope` belongs to the command, which resolves it before the call: a `symbols_*` key
+    -- without a scope of its own arrives here with nil and stays on the cwd.
+    local config = require("insights.config")
+    config.setup({ symbols = { default_scope = "buffer" } })
+    calls = {}
+    local ok_scope, err_scope = pcall(open_settled)
+    config.setup({})
+    H.ok(ok_scope, tostring(err_scope))
+    H.eq(calls[1][2], "cwd", "also with symbols.default_scope = buffer")
+
     -- A key bound to a picker that is not installed (`<leader>ps` -> telescope) falls back to the default
     -- one, said once and decided before the scan, instead of indexing and then only complaining.
     if no_picker then

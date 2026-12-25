@@ -23,6 +23,12 @@ integration needed.
 `keymaps.enable = false` (or `keymaps = false`) binds none of these global
 keymaps, `<leader>fi` (`fileinfo.keymap`) included; the default is `true`.
 
+With `symbols.enable = false` the two `symbols_*` keys stay bound and only
+warn that the feature is disabled.
+
+With `fileinfo.enable = false` `fileinfo.keymap` is not bound; a key set
+through `keymaps.fileinfo` stays bound and only warns.
+
 The two `symbols_*` keys accept either a plain lhs string, or a table that
 also picks what the mapping asks for:
 
@@ -110,7 +116,7 @@ Set `commands = false` in `setup()` to register no user commands at all.
 ## Autocmds
 
 Registered by `bindings/autocmds.lua`, each gated by its own `enable` key
-(all off by default) — see [automatic-triggers.md](automatic-triggers.md)
+(all on by default) — see [automatic-triggers.md](automatic-triggers.md)
 for the full config knobs (`events` overrides, patterns, prompts).
 
 | Event | Config gate | Action |

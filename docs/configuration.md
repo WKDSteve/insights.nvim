@@ -7,8 +7,8 @@ require("insights").setup({
 
   -- Symbol index (ripgrep + optional Tree-sitter)
   symbols = {
-    enable        = true,
-    default_scope = "cwd",          -- "cwd" | "buffer"
+    enable        = true,           -- false: :Insights symbols, cache build/info and the symbols_* keys only warn
+    default_scope = "cwd",          -- "cwd" | "buffer": :Insights symbols without a scope (not the symbols_* keys)
 
     -- Languages to index with ripgrep
     languages = {
@@ -48,7 +48,7 @@ require("insights").setup({
 
   -- Lua code metrics + documentation-file analysis
   metrics = {
-    enable             = true,
+    enable             = true,   -- false: :Insights metrics only warns
     output_file        = vim.fn.stdpath("state") .. "/insights/metrics.md",
     -- Ending output_file in .pdf instead writes a PDF via pdfport.nvim
     -- (https://github.com/WKDSteve/pdfport.nvim, optional dependency,
@@ -74,7 +74,7 @@ require("insights").setup({
 
   -- File tree
   tree = {
-    enable           = true,
+    enable           = true,            -- false: :Insights tree, count and clipboard only warn
     exclude_patterns = { "*/.git/*", "*/node_modules/*", "*/.cache/*" },
     outdir           = vim.fn.stdpath("state") .. "/insights/tree",
     outfile_fmt      = "%s-tree.txt",   -- %s = project name (cwd tail)
@@ -82,12 +82,13 @@ require("insights").setup({
 
   -- Buffer file info float
   fileinfo = {
-    enable = true,
+    enable = true,           -- false: :Insights fileinfo only warns, fileinfo.keymap is not bound
     keymap = "<leader>fi",   -- false to disable
   },
 
   -- Optional keymaps (false to disable)
   keymaps = {
+    enable = true,           -- false: bind none of these, nor fileinfo.keymap
     -- Either a plain lhs string (cwd + functions, as before) ...
     symbols_fzf       = "<leader>pS",
     -- ... or a table that also picks scope/type/rebuild. No `ui` field:

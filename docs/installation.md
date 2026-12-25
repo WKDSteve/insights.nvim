@@ -4,7 +4,7 @@
 
 | Tool | Required | Purpose |
 |------|----------|---------|
-| Neovim | **≥ 0.9** | core |
+| Neovim | **≥ 0.11** | core |
 | [`lib.nvim`](https://github.com/WKDSteve/lib.nvim) | **yes** | shared notify, cross-platform helpers |
 | [`ui.nvim`](https://github.com/WKDSteve/ui.nvim) | **yes**, for the default config | `ui.kit.confirm` backs the dev-server-detected prompt (`devserver.prompt = true`, the default); no fallback — set `devserver.prompt = false` to opt out instead of installing it. The `?` cheatsheet in report scratch buffers uses `ui.kit.viewer` when available and falls back to a plain scratch buffer otherwise — it never blocks `:Insights metrics`/`smells`/`imports`/`symbols … scratch` |
 | `rg` (ripgrep) | **yes** | symbol indexing |
@@ -44,7 +44,7 @@ loading it eagerly.
 ```lua
 {
   "WKDSteve/insights.nvim",
-  dependencies = { "WKDSteve/lib.nvim" },
+  dependencies = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   cmd = "Insights",
   keys = {
     { "<leader>ps", desc = "Project symbols (telescope)" },
@@ -61,7 +61,7 @@ loading it eagerly.
 ```lua
 use {
   "WKDSteve/insights.nvim",
-  requires = { "WKDSteve/lib.nvim" },
+  requires = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   cmd = "Insights",
   config = function()
     require("insights").setup()
@@ -73,6 +73,7 @@ use {
 
 ```vim
 Plug 'WKDSteve/lib.nvim'
+Plug 'WKDSteve/ui.nvim'
 Plug 'WKDSteve/insights.nvim'
 ```
 

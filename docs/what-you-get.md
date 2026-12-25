@@ -17,6 +17,7 @@
 | `:Insights unimported` | Used-but-unimported components in the current buffer |
 | `:Insights patterns [dir]` | Which module holds which design pattern, with the confidence, own build or `lib.nvim` |
 | `:Insights devserver list` / `kill` | Dev servers started from Neovim |
+| `:Insights todos [KEYWORD...] [ui]` | TODO/FIX/... comments across the tree; also coloured in the buffer |
 
 Plus one thing with no command at all: who imports the module under the cursor,
 in [hover.nvim](https://github.com/WKDSteve/hover.nvim)'s float — out of a

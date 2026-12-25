@@ -563,6 +563,94 @@ return function(H)
       H.eq(#run("Insights imports reverse x"), 0, "including the reverse view")
       H.eq(#run("Insights imports unused"), 0, "and the unused one")
 
+      -- `symbols`, `metrics` and `tree`: nothing runs, and the reason is said.
+      local real_notify = vim.notify
+      local said = {}
+      ---@param cmd string
+      ---@param expected string
+      local function refused(cmd, expected)
+        said = {}
+        H.eq(#run(cmd), 0, cmd .. " runs nothing")
+        H.contains(table.concat(said, "\n"), expected, cmd .. " says why")
+      end
+
+      local ok_gates, err_gates = pcall(function()
+        vim.notify = function(msg)
+          said[#said + 1] = msg
+        end
+
+        local symbols_off = "symbols feature is disabled (set symbols.enable = true in setup)"
+        config.setup({ symbols = { enable = false } })
+        refused("Insights symbols", symbols_off)
+        refused("Insights cache build", symbols_off)
+        refused("Insights cache info", symbols_off)
+        H.eq(run("Insights cache clear")[1][1], "cache.clear", "a left-over cache can still go")
+
+        keymaps.setup(config.get())
+        local leader = vim.g.mapleader or "\\"
+        for _, lhs in ipairs({ "ps", "pS" }) do
+          calls, said = {}, {}
+          vim.fn.maparg(leader .. lhs, "n", false, true).callback()
+          H.eq(#calls, 0, "the symbols key " .. lhs .. " runs nothing")
+          H.contains(table.concat(said, "\n"), symbols_off, "and says why")
+        end
+
+        config.setup({ metrics = { enable = false } })
+        refused(
+          "Insights metrics --lua-only",
+          "metrics feature is disabled (set metrics.enable = true in setup)"
+        )
+
+        local fileinfo_off = "fileinfo feature is disabled (set fileinfo.enable = true in setup)"
+        config.setup({ fileinfo = { enable = false }, keymaps = { fileinfo = "<leader>zi" } })
+        refused("Insights fileinfo", fileinfo_off)
+        keymaps.setup(config.get())
+        calls, said = {}, {}
+        vim.fn.maparg(leader .. "zi", "n", false, true).callback()
+        vim.keymap.del("n", leader .. "zi")
+        H.eq(#calls, 0, "a key named in keymaps.fileinfo runs nothing")
+        H.contains(table.concat(said, "\n"), fileinfo_off, "and says why")
+
+        local tree_off = "tree feature is disabled (set tree.enable = true in setup)"
+        config.setup({ tree = { enable = false } })
+        refused("Insights tree", tree_off)
+        refused("Insights count", tree_off)
+        refused("Insights clipboard", tree_off)
+
+        -- A section that sets only other keys stays enabled.
+        config.setup({
+          symbols = { default_scope = "buffer" },
+          metrics = { top_n = 5 },
+          tree = { outfile_fmt = "%s.txt" },
+        })
+        H.eq(run("Insights symbols")[1][1], "symbols.open", "symbols without `enable` runs")
+
+        -- `symbols.default_scope` fills in a scope nobody typed, nothing more.
+        config.setup({ symbols = { default_scope = "buffer" } })
+        H.eq(run("Insights symbols")[1][2].scope, "buffer", "no scope token: the configured one")
+        H.eq(run("Insights symbols cwd")[1][2].scope, "cwd", "a typed scope wins")
+        H.eq(run("Insights symbols rebuild")[1][2].scope, "cwd", "rebuild means the cwd cache")
+        H.eq(
+          run("Insights symbols buffer rebuild")[1][2].scope,
+          "buffer",
+          "typed, also with rebuild"
+        )
+        H.eq(run("Insights symbols rebuild tables")[1][2].scope, "buffer", "tables have no cache")
+        config.setup({ symbols = { default_scope = "project" } })
+        H.eq(run("Insights symbols")[1][2].scope, "cwd", "no such scope reads as cwd")
+        config.setup({
+          symbols = { default_scope = "buffer" },
+          metrics = { top_n = 5 },
+          tree = { outfile_fmt = "%s.txt" },
+        })
+        H.eq(run("Insights metrics")[1][1], "metrics.run", "metrics without `enable` runs")
+        H.eq(run("Insights tree")[1][1], "tree.write_tree", "tree without `enable` runs")
+      end)
+      vim.notify = real_notify
+      if not ok_gates then
+        error(err_gates, 0)
+      end
+
       config.setup({ compress = { enable = false } })
       H.eq(#run("Insights compress"), 0, "a disabled compress feature runs nothing")
 

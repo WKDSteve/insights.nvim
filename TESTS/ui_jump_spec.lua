@@ -50,8 +50,16 @@ return function(H)
     },
   }
   package.loaded["telescope.actions.state"] = {
+    get_current_picker = function()
+      return {
+        get_selection = function()
+          return selected
+        end,
+      }
+    end,
+    -- one global for all pickers: the entry of the last one, still there before this list is
     get_selected_entry = function()
-      return selected
+      return { filename = "last picker.lua", lnum = 1 }
     end,
   }
   package.loaded["telescope.actions.layout"] = {}
@@ -112,6 +120,9 @@ return function(H)
     H.eq(select(2, here()), 3, "with the same line")
     vim.cmd("silent! %bwipeout!")
     telescope.open({ entry }, "t")
+    selected = nil
+    select_default()
+    H.eq(select(1, here()), "", "an early <CR> does not open the entry of the last picker")
     selected = finder.entry_maker(entry)
     local ok_tele, tele_err = pcall(select_default)
     H.ok(ok_tele, "nor the telescope one: " .. tostring(tele_err))

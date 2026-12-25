@@ -8,7 +8,7 @@ literals. Results open in a telescope/fzf-lua/scratch picker, `cwd`- or
 buffer-scoped.
 
 ```vim
-:Insights symbols                  " cwd scope, best available picker
+:Insights symbols                  " symbols.default_scope (cwd), best available picker
 :Insights symbols buffer functions " current buffer, functions (default kind)
 :Insights symbols cwd tables       " Lua table definitions across cwd
 :Insights symbols cwd strings      " Lua string literals across cwd
@@ -37,7 +37,11 @@ picker: `<Enter>` jumps to definition, `<C-p>` toggles preview (telescope),
   `symbols/open.lua`, so that cannot drift again. Side effect: the picker
   title from a keymap now names the type as well (`Symbols (cwd functions)`),
   matching what the command has always shown.
-- **Config:** `opts.symbols.enable` (default `true`),
+- **Config:** `opts.symbols.enable` (default `true`; `false` makes the
+  command, `:Insights cache build`/`info` and the two keymaps only warn, the
+  Lua API still works),
+  `opts.symbols.default_scope` (default `"cwd"`; the scope of the command when
+  none is typed, not used by the two keymaps),
   `opts.symbols.languages.*` (11 languages, all default `true`),
   `opts.symbols.use_treesitter_for_lua` (default `false`),
   `opts.symbols.indexing.{exclude_patterns,max_file_size_kb,
@@ -78,7 +82,8 @@ instead of plain text.
 
 - **Module:** `metrics/analyzer.lua`, `metrics/report.lua`, `metrics/misc.lua`
 - **Usercmds:** `:Insights metrics [--flags...] [dir]`
-- **Config:** `opts.metrics.enable` (default `true`), plus per-section
+- **Config:** `opts.metrics.enable` (default `true`; `false` makes
+  `:Insights metrics` only warn, the Lua API still works), plus per-section
   toggles (`show_file_tables`, `show_folder_tables`, `show_ratios`,
   `show_deviations`, `show_top_lists`, ...), `opts.metrics.percent_mode`
   (`"both"|"percent"|"numbers"`), `opts.metrics.top_n` (default `50`)

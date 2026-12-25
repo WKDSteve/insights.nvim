@@ -199,7 +199,7 @@ function M.show(data, filters)
 
   local dot_source = M.build_dot(entries, { include_external = cfg.include_external })
 
-  local proj = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+  local proj = vim.fn.fnamemodify(data.root or vim.fn.getcwd(), ":t")
   local out_png = (cfg.outdir or vim.fn.stdpath("cache") .. "/insights/graph")
     .. "/"
     .. proj

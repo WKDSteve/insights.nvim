@@ -46,6 +46,9 @@ local function symbols_action(value, key, ui)
   local desc = ("symbols (%s, %s %s)"):format(ui, spec.scope or "cwd", spec.type or "functions")
 
   return function()
+    if not symbols_open.allowed() then
+      return
+    end
     symbols_open.open({
       scope = spec.scope,
       type = spec.type,
@@ -93,10 +96,14 @@ function M.setup(cfg)
       -- `fileinfo.enable = false` switches the feature off entirely, which is
       -- a stronger statement than "do not bind a key for it": leaving the
       -- default off keeps the action declared (health and docs still see it)
-      -- while binding nothing.
+      -- while binding nothing. A key named in `keymaps.fileinfo` is bound all
+      -- the same and only warns, like the `symbols_*` keys.
       fileinfo = {
         default = (fi.enable ~= false) and fi.keymap or nil,
         rhs = function()
+          if not require("insights.fileinfo.gate").allowed() then
+            return
+          end
           require("insights.fileinfo").show()
         end,
         desc = "file info float",

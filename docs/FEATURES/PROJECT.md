@@ -14,7 +14,8 @@ system clipboard.
 
 - **Module:** `tree/init.lua`
 - **Usercmds:** `:Insights tree`, `:Insights count`, `:Insights clipboard`
-- **Config:** `opts.tree.enable` (default `true`),
+- **Config:** `opts.tree.enable` (default `true`; `false` makes the three
+  commands only warn, the Lua API still works),
   `opts.tree.exclude_patterns` (default `*/.git/*`, `*/node_modules/*`,
   `*/.cache/*`), `opts.tree.outdir` (default
   `stdpath("state") .. "/insights/tree"`), `opts.tree.outfile_fmt`
@@ -28,7 +29,9 @@ for the current buffer.
 - **Module:** `fileinfo/init.lua`
 - **Usercmds:** `:Insights fileinfo`
 - **Keymaps:** `<leader>fi` (`fileinfo.keymap`)
-- **Config:** `opts.fileinfo.enable` (default `true`)
+- **Config:** `opts.fileinfo.enable` (default `true`; `false` makes the
+  command only warn and leaves `fileinfo.keymap` unbound, the Lua API still
+  works)
 
 ## Compress project directory
 

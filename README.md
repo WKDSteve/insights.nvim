@@ -17,7 +17,7 @@
 ```
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Neovim](https://img.shields.io/badge/Neovim-0.9%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
+[![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
 [![Lua](https://img.shields.io/badge/Lua-5.1%2FLuaJIT-2C2D72?logo=lua&logoColor=white)](https://www.lua.org)
 ![Status](https://img.shields.io/badge/status-beta-orange)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
@@ -59,7 +59,9 @@ conflicts, unused imports and stray dev servers.
 >
 > All of the above are soft: without them everything else works unchanged.
 > [lib.nvim](https://github.com/WKDSteve/lib.nvim) and `rg` are the real
-> dependencies — see [Requirements](docs/installation.md#requirements).
+> dependencies (lib.nvim in a version that has `lib.nvim.async.shared`), plus
+> [ui.nvim](https://github.com/WKDSteve/ui.nvim) for the dev-server prompt — see
+> [Requirements](docs/installation.md#requirements).
 
 ---
 
@@ -73,6 +75,7 @@ each page answers.
 - [Requirements](docs/installation.md#requirements) — Neovim version, required plugins and CLI tools.
 - [Installation](docs/installation.md) — every package manager, and the automatic-trigger caveat.
 - [Quickstart](docs/quickstart.md) — the first thing to run after installing.
+- [Glossary](docs/GLOSSARY.md) — the words used here and in the reports.
 
 ### Configuration
 
@@ -85,14 +88,14 @@ each page answers.
 ### What it does
 
 - [Features](docs/FEATURES/README.md) — every module and what it does.
-- [Automatic triggers](docs/automatic-triggers.md) — the `conflicts`, `unimported` and `devserver` autocmds, and how dev-server tracking works.
+- [Automatic triggers](docs/automatic-triggers.md) — the `conflicts`, `unimported`, `devserver` and `todos.highlight` autocmds, and how dev-server tracking works.
 - [Workflow](docs/WORKFLOW.md) — which feature answers which everyday question about a codebase, rather than what each one does.
 - [Hover](docs/hover.md) — the hover.nvim contribution: why a cold index says nothing, and why a module nobody imports is silence rather than a zero.
 
 ### Under the hood
 
 - [Architecture](docs/architecture.md) — source tree layout and module responsibilities.
-- [Health check](docs/health.md) — the thirteen `:checkhealth insights` sections, and which findings are actually problems.
+- [Health check](docs/health.md) — the sixteen `:checkhealth insights` sections, and which findings are actually problems.
 
 ### Working on it
 

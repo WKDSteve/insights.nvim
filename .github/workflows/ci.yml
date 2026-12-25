@@ -98,35 +98,24 @@ jobs:
           repository: WKDSteve/testing.nvim
           path: .deps/testing.nvim
           ref: ci-verified
-      # action-setup-vim unpacks the Neovim zip with `unzip -q <file>`, which the Windows image no longer has
-      # (rhysd/action-setup-vim#84): an unzip.cmd on PATH hands it to the tar.exe of Windows, which unpacks zip.
-      - if: matrix.hosted && runner.os == 'Windows'
-        run: |
-          $dir = Join-Path $env:RUNNER_TEMP 'unzip'
-          New-Item -ItemType Directory -Force $dir | Out-Null
-          Set-Content -Path (Join-Path $dir 'unzip.cmd') -Encoding ascii -Value @(
-            '@echo off',
-            'if "%~1"=="-q" shift',
-            '"%SystemRoot%\System32\tar.exe" -xf "%~1"'
-          )
-          Add-Content -Path $env:GITHUB_PATH -Value $dir
       # The tools every leg needs, at the versions of the table in testing.nvim (testing.ci.workflow).
-      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
+      - uses: rhysd/action-setup-vim@6bdd3f21930f4d3603cae241f2addd0df566dad8 # v1.6.2
         if: matrix.hosted
         with:
           neovim: true
           version: v0.12.2
-      # The shim was for the action only: specs that find an `unzip` call it with options it does not know (-Z1, -o -d)
-      # and fail where they would take tar otherwise.
-      - if: matrix.hosted && runner.os == 'Windows'
-        run: Remove-Item -Recurse -Force (Join-Path $env:RUNNER_TEMP 'unzip')
-      # The action installs stylua on PATH; `--version` only proves it is there, the check itself is the pipeline's.
-      - uses: JohnnyMorganz/stylua-action@76fd70c03e6340ceaf673366712db9b20560b402 # v5
-        if: matrix.hosted && matrix.steps == ''
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          version: v2.5.2
-          args: --version
+      # stylua as its release binary, the sha256 pinned (the file scripts/wsl-tools.sh of testing.nvim installs), in a
+      # folder that is the same in every run: PATH is part of the key of a cached spec result, and stylua-action adds a
+      # folder with a random name to it, so no result of an earlier run was ever found on this leg.
+      - if: matrix.hosted && matrix.steps == ''
+        shell: bash
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/stylua.zip" "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.5.2/stylua-linux-x86_64.zip"
+          echo "bcb0d855e91f102f28a370e850f8566b3b44b79e6274d806ea5246837c0fd5ab  $RUNNER_TEMP/stylua.zip" | sha256sum -c -
+          mkdir -p "$HOME/.local/stylua-2.5.2"
+          unzip -q -o "$RUNNER_TEMP/stylua.zip" -d "$HOME/.local/stylua-2.5.2"
+          chmod 755 "$HOME/.local/stylua-2.5.2/stylua"
+          echo "$HOME/.local/stylua-2.5.2" >> "$GITHUB_PATH"
       # luacheck as the release binary of lunarmodules, its sha256 pinned (checked against the maintainer's signature;
       # the file scripts/wsl-tools.sh of testing.nvim installs): no Lua from www.lua.org, whose download timed out.
       # `std = "luajit"` in .luacheckrc decides what is checked against.
@@ -165,6 +154,7 @@ jobs:
           key: testing-${{ runner.os }}-nvim0.12.2-${{ github.sha }}
           restore-keys: testing-${{ runner.os }}-nvim0.12.2-
       - name: scripts/test.sh ci ${{ matrix.steps }}
+        id: pipeline
         env:
           TESTING_CACHE_HOME: ${{ runner.temp }}/testing-cache
           CI_STEPS: ${{ matrix.steps }}
@@ -178,7 +168,7 @@ jobs:
           & $bash scripts/test.sh ci @steps --keep-going --no-agent "--json=$env:CI_REPORT" -- "--json=$env:CI_IR" --cached
           exit $LASTEXITCODE
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (success() || (cancelled() && steps.pipeline.outcome == 'cancelled')) && github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: ${{ runner.temp }}/testing-cache
           key: testing-${{ runner.os }}-nvim0.12.2-${{ github.sha }}

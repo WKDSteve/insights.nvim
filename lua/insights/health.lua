@@ -32,6 +32,15 @@ local function check_lib()
   else
     err_s("lib.nvim not found", { "Install WKDSteve/lib.nvim as a dependency" })
   end
+  local ok_async, async = pcall(require, "lib.nvim.async")
+  if not (ok_async and type(async.shared) == "function") then
+    err_s(
+      "lib.nvim is too old: lib.nvim.async.shared is missing, the symbol index cannot be built",
+      {
+        "Update WKDSteve/lib.nvim",
+      }
+    )
+  end
   if pcall(require, "lib.nvim.bindings.usercmd.composer") then
     ok_s("lib.nvim.bindings.usercmd.composer available (:Insights command layer)")
   else
@@ -116,12 +125,12 @@ end
 local function check_neovim()
   start_s("Neovim version")
   local v = vim.version()
-  if v.major > 0 or v.minor >= 9 then
-    ok_s(string.format("Neovim %d.%d.%d (>= 0.9 required)", v.major, v.minor, v.patch))
+  if v.major > 0 or v.minor >= 11 then
+    ok_s(string.format("Neovim %d.%d.%d (>= 0.11 required)", v.major, v.minor, v.patch))
   else
     err_s(
-      string.format("Neovim %d.%d.%d — insights requires 0.9+", v.major, v.minor, v.patch),
-      { "Upgrade Neovim to 0.9+" }
+      string.format("Neovim %d.%d.%d — insights requires 0.11+", v.major, v.minor, v.patch),
+      { "Upgrade Neovim to 0.11+" }
     )
   end
   if v.major > 0 or v.minor >= 10 then
@@ -175,6 +184,11 @@ local function check_pickers()
     ok_s("fzf-lua — fzf picker available")
   else
     info_s("fzf-lua not installed — use telescope or scratch buffer")
+  end
+  if pcall(require, "snacks") then
+    ok_s("snacks.nvim — the todo search list opens in snacks first (todos.search.ui = auto)")
+  else
+    info_s("snacks.nvim not installed — the todo search list uses telescope, fzf-lua or quickfix")
   end
 end
 
@@ -458,6 +472,11 @@ local function check_cache()
     return
   end
   local sym_cfg = cfg_mod.get().symbols
+  -- `:Insights cache build` refuses with the feature off, so do not advise it.
+  if not sym_cfg.enable then
+    info_s("symbols feature disabled (symbols.enable = false)")
+    return
+  end
   local c = sym_cfg.cache
   if not c.enabled then
     info_s("cache disabled")

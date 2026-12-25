@@ -83,4 +83,9 @@ for _, name in ipairs(DEPS) do
   vim.opt.rtp:append(found[name])
 end
 
+-- testing:keep begin
+-- Nothing of the machine reaches a spec (TESTS/isolate.lua); after the dependencies are found, before the plugin is.
+dofile(root .. "/TESTS/isolate.lua")
+-- testing:keep end
+
 return { root = root, deps = found }

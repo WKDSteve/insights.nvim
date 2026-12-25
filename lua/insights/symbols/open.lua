@@ -20,7 +20,7 @@ local M = {}
 ---@class Insights.SymbolUi
 ---@field name string
 ---@field available fun(): boolean  Whether the picker is installed (the last backend is always available)
----@field open fun(entries: table[], title: string)
+---@field open fun(entries: table[], title: string, asked?: Insights.Scratch.Asked, command?: string)  `asked`: where the symbols were asked for, `command`: what opens the list again
 
 ---The pickers, best first. `default_ui` is the first available one, `M.UIS` and
 ---the `:Insights symbols` completion list their names; a new picker is one
@@ -32,8 +32,10 @@ local UI_BACKENDS = {
     available = function()
       return pcall(require, "telescope")
     end,
-    open = function(entries, title)
-      require("insights.ui.telescope").open(entries, title)
+    open = function(entries, title, asked, command)
+      if require("insights.ui.asked").still_there(asked, title, command) then
+        require("insights.ui.telescope").open(entries, title)
+      end
     end,
   },
   {
@@ -41,8 +43,10 @@ local UI_BACKENDS = {
     available = function()
       return pcall(require, "fzf-lua")
     end,
-    open = function(entries, title)
-      require("insights.ui.fzf").open(entries, title)
+    open = function(entries, title, asked, command)
+      if require("insights.ui.asked").still_there(asked, title, command) then
+        require("insights.ui.fzf").open(entries, title)
+      end
     end,
   },
   {
@@ -50,7 +54,7 @@ local UI_BACKENDS = {
     available = function()
       return true
     end,
-    open = function(entries, title)
+    open = function(entries, title, asked)
       local lines = {}
       for _, e in ipairs(entries) do
         lines[#lines + 1] = string.format(
@@ -61,10 +65,25 @@ local UI_BACKENDS = {
           e.name or "?"
         )
       end
-      require("insights.ui.scratch").open(lines, title)
+      require("insights.ui.scratch").open(lines, title, { asked = asked })
     end,
   },
 }
+
+---Whether `symbols.enable` lets the `:Insights` commands and the `symbols_*`
+---keymaps run; warns when it does not. `M.open` itself does not ask: the Lua
+---API is not switched off by that key.
+---@return boolean
+function M.allowed()
+  local cfg = require("insights.config").get()
+  if cfg.symbols and cfg.symbols.enable then
+    return true
+  end
+  require("insights.util.notify")
+    .create("[insights]")
+    .warn("symbols feature is disabled (set symbols.enable = true in setup)")
+  return false
+end
 
 ---@type string[]
 M.SCOPES = { "cwd", "buffer" }
@@ -155,7 +174,8 @@ end
 ---@param entries table[]
 ---@param ui string
 ---@param label string
-local function open_picker(entries, ui, label)
+---@param asked Insights.Scratch.Asked
+local function open_picker(entries, ui, label, asked)
   local title = string.format("Symbols (%s) — %d found", label, #entries)
   local backend
   for _, b in ipairs(UI_BACKENDS) do
@@ -164,14 +184,17 @@ local function open_picker(entries, ui, label)
     end
   end
   -- An unknown name falls back to telescope, as it always has.
-  (backend or UI_BACKENDS[1]).open(entries, title)
+  backend = backend or UI_BACKENDS[1]
+  local command = ("Insights symbols %s %s"):format(label, backend.name)
+  backend.open(entries, title, asked, command)
 end
 
 ---Scan for symbols and show them. The picker opens once the scan is through;
 ---the editor takes input meanwhile.
 ---
---- Every field is optional; the defaults are the ones `:Insights symbols`
---- with no arguments has always used.
+--- Every field is optional; a missing scope is "cwd" and a missing type
+--- "functions". `symbols.default_scope` is not read here: the command resolves
+--- it before the call, the keymaps keep their own "cwd".
 ---@param opts { scope?: string, type?: string, ui?: string, rebuild?: boolean }|nil
 function M.open(opts)
   opts = opts or {}
@@ -184,6 +207,7 @@ function M.open(opts)
   -- An unknown type scans functions, as it always has.
   local scanner = SCANNERS[sym_type] or SCANNERS.functions
   notify.info(scanner.notice)
+  local asked = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
   scanner.scan(symbols, scope, opts.rebuild == true, function(entries, msg)
     if msg then
       notify.info(msg)
@@ -194,7 +218,7 @@ function M.open(opts)
       return
     end
 
-    open_picker(entries, ui, scope .. " " .. sym_type)
+    open_picker(entries, ui, scope .. " " .. sym_type, asked)
   end)
 end
 

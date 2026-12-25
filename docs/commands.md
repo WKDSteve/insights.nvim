@@ -19,7 +19,7 @@ names at every position).
 ### Symbol index
 
 ```vim
-:Insights symbols                       " cwd scope, best available picker
+:Insights symbols                       " symbols.default_scope (cwd), best available picker
 :Insights symbols cwd                   " explicit cwd scope
 :Insights symbols buffer                " current buffer only
 :Insights symbols telescope             " force telescope
@@ -45,7 +45,10 @@ The `[type]` argument selects the symbol kind:
 | `strings` | Tree-sitter | unique string literals (useful for auditing magic strings, require paths, event names) |
 
 `tables` and `strings` require `nvim-treesitter` with the `lua` parser installed.
-Arguments can appear in any order.
+Arguments can appear in any order. Without a scope, `symbols.default_scope`
+decides (`cwd` unless configured). `rebuild` only affects `functions` in the
+`cwd` scope: a buffer scan is not cached. So `rebuild` without a scope takes
+`cwd` for `functions`.
 
 In the picker:
 
@@ -139,7 +142,7 @@ project — the same `cwd`/directory scope `metrics` already uses.
 ### Buffer file info
 
 ```vim
-:Insights fileinfo     " toggle fs.stat float for current buffer
+:Insights fileinfo     " toggle fs.stat float for current buffer (only warns with fileinfo.enable = false)
 ```
 
 ### Symbol cache
@@ -335,7 +338,7 @@ already collects.
 :Insights conflicts
 ```
 
-Asks git for files in the unmerged state (`git diff --diff-filter=U`) and puts
+Asks git (`git status --porcelain`) for files in the unmerged state and puts
 them in the quickfix list, then `:copen`. Runs automatically on `VimEnter` —
 see [Automatic triggers](automatic-triggers.md).
 

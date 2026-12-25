@@ -91,8 +91,13 @@ return function(H)
       local own = pack(engine, dir .. "/own [x]")
       local excludes = own:sub((own:find("--exclude", 1, true)))
       local base = "own \\[x\\]/compressed/"
-      local target = "own \\[x\\]" .. vim.fs.basename(written):sub(#"own [x]" + 1) -- while the archiver runs
-      for _, file in ipairs({ "own \\[x\\]" .. ext, target, "file-list.txt" }) do
+      -- What an archiver writes while it runs, this one or that of another Neovim.
+      H.ok(
+        vim.fs.basename(written):find("^own %[x%]" .. vim.pesc(ext) .. "%.%d+%.part$"),
+        engine .. " writes to a name the pattern below covers: " .. written
+      )
+      local parts = "own \\[x\\]" .. ext .. ".*.part"
+      for _, file in ipairs({ "own \\[x\\]" .. ext, parts, "file-list.txt" }) do
         H.contains(excludes, quoted(base .. file), engine .. " leaves out " .. file)
       end
       H.excludes(
@@ -117,15 +122,17 @@ return function(H)
       H.falsy(ok_broken, engine .. ": the broken run is a failure")
       H.contains(msg_broken, "disk full", "with the reason")
       H.eq(H.read(file), "last archive", engine .. ": the last archive is still there")
-      local found_old
+      local found
       archiver = function(out)
-        found_old = vim.fn.filereadable(out) == 1
+        found = vim.fn.filereadable(out) == 1 and H.read(out) or nil
         vim.fn.writefile({ "new archive" }, out)
         return true
       end
       local _, ok_new = pack(engine, dir .. "/keep")
       H.ok(ok_new, engine .. ": the next run works")
-      H.falsy(found_old, engine .. ": it starts with no archive")
+      -- tar gets an empty file: one that appears while it reads the folder is a change that fails the run. zip takes
+      -- an empty file for a broken archive.
+      H.eq(found, engine == "tar" and "" or nil, engine .. ": what lies there when it starts")
       H.eq(H.read(file), "new archive", engine .. ": and its result takes the place")
       vim.fn.delete(file)
     end

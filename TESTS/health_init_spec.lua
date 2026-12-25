@@ -23,7 +23,7 @@ return function(H)
     local current
 
     -- Restored by name at the end, not `pairs(real)`: on a pre-0.10 Neovim
-    -- (this plugin claims 0.9+ support) `vim.health.start/ok/warn/error/info`
+    -- (older than the supported 0.11) `vim.health.start/ok/warn/error/info`
     -- do not exist yet -- only the older `report_*` functions do -- so
     -- `real[key] = vim.health[key]` would be nil and never create that key in
     -- `real`, silently skipping its restore and leaking this spec's recorder
@@ -104,6 +104,7 @@ return function(H)
       end
 
       H.ok(#recorded > #sections, "and lines under them")
+      H.contains(text_of("Optional pickers"), "snacks.nvim", "snacks, the todo list's first choice")
 
       -- lib.nvim is a real dependency and is on the runtimepath here, so both
       -- of its checks must pass -- a failure means the suite's own bootstrap
@@ -156,6 +157,21 @@ return function(H)
         "a disabled compress one"
       )
       H.contains(text_of("Symbol cache"), "cache disabled", "and a disabled cache")
+
+      -- With the symbols feature off `:Insights cache build` only refuses.
+      config.setup({ symbols = { enable = false } })
+      recorded, sections = {}, {}
+      health.check()
+      H.contains(
+        text_of("Symbol cache"),
+        "symbols feature disabled",
+        "a disabled symbols feature is reported"
+      )
+      H.excludes(
+        text_of("Symbol cache"),
+        "cache build",
+        "without advising a command that is switched off"
+      )
 
       -- Enabled again, the devserver section names how this platform kills
       -- (taskkill, or the in-process signal) and nothing for the other.
@@ -513,6 +529,12 @@ return function(H)
       calls = {}
       insights.show_fileinfo()
       H.eq(calls[1][1], "fileinfo.show", "show_fileinfo delegates")
+
+      calls = {}
+      config.setup({ fileinfo = { enable = false } })
+      insights.show_fileinfo()
+      config.setup({})
+      H.eq(#calls, 1, "fileinfo.enable = false does not switch the Lua API off")
 
       calls = {}
       H.eq(insights.run_conflicts(), 3, "run_conflicts returns the count")

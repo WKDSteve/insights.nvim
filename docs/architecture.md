@@ -26,6 +26,7 @@ lua/insights/
     ts_lua_tables.lua   Tree-sitter Lua table constructor scanner
     ts_lua_strings.lua  Tree-sitter Lua string literal scanner
     init.lua            unified entry: rg + optional TS merge; get_tables/get_strings
+    source.lua          the source bytes the Tree-sitter scanners read, buffer or disk
     open.lua            the one place a symbol picker gets opened (scan + scope + UI, shared by :Insights symbols and the symbols_* keymaps)
   metrics/
     analyzer.lua        per-file line/word stats, ratios, percentages, formatting
@@ -35,6 +36,7 @@ lua/insights/
   smells/init.lua       magic-number + hardcoded-constant scans over Lua source
   tree/init.lua         async file tree, count, clipboard
   fileinfo/init.lua     fs.stat floating window
+  fileinfo/gate.lua     the fileinfo.enable check of the command and the key
   conflicts/init.lua    git conflict scan (blocking + async) → quickfix list
   unimported/init.lua   used-but-unimported component tag check (JSX-flavoured filetypes)
   patterns/init.lua     design-pattern table per module from lib.nvim.patterns.detect; the scan runs in a child Neovim
@@ -47,6 +49,8 @@ lua/insights/
     telescope.lua       telescope entry_maker + picker
     fzf.lua             fzf-lua picker
     scratch.lua         read-only scratch buffer display
+    jump.lua            parse and follow a path:line
+    asked.lua           keeps a late result from opening over the window gone to
   compress/init.lua     async compression — engine dispatch (tar / zip / powershell)
   hover.lua             insights' hover.nvim contribution: who imports the module under the cursor
   imports/

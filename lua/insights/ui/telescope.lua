@@ -49,7 +49,10 @@ function M.open(entries, title)
         map("i", "<C-p>", action_layout.toggle_preview)
         map("n", "<C-p>", action_layout.toggle_preview)
         actions.select_default:replace(function()
-          local sel = action_state.get_selected_entry()
+          -- The picker's own selection, nil until its list is there: get_selected_entry() is one global for all
+          -- pickers and still names the entry of the last one until then.
+          local picker = action_state.get_current_picker(prompt_bufnr)
+          local sel = picker and picker:get_selection()
           actions.close(prompt_bufnr)
           if sel then
             jump.open(sel.filename, sel.lnum)

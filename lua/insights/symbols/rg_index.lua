@@ -426,12 +426,6 @@ function M.get(cfg, force_rebuild)
   return settle(cfg, M.build(cfg))
 end
 
----Builds in flight, by tree and variant: a second request for the same index
----(the key pressed twice) joins the running build instead of starting another
----round of processes.
----@type table<string, fun(entries: table[], msg: string|nil)[]>
-local inflight = {}
-
 ---Get index (from cache or fresh build) without blocking the editor.
 ---`cb(entries, status_message)` runs on the main loop; a cache hit answers on
 ---the next tick, a build once it is through. A cancelled build answers with no
@@ -448,24 +442,32 @@ function M.get_async(cfg, force_rebuild, cb)
     return
   end
 
-  local key = vim.fn.getcwd() .. "\0" .. M.cache_variant(cfg.symbols)
-  if inflight[key] then
-    table.insert(inflight[key], cb)
-    return
-  end
-  inflight[key] = { cb }
-
-  M.build_async(cfg, function(entries, errors, stats, cancelled)
-    local waiting = inflight[key] or {}
-    inflight[key] = nil
-    local out, out_msg
-    if cancelled then
-      out, out_msg = {}, "symbol index cancelled"
-    else
-      out, out_msg = settle(cfg, entries, errors, stats)
+  -- A second request for the same tree and variant (the key pressed twice)
+  -- joins the running build instead of starting another round of processes.
+  local key = "insights.nvim:symbols\0" .. vim.fn.getcwd() .. "\0" .. M.cache_variant(cfg.symbols)
+  require("lib.nvim.async").shared(key, function(done)
+    M.build_async(cfg, function(entries, errors, stats, cancelled)
+      if cancelled then
+        done({}, "symbol index cancelled")
+      else
+        -- A raise here would leave the key busy for good: every later request would join a finished build.
+        local ok, out, out_msg = pcall(settle, cfg, entries, errors, stats)
+        if ok then
+          done(out, out_msg)
+        else
+          done(nil, out)
+        end
+      end
+    end)
+  end, function(out, out_msg)
+    -- No entries at all: the build could not be started or settled, `out_msg` is why.
+    if not out then
+      notify.error("symbol index build failed: " .. tostring(out_msg))
+      return
     end
-    for _, waiter in ipairs(waiting) do
-      waiter(out, out_msg)
+    local ok, err = pcall(cb, out, out_msg)
+    if not ok then
+      notify.error("symbol index callback failed: " .. tostring(err))
     end
   end)
 end

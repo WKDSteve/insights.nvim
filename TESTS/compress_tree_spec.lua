@@ -53,9 +53,9 @@ return function(H)
       archive(cmd, a.ok)
       cb(a.ok, a.stdout, a.stderr)
     end,
-    copy_to_clipboard = function(text)
+    copy_to_clipboard = function(text, on_done)
       clipboard.text = text
-      return clipboard.ok
+      on_done(clipboard.ok)
     end,
   }
 
