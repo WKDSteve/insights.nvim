@@ -8,7 +8,7 @@ return function(H)
   config.setup({})
 
   local names = { "telescope", "fzf-lua", "snacks", "insights.ui.telescope", "insights.ui.fzf" }
-  local real = { notify = vim.notify, scan = todos.scan_async }
+  local real = { notify = vim.notify, scan = todos.scan_async, mode = api.nvim_get_mode }
   local loaded = {}
   for _, name in ipairs(names) do
     loaded[name] = package.loaded[name] or false
@@ -152,6 +152,27 @@ return function(H)
         H.eq(opened[1].win, win, ui .. ": it opens over the window that asked")
       end
 
+      -- a report of the plugin (imports, symbols, patterns) opens in the window that asked, over its buffer
+      fresh()
+      local asking_win = ask(ui)
+      local place = { win = asking_win, buf = api.nvim_win_get_buf(asking_win) }
+      require("insights.ui.scratch").open({ "a.lua:1  x" }, "Imports", { asked = place })
+      H.ok(api.nvim_win_get_buf(asking_win) ~= place.buf, ui .. ": the report took the window")
+      answer()
+      H.eq(#opened, 1, ui .. ": a report in the asking window is not moving on")
+      H.eq(opened[1].win, asking_win, ui .. ": it opens over that window")
+
+      -- the picker would take what is typed
+      fresh()
+      ask(ui)
+      api.nvim_get_mode = function()
+        return { mode = "i", blocking = false }
+      end
+      answer()
+      api.nvim_get_mode = real.mode
+      H.eq(#opened, 0, ui .. ": does not open for a user who started typing")
+      H.contains(said[#said], "`:Insights todos FIX " .. ui .. "`", ui .. ": and says so")
+
       -- someone else's quickfix list is another window
       fresh()
       ask(ui)
@@ -162,7 +183,7 @@ return function(H)
     end
   end)
 
-  vim.notify, todos.scan_async = real.notify, real.scan
+  vim.notify, todos.scan_async, api.nvim_get_mode = real.notify, real.scan, real.mode
   for name, mod in pairs(loaded) do
     package.loaded[name] = mod or nil
   end

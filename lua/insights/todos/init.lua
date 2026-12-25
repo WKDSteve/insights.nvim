@@ -572,7 +572,7 @@ function M.open(opts, on_done)
   end
 
   local root = vim.fn.getcwd()
-  local asked = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
+  local asked = require("insights.ui.asked").here()
   pending = M.scan_async({ keywords = opts.keywords, cwd = opts.cwd }, function(entries, err)
     if mine ~= generation then
       return

@@ -23,8 +23,15 @@ return {
       note = "todos puts the one TODO into quickfix",
     },
     {
-      expect = [[vim.fn.getwininfo(vim.fn.win_getid())[1].quickfix == 1]],
-      note = "and opens the quickfix window",
+      expect = [[(function()
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+          if vim.fn.getwininfo(win)[1].quickfix == 1 then
+            return win ~= vim.api.nvim_get_current_win()
+          end
+        end
+        return false
+      end)()]],
+      note = "and opens the quickfix window without the focus",
     },
   },
   manual = { "`:Insights todos ui` opens a picker (snacks, telescope, fzf)" },
