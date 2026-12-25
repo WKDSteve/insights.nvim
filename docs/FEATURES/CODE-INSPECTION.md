@@ -12,7 +12,7 @@ buffer-scoped.
 :Insights symbols buffer functions " current buffer, functions (default kind)
 :Insights symbols cwd tables       " Lua table definitions across cwd
 :Insights symbols cwd strings      " Lua string literals across cwd
-:Insights symbols cwd rebuild      " force cache rebuild, then open picker
+:Insights symbols rebuild          " force cache rebuild, then open picker
 ```
 
 `tables`/`strings` require `nvim-treesitter` with the `lua` parser. In the

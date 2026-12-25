@@ -173,8 +173,8 @@ vim-plug: >
 
   rebuild    Force a cache rebuild before opening the picker.
              (Only applies to `functions` in the `cwd` scope; a buffer scan and
-             tables/strings are not cached. With `symbols.default_scope =
-             "buffer"` type `cwd rebuild`.)
+             tables/strings are not cached. Without a scope, `functions` with
+             `rebuild` takes `cwd`, whatever `symbols.default_scope` says.)
 
   Arguments can appear in any order. Examples: >
 
@@ -1371,7 +1371,7 @@ No symbols found~
 Symbols are stale~
 
   • The cache is invalidated automatically when source files change (mtime).
-  • To force a rebuild: `:Insights symbols cwd rebuild` or
+  • To force a rebuild: `:Insights symbols rebuild` or
     `:Insights cache build`.
   • Lower `symbols.cache.ttl_seconds` or set it to `0` to disable TTL.
 

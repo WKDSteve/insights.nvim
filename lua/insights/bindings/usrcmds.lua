@@ -205,7 +205,10 @@ local function handle_symbols(args)
 
   -- A scope given on the command line wins; without one `symbols.default_scope`
   -- decides. A value that is no scope reads as "cwd", as in `symbols.get`.
-  if not scope then
+  -- `rebuild` is about the cache, and only the "cwd" scan of functions has one.
+  if not scope and rebuild and sym_type == "functions" then
+    scope = "cwd"
+  elseif not scope then
     local default_scope = require("insights.config").get().symbols.default_scope
     scope = default_scope == "buffer" and "buffer" or "cwd"
   end

@@ -26,7 +26,7 @@ names at every position).
 :Insights symbols fzf                   " force fzf-lua
 :Insights symbols scratch               " scratch buffer (no picker needed)
 :Insights symbols cwd telescope         " scope + picker
-:Insights symbols cwd rebuild           " force cache rebuild, then open picker
+:Insights symbols rebuild               " force cache rebuild, then open picker
 
 " Lua-specific Tree-sitter scanners (tables and string literals)
 :Insights symbols buffer tables         " Lua table definitions in current buffer
@@ -47,7 +47,8 @@ The `[type]` argument selects the symbol kind:
 `tables` and `strings` require `nvim-treesitter` with the `lua` parser installed.
 Arguments can appear in any order. Without a scope, `symbols.default_scope`
 decides (`cwd` unless configured). `rebuild` only affects `functions` in the
-`cwd` scope: a buffer scan is not cached.
+`cwd` scope: a buffer scan is not cached. So `rebuild` without a scope takes
+`cwd` for `functions`.
 
 In the picker:
 
