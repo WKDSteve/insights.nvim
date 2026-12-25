@@ -157,6 +157,21 @@ return function(H)
       )
       H.contains(text_of("Symbol cache"), "cache disabled", "and a disabled cache")
 
+      -- With the symbols feature off `:Insights cache build` only refuses.
+      config.setup({ symbols = { enable = false } })
+      recorded, sections = {}, {}
+      health.check()
+      H.contains(
+        text_of("Symbol cache"),
+        "symbols feature disabled",
+        "a disabled symbols feature is reported"
+      )
+      H.excludes(
+        text_of("Symbol cache"),
+        "cache build",
+        "without advising a command that is switched off"
+      )
+
       -- Enabled again, the devserver section names how this platform kills
       -- (taskkill, or the in-process signal) and nothing for the other.
       config.setup({
