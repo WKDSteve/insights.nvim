@@ -104,6 +104,7 @@ return function(H)
       end
 
       H.ok(#recorded > #sections, "and lines under them")
+      H.contains(text_of("Optional pickers"), "snacks.nvim", "snacks, the todo list's first choice")
 
       -- lib.nvim is a real dependency and is on the runtimepath here, so both
       -- of its checks must pass -- a failure means the suite's own bootstrap
