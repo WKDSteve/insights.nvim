@@ -8,7 +8,7 @@ own, and each is switched off with its `enable` key:
 | `conflicts` | `VimEnter` | Quickfix-lists unresolved merge conflicts. Silent when the repo is clean or not a git repo. |
 | `unimported` | `BufWritePost` | Warns about used-but-unimported components, for `unimported.filetypes` only. Silent when nothing is missing. |
 | `devserver` | `TermOpen`, `TermRequest`, `VimLeavePre` | Detects dev servers and kills the ones you approved on exit. |
-| `todos.highlight` | `BufWinEnter`, `FileType`, `TextChanged`, `TextChangedI`, `WinScrolled` | Colours annotation keywords (`TODO`, `FIX`, …) in the lines on screen and puts their icon in the sign column. Never notifies. |
+| `todos.highlight` | `BufWinEnter`, `FileType`, `BufFilePost`, `TextChanged`, `TextChangedI`, `WinScrolled` | Colours annotation keywords (`TODO`, `FIX`, …) in the lines on screen and puts their icon in the sign column. Never notifies. |
 
 ## How the annotation highlight works
 
