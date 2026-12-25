@@ -655,7 +655,8 @@ key; a disabled feature registers nothing.
   devserver    TermOpen, TermRequest,        detect and kill dev servers
                VimLeavePre
   todos        BufWinEnter, FileType,        colour annotation keywords
-  (highlight)  TextChanged(I), WinScrolled
+  (highlight)  BufFilePost, TextChanged(I),
+               WinScrolled
 
 Both `conflicts` and `unimported` are silent when they find nothing, so a
 clean project produces no messages at startup or on write.
@@ -900,6 +901,14 @@ All of these can be overridden per invocation with the flags documented under
     todos_qf          = false,          -- e.g. "<leader>ST": quickfix list
   },
 <
+  The two `symbols_*` entries also take a table that picks what the mapping
+  asks for: >
+    symbols_telescope = { lhs = "<leader>ps", scope = "buffer", type = "tables" }
+<
+  `scope` is "cwd"|"buffer", `type` is "functions"|"tables"|"strings", and
+  `rebuild = true` rebuilds the cache first. An unknown value is reported and
+  the default used.
+
 `enable`
   Set to `false` (or write `keymaps = false`) to bind none of the global keymaps,
   `fileinfo.keymap` included. Default: `true`.
@@ -1349,7 +1358,7 @@ Reports:
   Neovim version      Requires ≥ 0.11; notes vim.system availability (0.10+).
   External tools      rg (required); PowerShell (Windows) or find/sed (Unix)
                       for the file tree.
-  Optional pickers    telescope.nvim, fzf-lua.
+  Optional pickers    telescope.nvim, fzf-lua, snacks.nvim (todo list).
   Optional PDF export pdfport.nvim, only relevant when metrics.output_file
                       ends in .pdf.
   Tree-sitter         nvim-treesitter installation status.
