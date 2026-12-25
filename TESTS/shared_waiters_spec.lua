@@ -42,6 +42,30 @@ return function(H)
     H.eq(said[1].level, vim.log.levels.ERROR, "as an error")
   end)
 
+  -- A build that cannot even be started is reported, and frees its tree for the next request.
+  if ok then
+    ok, err = pcall(function()
+      said, builds = {}, 0
+      rg_index.build_async = function()
+        builds = builds + 1
+        error("no build today")
+      end
+      local answered = 0
+      local function ask()
+        rg_index.get_async(config.get(), true, function()
+          answered = answered + 1
+        end)
+      end
+      ask()
+      ask()
+      H.eq(builds, 2, "the second request starts its own build")
+      H.eq(answered, 0, "no entries are made up for a build that never ran")
+      H.eq(#said, 2, "each failure is reported")
+      H.contains(said[1].msg, "no build today", "with its cause")
+      H.eq(said[1].level, vim.log.levels.ERROR, "as an error")
+    end)
+  end
+
   rg_index.build_async, vim.notify = real_build, real_notify
   H.ok(ok, tostring(err))
 end

@@ -426,12 +426,6 @@ function M.get(cfg, force_rebuild)
   return settle(cfg, M.build(cfg))
 end
 
----Builds in flight, by tree and variant: a second request for the same index
----(the key pressed twice) joins the running build instead of starting another
----round of processes.
----@type table<string, fun(entries: table[], msg: string|nil)[]>
-local inflight = {}
-
 ---Get index (from cache or fresh build) without blocking the editor.
 ---`cb(entries, status_message)` runs on the main loop; a cache hit answers on
 ---the next tick, a build once it is through. A cancelled build answers with no
@@ -448,28 +442,27 @@ function M.get_async(cfg, force_rebuild, cb)
     return
   end
 
-  local key = vim.fn.getcwd() .. "\0" .. M.cache_variant(cfg.symbols)
-  if inflight[key] then
-    table.insert(inflight[key], cb)
-    return
-  end
-  inflight[key] = { cb }
-
-  M.build_async(cfg, function(entries, errors, stats, cancelled)
-    local waiting = inflight[key] or {}
-    inflight[key] = nil
-    local out, out_msg
-    if cancelled then
-      out, out_msg = {}, "symbol index cancelled"
-    else
-      out, out_msg = settle(cfg, entries, errors, stats)
-    end
-    -- One caller that raises must not take the answer from those behind it.
-    for _, waiter in ipairs(waiting) do
-      local ok, err = pcall(waiter, out, out_msg)
-      if not ok then
-        notify.error("symbol index callback failed: " .. tostring(err))
+  -- A second request for the same tree and variant (the key pressed twice)
+  -- joins the running build instead of starting another round of processes.
+  local key = "insights.nvim:symbols\0" .. vim.fn.getcwd() .. "\0" .. M.cache_variant(cfg.symbols)
+  require("lib.nvim.async").shared(key, function(done)
+    M.build_async(cfg, function(entries, errors, stats, cancelled)
+      if cancelled then
+        done({}, "symbol index cancelled")
+      else
+        local out, out_msg = settle(cfg, entries, errors, stats)
+        done(out, out_msg)
       end
+    end)
+  end, function(out, out_msg)
+    -- No entries at all: the build could not even be started, `out_msg` is why.
+    if not out then
+      notify.error("symbol index build failed: " .. tostring(out_msg))
+      return
+    end
+    local ok, err = pcall(cb, out, out_msg)
+    if not ok then
+      notify.error("symbol index callback failed: " .. tostring(err))
     end
   end)
 end
