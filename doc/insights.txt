@@ -20,6 +20,7 @@ CONTENTS                                          *insights-contents*
      4.10 Devserver ............... |insights-devserver|
      4.11 Smells ................... |insights-smells|
      4.12 Patterns ................. |insights-patterns|
+     4.13 Todos .................... |insights-todos|
   5. Automatic triggers ........... |insights-autocmds|
   6. Configuration ................ |insights-config|
      6.1 symbols .................. |insights-config-symbols|
@@ -32,6 +33,7 @@ CONTENTS                                          *insights-contents*
      6.8 conflicts ................ |insights-config-conflicts|
      6.9 unimported ............... |insights-config-unimported|
      6.10 devserver ............... |insights-config-devserver|
+     6.11 todos ................... |insights-config-todos|
   7. Symbol types ................. |insights-symbol-types|
      7.1 Function types ........... |insights-symbol-functions|
      7.2 Lua TS types ............. |insights-symbol-lua-ts|
@@ -55,6 +57,8 @@ previously separate tools into a single unified interface:
                      lookup, unused-import detection, dependency graph.
   • File tree      — Async project file tree writer, file counter, and
                      clipboard copy.
+  • Todos          — TODO/FIX/... comments listed project-wide and coloured
+                     in the buffer.
   • File info      — Floating window with filesystem metadata (`fs.stat`)
                      for the current buffer.
   • Compress       — Archive a project directory (tar/zip/PowerShell).
@@ -71,8 +75,9 @@ Tab-completion works at every level.
 2. REQUIREMENTS                                *insights-requirements*
 
   • Neovim ≥ 0.11          (required)
-  • lib.nvim                (required, shared notify + cross-platform helpers,
-                             ui.kit for the dev-server prompt)
+  • lib.nvim                (required, shared notify + cross-platform helpers)
+  • ui.nvim                 (ui.kit for the dev-server prompt; needed with
+                             the default devserver.prompt = true)
   • rg (ripgrep)            (required for symbol indexing)
   • git                     (optional, for the conflict scan)
   • telescope.nvim          (optional, for telescope symbol picker)
@@ -97,7 +102,7 @@ are `enable = false`.
 lazy.nvim: >
   {
     "WKDSteve/insights.nvim",
-    dependencies = { "WKDSteve/lib.nvim" },
+    dependencies = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
     cmd  = "Insights",   -- lazy = false if you use the autocmds
     keys = {
       { "<leader>ps", desc = "Project symbols (telescope)" },
@@ -111,7 +116,7 @@ lazy.nvim: >
 packer.nvim: >
   use {
     "WKDSteve/insights.nvim",
-    requires = { "WKDSteve/lib.nvim" },
+    requires = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
     cmd    = "Insights",
     config = function()
       require("insights").setup()
@@ -120,6 +125,7 @@ packer.nvim: >
 <
 vim-plug: >
   Plug 'WKDSteve/lib.nvim'
+  Plug 'WKDSteve/ui.nvim'
   Plug 'WKDSteve/insights.nvim'
 
   " after plug#end()
@@ -132,8 +138,8 @@ vim-plug: >
 :Insights {subcommand} [args]
 
   Unified dispatcher. {subcommand} is one of:
-  symbols, metrics, smells, tree, count, clipboard, fileinfo, cache, compress,
-  imports, conflicts, unimported, devserver.
+  symbols, metrics, smells, patterns, tree, count, clipboard, fileinfo, cache,
+  compress, imports, conflicts, todos, unimported, devserver.
 
   Tab-completion is available at every argument position.
 
@@ -505,10 +511,11 @@ vim-plug: >
                                          *:Insights-conflicts*
 :Insights conflicts
 
-  Ask git for files in the unmerged state (`git diff --diff-filter=U`), put
+  Ask git for files in the unmerged state (`git status --porcelain`), put
   them in the |quickfix| list, and open it with |:copen|.
 
-  Does nothing outside a git repository or when the repo has no conflicts.
+  Run by hand, it says so when there are no conflicts and reports git's error
+  outside a repository. The automatic scan stays quiet in both cases.
   Also runs automatically on VimEnter — see |insights-autocmds|.
 
   Configure under `conflicts` (|insights-config-conflicts|).
@@ -604,10 +611,32 @@ vim-plug: >
   blocked (about 1 s for 100 files). It needs a lib.nvim with
   `patterns.detect`. Without the editor: `scripts/insights.lua patterns`
   (text or `--format=json`).
+
+------------------------------------------------------------------------------
+4.13 Todos                                          *insights-todos*
+
+                                         *:Insights-todos*
+:Insights todos [KEYWORD...] [snacks|telescope|fzf|qf|scratch]
+
+  List the annotation comments (`TODO`, `FIX`, `AUDIT`, `HACK`, ... with
+  their aliases) across the tree in one ripgrep pass. A UI name picks where
+  the report goes; any other token is a keyword or alias and narrows the
+  scan. Tokens go in any order. Without a UI token `todos.search.ui` decides
+  ("auto": snacks, telescope, fzf-lua, else the quickfix list).
+
+  Keywords match as whole words, case-sensitively, without needing a colon.
+  The report cannot tell whether a hit is inside a comment; the in-buffer
+  highlight does (|insights-autocmds|).
+
+  Examples: >
+    :Insights todos
+    :Insights todos FIX AUDIT
+    :Insights todos qf
+<
 ==============================================================================
 5. AUTOMATIC TRIGGERS                            *insights-autocmds*
 
-Most of the plugin only acts when asked. Three features also run on their own.
+Most of the plugin only acts when asked. Four features also run on their own.
 Each registers its autocmds in `setup()` and is switched off with its `enable`
 key; a disabled feature registers nothing.
 
@@ -615,6 +644,8 @@ key; a disabled feature registers nothing.
   unimported   BufWritePost                  check component imports
   devserver    TermOpen, TermRequest,        detect and kill dev servers
                VimLeavePre
+  todos        BufWinEnter, FileType,        colour annotation keywords
+  (highlight)  TextChanged(I), WinScrolled
 
 Both `conflicts` and `unimported` are silent when they find nothing, so a
 clean project produces no messages at startup or on write.
@@ -623,7 +654,7 @@ clean project produces no messages at startup or on write.
 Dev-server tracking~
 
 When a terminal's command matches one of `devserver.patterns` (`npm run dev`,
-`astro dev`, `vite`, …), a prompt (lib.nvim's `ui.kit` confirm dialog) asks
+`astro dev`, `vite`, …), a prompt (ui.nvim's `ui.kit` confirm dialog) asks
 once whether that server should be killed when Neovim exits. Answering yes
 kills its process tree on VimLeavePre; answering no — or pressing <Esc> —
 leaves it alone. Each terminal is asked about once; the answer holds for that
@@ -686,6 +717,7 @@ All keys are optional. Unset keys use the defaults shown below.
       },
       max_file_size_kb = 1024,   -- 0 = no limit
       follow_symlinks  = false,
+      timeout_ms       = 120000, -- ceiling for one rg run
     },
 
     cache = {
@@ -729,16 +761,8 @@ All keys are optional. Unset keys use the defaults shown below.
   Requires `lib.nvim`, which provides it via `lib.nvim.progress`. Without
   `lib.nvim` installed the option is silently a no-op.
 
-  Note that the build is synchronous: it returns symbols to its caller rather
-  than taking a callback, and that public API is unchanged. The indicator can
-  still update live because `insights.scan.rg` waits on each `rg` via
-  `vim.wait`, which drains scheduled callbacks. That specifically — not libuv
-  timers, which keep ticking either way — is what a progress handle needs:
-  `lib.nvim.progress` schedules both its delay guard and its statusline
-  redraw. Under a plain `vim.fn.systemlist` a handle never becomes visible.
-
-  Cancelling is not offered: `"float"`/`"kit"` would close the indicator
-  without stopping the build.
+  Commands and keymaps build the index without blocking. The Lua functions
+  (|insights.get_symbols()|) wait for the result.
 
 ------------------------------------------------------------------------------
 6.2 metrics                               *insights-config-metrics*
@@ -840,6 +864,8 @@ All of these can be overridden per invocation with the flags documented under
     enable = true,                      -- false: bind none (also fileinfo.keymap)
     symbols_telescope = "<leader>ps",   -- false to disable
     symbols_fzf       = "<leader>pS",   -- false to disable
+    todos             = false,          -- e.g. "<leader>sT": configured picker
+    todos_qf          = false,          -- e.g. "<leader>ST": quickfix list
   },
 <
 `enable`
@@ -860,8 +886,8 @@ All of these can be overridden per invocation with the flags documented under
   },
 <
 `enable`
-  Set to `false` to hide the `compress` subcommand and skip compress-related
-  health checks.
+  With `false`, `:Insights compress` only reports that the feature is
+  disabled, and the compress health check is skipped.
 
 `engine`                                   *insights-compress-engine*
   Compression backend. LuaLS completes the valid string values:
@@ -907,7 +933,8 @@ All of these can be overridden per invocation with the flags documented under
   },
 <
 `enable`
-  Set to `false` to hide the `imports` subcommand.
+  With `false`, `:Insights imports` (and `reverse`, `unused`) only reports
+  that the feature is disabled.
 
 `engine`
   Detection backend for Lua require() calls only — the other five languages
@@ -1041,7 +1068,7 @@ All of these can be overridden per invocation with the flags documented under
 
 `prompt`
   `true` (default) asks — once per terminal — whether the detected server
-  should be killed on exit, via lib.nvim's `ui.kit` confirm dialog.
+  should be killed on exit, via ui.nvim's `ui.kit` confirm dialog.
   `false` skips the dialog and applies `kill_on_exit` to every match.
 
 `kill_on_exit`
@@ -1056,6 +1083,39 @@ All of these can be overridden per invocation with the flags documented under
     patterns = { "npm run dev", "cargo watch" }
 <
   See |insights-devserver-tracking| for what is and is not detected.
+
+------------------------------------------------------------------------------
+6.11 todos                                  *insights-config-todos*
+>
+  todos = {
+    enable   = true,
+    keywords = {},  -- merged over the shipped table; NAME = false drops one
+    colors   = {},  -- per category, candidates best first
+    search   = {
+      ui               = "auto",  -- or snacks|telescope|fzf|qf|scratch
+      pattern          = "\\b(KEYWORDS)\\b",
+      extensions       = {},      -- {} = every file rg would search
+      exclude_patterns = { ".git/", "node_modules/", ".cache/",
+                           "build/", "dist/", "target/" },
+      max_file_size_kb = 1024,
+      follow_symlinks  = false,
+      open_qf          = true,
+    },
+    highlight = {
+      enable            = true,
+      comments_only     = true,
+      signs             = true,
+      debounce_ms       = 150,
+      max_file_size_kb  = 512,
+      exclude_filetypes = { "help", "qf", "TelescopePrompt",
+                            "snacks_picker_input" },
+    },
+  },
+<
+Other top-level options: `commands` (default true), `deps_popup` (default
+true), `hover` (default true: registers the importers preview in hover.nvim)
+and `ui` (`close_keys = { "q", "<Esc>" }`, `follow_key = "gf"`) for the
+report buffers.
 
 ==============================================================================
 7. SYMBOL TYPES                            *insights-symbol-types*
@@ -1217,6 +1277,11 @@ After calling `setup()`, the following functions are available:
   Scan for unresolved merge conflicts and populate the quickfix list.
   Returns the number of conflicting files (0 outside a git repository).
 
+                                             *insights.run_todos()*
+`require("insights").run_todos([opts])`
+
+  The report of |:Insights-todos|. `opts` = `{ keywords = {...}, ui = "qf" }`.
+
                                         *insights.check_unimported()*
 `require("insights").check_unimported([bufnr])`
 
@@ -1257,6 +1322,9 @@ Reports:
   Configuration       Active language list, scope, cache settings.
   Automatic triggers  conflicts / unimported / devserver status, plus the
                       tools they need (git, taskkill or kill).
+  lib.nvim, ui.nvim   The dependencies.
+  Graph, todos        images.nvim for the import graph; the todo scan and
+                      highlight.
   Compress            Engine availability (tar/find/zip/powershell), outdir writability.
   Hover contribution  Whether insights registers into hover.nvim, and the
                       import-index freshness (cold/stale/warm) it reads from.
@@ -1351,8 +1419,8 @@ Dev-server prompt never appears~
   • `devserver.prompt = false` applies `kill_on_exit` silently by design.
   • The prompt fires once per terminal; it does not re-ask for a terminal
     already answered.
-  • It needs lib.nvim's `ui.kit`; `:checkhealth insights` reports a
-    missing or outdated lib.nvim.
+  • It needs ui.nvim's `ui.kit`; `:checkhealth insights` reports a
+    missing ui.nvim.
 
 Unimported reports a component that is imported~
 
@@ -1363,9 +1431,8 @@ Unimported reports a component that is imported~
 
 Conflicts reports files that are not conflicted~
 
-  • Only stdout from `git diff --diff-filter=U` is parsed, so warnings on
-    stderr are not treated as file names. If the list still looks wrong, run
-    `git diff --name-only --diff-filter=U` yourself to compare.
+  • The list comes from `git status --porcelain`. If it looks wrong, run that
+    yourself and compare (see `diff_filter` in |insights-config-conflicts|).
 
 ==============================================================================
 vim:ft=help:tw=78:ts=2:et:

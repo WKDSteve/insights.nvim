@@ -44,7 +44,7 @@ loading it eagerly.
 ```lua
 {
   "WKDSteve/insights.nvim",
-  dependencies = { "WKDSteve/lib.nvim" },
+  dependencies = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   cmd = "Insights",
   keys = {
     { "<leader>ps", desc = "Project symbols (telescope)" },
@@ -61,7 +61,7 @@ loading it eagerly.
 ```lua
 use {
   "WKDSteve/insights.nvim",
-  requires = { "WKDSteve/lib.nvim" },
+  requires = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   cmd = "Insights",
   config = function()
     require("insights").setup()
@@ -73,6 +73,7 @@ use {
 
 ```vim
 Plug 'WKDSteve/lib.nvim'
+Plug 'WKDSteve/ui.nvim'
 Plug 'WKDSteve/insights.nvim'
 ```
 
