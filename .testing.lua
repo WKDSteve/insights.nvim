@@ -83,7 +83,7 @@ return {
       packages = { { name = "ripgrep", why = "scan_rg_spec and symbols_index_spec scan with rg" } },
       publish = { why = "gitsuite.nvim checks insights.nvim out at ci-verified" },
       -- `testing ci land`: a check branch ci/** runs the hosted legs, main moves only once it is green there
-      land = true,
+      land = { mac_later = true },
     },
     steps = {
       ["workflow-in-sync"] = { preset = "workflow-in-sync" },
