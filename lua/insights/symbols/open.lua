@@ -70,6 +70,21 @@ local UI_BACKENDS = {
   },
 }
 
+---Whether `symbols.enable` lets the `:Insights` commands and the `symbols_*`
+---keymaps run; warns when it does not. `M.open` itself does not ask: the Lua
+---API is not switched off by that key.
+---@return boolean
+function M.allowed()
+  local cfg = require("insights.config").get()
+  if cfg.symbols and cfg.symbols.enable then
+    return true
+  end
+  require("insights.util.notify")
+    .create("[insights]")
+    .warn("symbols feature is disabled (set symbols.enable = true in setup)")
+  return false
+end
+
 ---@type string[]
 M.SCOPES = { "cwd", "buffer" }
 

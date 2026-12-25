@@ -46,6 +46,9 @@ local function symbols_action(value, key, ui)
   local desc = ("symbols (%s, %s %s)"):format(ui, spec.scope or "cwd", spec.type or "functions")
 
   return function()
+    if not symbols_open.allowed() then
+      return
+    end
     symbols_open.open({
       scope = spec.scope,
       type = spec.type,

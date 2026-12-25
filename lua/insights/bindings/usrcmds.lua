@@ -173,6 +173,10 @@ end
 ---tokens, runs the matching symbol scan, and opens the resulting picker.
 ---@param args string[]
 local function handle_symbols(args)
+  if not symbols_open.allowed() then
+    return
+  end
+
   local scope = "cwd"
   local ui = nil
   local rebuild = false
@@ -271,11 +275,31 @@ end
 ---@internal
 ---@param args string[]  flags + optional directory (default: cwd)
 local function handle_metrics(args)
+  local cfg = require("insights.config").get()
+  if not (cfg.metrics and cfg.metrics.enable) then
+    notify.warn("metrics feature is disabled (set metrics.enable = true in setup)")
+    return
+  end
   require("insights.metrics").run(parse_metrics_args(args))
 end
 
 ---@internal
+---`tree.enable` covers `tree`, `count` and `clipboard`; warns when it is off.
+---@return boolean
+local function tree_allowed()
+  local cfg = require("insights.config").get()
+  if cfg.tree and cfg.tree.enable then
+    return true
+  end
+  notify.warn("tree feature is disabled (set tree.enable = true in setup)")
+  return false
+end
+
+---@internal
 local function handle_tree()
+  if not tree_allowed() then
+    return
+  end
   require("insights.tree").write_tree(function(ok, msg)
     if ok then
       notify.info(msg)
@@ -287,6 +311,9 @@ end
 
 ---@internal
 local function handle_count()
+  if not tree_allowed() then
+    return
+  end
   require("insights.tree").count_files(function(ok, msg)
     if ok then
       notify.info(msg)
@@ -298,6 +325,9 @@ end
 
 ---@internal
 local function handle_clipboard()
+  if not tree_allowed() then
+    return
+  end
   require("insights.tree").copy_to_clipboard(function(ok, msg)
     if ok then
       notify.info(msg)
@@ -525,6 +555,10 @@ end
 ---@param offered? boolean  the build was already offered (and done) once: report, never ask again
 local function handle_cache(args, offered)
   local sub = args[1] or ""
+  -- `clear` stays usable with the feature off: it only removes what is left.
+  if (sub == "build" or sub == "info") and not symbols_open.allowed() then
+    return
+  end
   local sym_cfg = require("insights.config").get().symbols
   local cfg = sym_cfg.cache
   local cache_mod = require("insights.scan.cache")

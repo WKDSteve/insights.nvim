@@ -23,6 +23,9 @@ integration needed.
 `keymaps.enable = false` (or `keymaps = false`) binds none of these global
 keymaps, `<leader>fi` (`fileinfo.keymap`) included; the default is `true`.
 
+With `symbols.enable = false` the two `symbols_*` keys stay bound and only
+warn that the feature is disabled.
+
 The two `symbols_*` keys accept either a plain lhs string, or a table that
 also picks what the mapping asks for:
 
