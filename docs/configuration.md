@@ -7,7 +7,7 @@ require("insights").setup({
 
   -- Symbol index (ripgrep + optional Tree-sitter)
   symbols = {
-    enable        = true,
+    enable        = true,           -- false: :Insights symbols, cache build/info and the symbols_* keys only warn
     default_scope = "cwd",          -- "cwd" | "buffer"
 
     -- Languages to index with ripgrep
@@ -48,7 +48,7 @@ require("insights").setup({
 
   -- Lua code metrics + documentation-file analysis
   metrics = {
-    enable             = true,
+    enable             = true,   -- false: :Insights metrics only warns
     output_file        = vim.fn.stdpath("state") .. "/insights/metrics.md",
     -- Ending output_file in .pdf instead writes a PDF via pdfport.nvim
     -- (https://github.com/WKDSteve/pdfport.nvim, optional dependency,
@@ -74,7 +74,7 @@ require("insights").setup({
 
   -- File tree
   tree = {
-    enable           = true,
+    enable           = true,            -- false: :Insights tree, count and clipboard only warn
     exclude_patterns = { "*/.git/*", "*/node_modules/*", "*/.cache/*" },
     outdir           = vim.fn.stdpath("state") .. "/insights/tree",
     outfile_fmt      = "%s-tree.txt",   -- %s = project name (cwd tail)

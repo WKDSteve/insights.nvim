@@ -563,6 +563,55 @@ return function(H)
       H.eq(#run("Insights imports reverse x"), 0, "including the reverse view")
       H.eq(#run("Insights imports unused"), 0, "and the unused one")
 
+      -- `symbols`, `metrics` and `tree`: nothing runs, and the reason is said.
+      local real_notify = vim.notify
+      local said = {}
+      ---@param cmd string
+      ---@param expected string
+      local function refused(cmd, expected)
+        said = {}
+        H.eq(#run(cmd), 0, cmd .. " runs nothing")
+        H.contains(table.concat(said, "\n"), expected, cmd .. " says why")
+      end
+
+      local ok_gates, err_gates = pcall(function()
+        vim.notify = function(msg)
+          said[#said + 1] = msg
+        end
+
+        local symbols_off = "symbols feature is disabled (set symbols.enable = true in setup)"
+        config.setup({ symbols = { enable = false } })
+        refused("Insights symbols", symbols_off)
+        refused("Insights cache build", symbols_off)
+        refused("Insights cache info", symbols_off)
+        H.eq(run("Insights cache clear")[1][1], "cache.clear", "a left-over cache can still go")
+
+        keymaps.setup(config.get())
+        local leader = vim.g.mapleader or "\\"
+        for _, lhs in ipairs({ "ps", "pS" }) do
+          calls, said = {}, {}
+          vim.fn.maparg(leader .. lhs, "n", false, true).callback()
+          H.eq(#calls, 0, "the symbols key " .. lhs .. " runs nothing")
+          H.contains(table.concat(said, "\n"), symbols_off, "and says why")
+        end
+
+        config.setup({ metrics = { enable = false } })
+        refused(
+          "Insights metrics --lua-only",
+          "metrics feature is disabled (set metrics.enable = true in setup)"
+        )
+
+        local tree_off = "tree feature is disabled (set tree.enable = true in setup)"
+        config.setup({ tree = { enable = false } })
+        refused("Insights tree", tree_off)
+        refused("Insights count", tree_off)
+        refused("Insights clipboard", tree_off)
+      end)
+      vim.notify = real_notify
+      if not ok_gates then
+        error(err_gates, 0)
+      end
+
       config.setup({ compress = { enable = false } })
       H.eq(#run("Insights compress"), 0, "a disabled compress feature runs nothing")
 

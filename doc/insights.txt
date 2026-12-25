@@ -729,6 +729,11 @@ All keys are optional. Unset keys use the defaults shown below.
     progress_style = "auto",  -- indicator while a cwd index is built
   },
 <
+`enable`
+  With `false`, `:Insights symbols`, `:Insights cache build` / `info` and the
+  `symbols_*` keymaps only report that the feature is disabled. `cache clear`
+  still works, and so does the Lua API (|insights.get_symbols()|).
+
 `default_scope`
   Scope used when `:Insights symbols` is called without an explicit
   scope argument. Either `"cwd"` or `"buffer"`.
@@ -789,6 +794,10 @@ All keys are optional. Unset keys use the defaults shown below.
     exclude_type_files = true,     -- exclude @types files from ratio analysis
   },
 <
+`enable`
+  With `false`, `:Insights metrics` only reports that the feature is
+  disabled. The Lua API still works.
+
 `output_file`
   Path where the report is written (in addition to the scratch buffer). The
   directory is created automatically. Set to `""` to skip writing a file.
@@ -843,6 +852,10 @@ All of these can be overridden per invocation with the flags documented under
     outfile_fmt      = "%s-tree.txt",
   },
 <
+`enable`
+  With `false`, `:Insights tree`, `count` and `clipboard` only report that the
+  feature is disabled. The Lua API still works.
+
 `outfile_fmt`
   Printf-style format string for the output filename. `%s` is replaced with
   the project name (tail of the current working directory). Example:
