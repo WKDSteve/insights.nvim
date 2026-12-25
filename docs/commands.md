@@ -19,14 +19,14 @@ names at every position).
 ### Symbol index
 
 ```vim
-:Insights symbols                       " cwd scope, best available picker
+:Insights symbols                       " symbols.default_scope (cwd), best available picker
 :Insights symbols cwd                   " explicit cwd scope
 :Insights symbols buffer                " current buffer only
 :Insights symbols telescope             " force telescope
 :Insights symbols fzf                   " force fzf-lua
 :Insights symbols scratch               " scratch buffer (no picker needed)
 :Insights symbols cwd telescope         " scope + picker
-:Insights symbols rebuild               " force cache rebuild, then open picker
+:Insights symbols cwd rebuild           " force cache rebuild, then open picker
 
 " Lua-specific Tree-sitter scanners (tables and string literals)
 :Insights symbols buffer tables         " Lua table definitions in current buffer
@@ -45,7 +45,9 @@ The `[type]` argument selects the symbol kind:
 | `strings` | Tree-sitter | unique string literals (useful for auditing magic strings, require paths, event names) |
 
 `tables` and `strings` require `nvim-treesitter` with the `lua` parser installed.
-Arguments can appear in any order.
+Arguments can appear in any order. Without a scope, `symbols.default_scope`
+decides (`cwd` unless configured). `rebuild` only affects `functions` in the
+`cwd` scope: a buffer scan is not cached.
 
 In the picker:
 
@@ -139,7 +141,7 @@ project — the same `cwd`/directory scope `metrics` already uses.
 ### Buffer file info
 
 ```vim
-:Insights fileinfo     " toggle fs.stat float for current buffer
+:Insights fileinfo     " toggle fs.stat float for current buffer (only warns with fileinfo.enable = false)
 ```
 
 ### Symbol cache

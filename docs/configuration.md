@@ -8,7 +8,7 @@ require("insights").setup({
   -- Symbol index (ripgrep + optional Tree-sitter)
   symbols = {
     enable        = true,           -- false: :Insights symbols, cache build/info and the symbols_* keys only warn
-    default_scope = "cwd",          -- "cwd" | "buffer"
+    default_scope = "cwd",          -- "cwd" | "buffer": :Insights symbols without a scope (not the symbols_* keys)
 
     -- Languages to index with ripgrep
     languages = {

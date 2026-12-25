@@ -19,7 +19,7 @@ this plugin's scope entirely (a call-hierarchy or grep task).
 `:Insights symbols` is cache-backed (TTL + mtime-aware) precisely so it
 doesn't re-run ripgrep on every invocation — normal edits stay covered by
 mtime invalidation. The one case that needs an explicit
-`:Insights symbols rebuild` (or `:Insights cache build`) is a bulk
+`:Insights symbols cwd rebuild` (or `:Insights cache build`) is a bulk
 operation the cache's mtime tracking won't necessarily catch cleanly, like
 a mass file rename/move outside Neovim (a `git mv` from a shell, an
 external refactor tool) — the picker may keep resolving to now-stale

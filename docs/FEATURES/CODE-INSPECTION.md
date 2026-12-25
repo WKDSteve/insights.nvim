@@ -8,11 +8,11 @@ literals. Results open in a telescope/fzf-lua/scratch picker, `cwd`- or
 buffer-scoped.
 
 ```vim
-:Insights symbols                  " cwd scope, best available picker
+:Insights symbols                  " symbols.default_scope (cwd), best available picker
 :Insights symbols buffer functions " current buffer, functions (default kind)
 :Insights symbols cwd tables       " Lua table definitions across cwd
 :Insights symbols cwd strings      " Lua string literals across cwd
-:Insights symbols rebuild          " force cache rebuild, then open picker
+:Insights symbols cwd rebuild      " force cache rebuild, then open picker
 ```
 
 `tables`/`strings` require `nvim-treesitter` with the `lua` parser. In the
@@ -40,6 +40,8 @@ picker: `<Enter>` jumps to definition, `<C-p>` toggles preview (telescope),
 - **Config:** `opts.symbols.enable` (default `true`; `false` makes the
   command, `:Insights cache build`/`info` and the two keymaps only warn, the
   Lua API still works),
+  `opts.symbols.default_scope` (default `"cwd"`; the scope of the command when
+  none is typed, not used by the two keymaps),
   `opts.symbols.languages.*` (11 languages, all default `true`),
   `opts.symbols.use_treesitter_for_lua` (default `false`),
   `opts.symbols.indexing.{exclude_patterns,max_file_size_kb,

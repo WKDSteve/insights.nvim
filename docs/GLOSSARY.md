@@ -15,7 +15,7 @@ more. How to use the commands is in [commands.md](commands.md).
 | --- | --- | --- |
 | **Symbol index** | The list of functions, methods and similar definitions of a project, found by ripgrep patterns (or Tree-sitter for Lua, if configured) and shown in a picker. | [commands.md](commands.md#symbol-index) |
 | **Symbol type** | The label of a symbol: `local`, `global`, `module`, `method`, `anonymous`, `exported`, `unknown`, plus `table` and `string` from the Lua-only Tree-sitter scans. | [commands.md](commands.md#symbol-types) |
-| **Scope** | What `:Insights symbols` looks at: `cwd` (the working directory, the default) or `buffer` (the current file). | [commands.md](commands.md#symbol-index) |
+| **Scope** | What `:Insights symbols` looks at: `cwd` (the working directory, the default unless `symbols.default_scope` says otherwise) or `buffer` (the current file). | [commands.md](commands.md#symbol-index) |
 | **Symbol cache** | The stored symbol index of a working directory. It is rebuilt when its time to live has passed or an indexed file has changed. | [commands.md](commands.md#symbol-cache) |
 | **Metrics (`L1` to `L5`, `W1` to `W5`)** | The line and word columns of the report for Lua files. Lines: `L1` with code, `L2` with a comment, `L3` non-blank without annotation, `L4` annotation, `L5` blank. The word columns are named in the report header. | [commands.md](commands.md#code-metrics) |
 | **Annotation** | In the metrics report: a comment that starts with `---@` (a LuaLS type annotation). Not the same as an annotation comment. | [commands.md](commands.md#code-metrics) |
