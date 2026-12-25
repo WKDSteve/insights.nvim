@@ -15,7 +15,7 @@ Sixteen sections. Most degrade gracefully — a missing optional tool is
 | Automatic triggers | Whether `conflicts` (needs `git` executable), `unimported`, and `devserver` are enabled, and whether each one's own tool (`git`, `taskkill` on Windows for killing a dev-server process tree; elsewhere the signal is sent in-process) is actually present |
 | Neovim version | `>= 0.11` required (`error` below it); separately notes whether `vim.system` (0.10+) is available, since async tree/count paths need it |
 | External tools | `rg` (ripgrep — required for the symbol indexer, `error` if missing); PowerShell on Windows / `find`+`sed` on Unix for the file tree |
-| Optional pickers | telescope.nvim / fzf-lua — `info` either way, since the scratch-buffer fallback always works |
+| Optional pickers | telescope.nvim / fzf-lua / snacks.nvim (first choice of the todo search list) — `info` when missing, since a fallback always works |
 | Optional: inline graph preview | images.nvim, which shows the import graph inline; `info` when it is missing |
 | Optional: PDF export | pdfport.nvim, only relevant when `metrics.output_file` ends in `.pdf` |
 | Tree-sitter | nvim-treesitter, the optional Lua scanner backend |

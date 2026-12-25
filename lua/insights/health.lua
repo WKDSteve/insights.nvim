@@ -185,6 +185,11 @@ local function check_pickers()
   else
     info_s("fzf-lua not installed — use telescope or scratch buffer")
   end
+  if pcall(require, "snacks") then
+    ok_s("snacks.nvim — the todo search list opens in snacks first (todos.search.ui = auto)")
+  else
+    info_s("snacks.nvim not installed — the todo search list uses telescope, fzf-lua or quickfix")
+  end
 end
 
 ---@internal
