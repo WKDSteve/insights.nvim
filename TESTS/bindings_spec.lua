@@ -629,6 +629,13 @@ return function(H)
         config.setup({ symbols = { default_scope = "buffer" } })
         H.eq(run("Insights symbols")[1][2].scope, "buffer", "no scope token: the configured one")
         H.eq(run("Insights symbols cwd")[1][2].scope, "cwd", "a typed scope wins")
+        H.eq(run("Insights symbols rebuild")[1][2].scope, "cwd", "rebuild means the cwd cache")
+        H.eq(
+          run("Insights symbols buffer rebuild")[1][2].scope,
+          "buffer",
+          "typed, also with rebuild"
+        )
+        H.eq(run("Insights symbols rebuild tables")[1][2].scope, "buffer", "tables have no cache")
         config.setup({ symbols = { default_scope = "project" } })
         H.eq(run("Insights symbols")[1][2].scope, "cwd", "no such scope reads as cwd")
         config.setup({
