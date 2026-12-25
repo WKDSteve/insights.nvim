@@ -192,8 +192,9 @@ end
 ---Scan for symbols and show them. The picker opens once the scan is through;
 ---the editor takes input meanwhile.
 ---
---- Every field is optional; the defaults are the ones `:Insights symbols`
---- with no arguments has always used.
+--- Every field is optional; a missing scope is "cwd" and a missing type
+--- "functions". `symbols.default_scope` is not read here: the command resolves
+--- it before the call, the keymaps keep their own "cwd".
 ---@param opts { scope?: string, type?: string, ui?: string, rebuild?: boolean }|nil
 function M.open(opts)
   opts = opts or {}

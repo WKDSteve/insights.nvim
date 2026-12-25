@@ -36,6 +36,7 @@ lua/insights/
   smells/init.lua       magic-number + hardcoded-constant scans over Lua source
   tree/init.lua         async file tree, count, clipboard
   fileinfo/init.lua     fs.stat floating window
+  fileinfo/gate.lua     the fileinfo.enable check of the command and the key
   conflicts/init.lua    git conflict scan (blocking + async) → quickfix list
   unimported/init.lua   used-but-unimported component tag check (JSX-flavoured filetypes)
   patterns/init.lua     design-pattern table per module from lib.nvim.patterns.detect; the scan runs in a child Neovim

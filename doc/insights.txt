@@ -158,8 +158,9 @@ vim-plug: >
 
   Build or load the symbol index and open a picker.
 
-  [scope]    cwd      Search the current working directory (default).
+  [scope]    cwd      Search the current working directory.
              buffer   Search only the current buffer.
+             (unset)  `symbols.default_scope`, "cwd" unless configured.
 
   [type]     functions   Function declarations and assignments (default).
              tables      Lua table constructor definitions (Tree-sitter).
@@ -736,7 +737,9 @@ All keys are optional. Unset keys use the defaults shown below.
 
 `default_scope`
   Scope used when `:Insights symbols` is called without an explicit
-  scope argument. Either `"cwd"` or `"buffer"`.
+  scope argument. Either `"cwd"` or `"buffer"`; anything else reads as
+  `"cwd"`. The `symbols_*` keymaps do not use it: they have their own
+  `scope` (default `"cwd"`).
 
 `use_treesitter_for_lua`
   When `true`, Lua files are scanned with Tree-sitter's AST (via `bufadd` /
@@ -870,6 +873,13 @@ All of these can be overridden per invocation with the flags documented under
     keymap = "<leader>fi",   -- false to disable the keymap
   },
 <
+
+`enable`
+  With `false`, `:Insights fileinfo` and a key set through
+  `keymaps.fileinfo` only report that the feature is disabled, and
+  `fileinfo.keymap` is not bound. The Lua API
+  (|insights.show_fileinfo()|) still works.
+
 ------------------------------------------------------------------------------
 6.5 keymaps                              *insights-config-keymaps*
 >

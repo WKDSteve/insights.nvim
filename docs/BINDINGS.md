@@ -26,6 +26,9 @@ keymaps, `<leader>fi` (`fileinfo.keymap`) included; the default is `true`.
 With `symbols.enable = false` the two `symbols_*` keys stay bound and only
 warn that the feature is disabled.
 
+With `fileinfo.enable = false` `fileinfo.keymap` is not bound; a key set
+through `keymaps.fileinfo` stays bound and only warns.
+
 The two `symbols_*` keys accept either a plain lhs string, or a table that
 also picks what the mapping asks for:
 

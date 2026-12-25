@@ -177,7 +177,7 @@ local function handle_symbols(args)
     return
   end
 
-  local scope = "cwd"
+  local scope = nil
   local ui = nil
   local rebuild = false
   local sym_type = "functions"
@@ -201,6 +201,13 @@ local function handle_symbols(args)
         ):format(a)
       )
     end
+  end
+
+  -- A scope given on the command line wins; without one `symbols.default_scope`
+  -- decides. A value that is no scope reads as "cwd", as in `symbols.get`.
+  if not scope then
+    local default_scope = require("insights.config").get().symbols.default_scope
+    scope = default_scope == "buffer" and "buffer" or "cwd"
   end
 
   symbols_open.open({ scope = scope, type = sym_type, ui = ui, rebuild = rebuild })
@@ -339,6 +346,9 @@ end
 
 ---@internal
 local function handle_fileinfo()
+  if not require("insights.fileinfo.gate").allowed() then
+    return
+  end
   require("insights.fileinfo").show()
 end
 
