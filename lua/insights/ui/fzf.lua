@@ -26,6 +26,7 @@ function M.open(entries, title)
     )
   end
 
+  local open = jump.from_here()
   fzf.fzf_exec(lines, {
     prompt = (title or "Project Symbols") .. "> ",
     previewer = "builtin",
@@ -34,7 +35,7 @@ function M.open(entries, title)
         -- Nothing matched the prompt: nothing is selected.
         local file, lnum = jump.parse(sel and sel[1] or "")
         if file and lnum then
-          jump.open(file, lnum)
+          open(file, lnum)
         end
       end,
     },
