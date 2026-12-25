@@ -95,6 +95,7 @@ return function(H)
     local elsewhere = root .. "/elsewhere"
     vim.fn.mkdir(elsewhere, "p")
     vim.fn.writefile({ "other project" }, elsewhere .. "/target.lua")
+    local start = vim.fn.getcwd()
     local said, notify = {}, vim.notify
     local ok_late, late_err = pcall(function()
       vim.notify = function(msg)
@@ -133,6 +134,8 @@ return function(H)
     end)
     vim.notify = notify
     vim.cmd("silent! only | silent! %bwipeout!")
+    -- the window left over stands in the fixture: Windows does not remove the working directory of a process
+    vim.cmd.cd(vim.fn.fnameescape(start))
     if not ok_late then
       error(late_err, 0)
     end
