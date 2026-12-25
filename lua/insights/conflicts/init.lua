@@ -98,8 +98,9 @@ end
 ---@param cfg Insights.ConflictsConfig
 ---@param opts { silent?: boolean }
 ---@param cwd string  the directory git was asked in
+---@param focus "source"|nil  "source": the cursor stays in the window it is in
 ---@return integer count
-local function report(files, err, cfg, opts, cwd)
+local function report(files, err, cfg, opts, cwd, focus)
   if not files then
     if not opts.silent then
       notify.warn(err or "conflict scan failed")
@@ -132,6 +133,7 @@ local function report(files, err, cfg, opts, cwd)
     -- of someone else's (`nvim -q`, a grep) would destroy it.
     action = vim.fn.getqflist({ title = 0 }).title == title and "r" or " ",
     open = cfg.open_qf ~= false,
+    focus = focus,
   })
   if cfg.notify ~= false then
     notify.warn(
@@ -169,6 +171,9 @@ end
 ---(`rev-parse` then `diff`) was measured at ~120ms of main-loop block on
 ---Windows (two git spawns with an EDR scanner in the path), the largest
 ---single item in one config's startup -- now a single spawn, async.
+---
+---The quickfix list opens without taking the focus: an event started the scan,
+---and the user is somewhere else, or typing, when it is through.
 ---@param opts { silent?: boolean }|nil
 ---@param on_done fun(count: integer)|nil  # called once the report is applied
 ---@return nil
@@ -179,7 +184,7 @@ function M.run_async(opts, on_done)
   local cwd = vim.fn.getcwd()
 
   local function finish(files, err)
-    local count = report(files, err, cfg, opts, cwd)
+    local count = report(files, err, cfg, opts, cwd, "source")
     if on_done then
       on_done(count)
     end
