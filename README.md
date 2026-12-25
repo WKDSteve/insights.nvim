@@ -59,7 +59,8 @@ conflicts, unused imports and stray dev servers.
 >
 > All of the above are soft: without them everything else works unchanged.
 > [lib.nvim](https://github.com/WKDSteve/lib.nvim) and `rg` are the real
-> dependencies — see [Requirements](docs/installation.md#requirements).
+> dependencies (lib.nvim in a version that has `lib.nvim.async.shared`) — see
+> [Requirements](docs/installation.md#requirements).
 
 ---
 

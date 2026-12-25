@@ -32,6 +32,15 @@ local function check_lib()
   else
     err_s("lib.nvim not found", { "Install WKDSteve/lib.nvim as a dependency" })
   end
+  local ok_async, async = pcall(require, "lib.nvim.async")
+  if not (ok_async and type(async.shared) == "function") then
+    err_s(
+      "lib.nvim is too old: lib.nvim.async.shared is missing, the symbol index cannot be built",
+      {
+        "Update WKDSteve/lib.nvim",
+      }
+    )
+  end
   if pcall(require, "lib.nvim.bindings.usercmd.composer") then
     ok_s("lib.nvim.bindings.usercmd.composer available (:Insights command layer)")
   else

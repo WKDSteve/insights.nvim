@@ -10,7 +10,7 @@ Sixteen sections. Most degrade gracefully — a missing optional tool is
 
 | Section | Checks |
 |---|---|
-| `lib.nvim` | The hard dependency itself, plus `lib.nvim.bindings.usercmd.composer` (the `:Insights` command layer) |
+| `lib.nvim` | The hard dependency itself, plus `lib.nvim.bindings.usercmd.composer` (the `:Insights` command layer); an error when it is too old to have `lib.nvim.async.shared` (the symbol index) |
 | `ui.nvim` | `ui.kit` — required for the dev-server prompt (`devserver.prompt = true`, the default); `error` (not just `info`) when missing, since that feature has no fallback |
 | Automatic triggers | Whether `conflicts` (needs `git` executable), `unimported`, and `devserver` are enabled, and whether each one's own tool (`git`, `taskkill` on Windows for killing a dev-server process tree; elsewhere the signal is sent in-process) is actually present |
 | Neovim version | `>= 0.11` required (`error` below it); separately notes whether `vim.system` (0.10+) is available, since async tree/count paths need it |
