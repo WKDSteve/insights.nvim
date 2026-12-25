@@ -20,7 +20,7 @@ local M = {}
 ---@class Insights.SymbolUi
 ---@field name string
 ---@field available fun(): boolean  Whether the picker is installed (the last backend is always available)
----@field open fun(entries: table[], title: string, asked?: Insights.Scratch.Asked)  `asked`: where the symbols were asked for
+---@field open fun(entries: table[], title: string, asked?: Insights.Scratch.Asked, command?: string)  `asked`: where the symbols were asked for, `command`: what opens the list again
 
 ---The pickers, best first. `default_ui` is the first available one, `M.UIS` and
 ---the `:Insights symbols` completion list their names; a new picker is one
@@ -32,8 +32,10 @@ local UI_BACKENDS = {
     available = function()
       return pcall(require, "telescope")
     end,
-    open = function(entries, title)
-      require("insights.ui.telescope").open(entries, title)
+    open = function(entries, title, asked, command)
+      if require("insights.ui.asked").still_there(asked, title, command) then
+        require("insights.ui.telescope").open(entries, title)
+      end
     end,
   },
   {
@@ -41,8 +43,10 @@ local UI_BACKENDS = {
     available = function()
       return pcall(require, "fzf-lua")
     end,
-    open = function(entries, title)
-      require("insights.ui.fzf").open(entries, title)
+    open = function(entries, title, asked, command)
+      if require("insights.ui.asked").still_there(asked, title, command) then
+        require("insights.ui.fzf").open(entries, title)
+      end
     end,
   },
   {
@@ -165,7 +169,9 @@ local function open_picker(entries, ui, label, asked)
     end
   end
   -- An unknown name falls back to telescope, as it always has.
-  (backend or UI_BACKENDS[1]).open(entries, title, asked)
+  backend = backend or UI_BACKENDS[1]
+  local command = ("Insights symbols %s %s"):format(label, backend.name)
+  backend.open(entries, title, asked, command)
 end
 
 ---Scan for symbols and show them. The picker opens once the scan is through;
