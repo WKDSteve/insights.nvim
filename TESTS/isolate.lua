@@ -16,6 +16,17 @@ local UNSET = {
   "RULES_VAULT",
   "TASKS_VAULT",
   "TASKS_MARKER_DOCS",
+  -- git's own pointers (a run from a git hook has them): a fixture's `git commit` would go to the real repository
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_NAMESPACE",
+  "GIT_CONFIG",
+  "GIT_CONFIG_SYSTEM",
+  "GIT_CONFIG_COUNT",
+  "GIT_CONFIG_PARAMETERS",
   "RIPGREP_CONFIG_PATH",
   -- what testing.nvim carries on for a child that runs on the user's config
   "TESTING_OUTER_REPOS_DIR",
@@ -36,11 +47,19 @@ for _, name in ipairs(UNSET) do
   vim.env[name] = nil
 end
 
--- git reads `$HOME/.gitconfig` (signing key, global hooks), and so does lib.nvim's reader of `.git`. On Windows, where
--- the machines with such data are, the home folder is an empty one (`$HOME` and `$USERPROFILE`, which must agree, in
--- the native form). Not `$GIT_CONFIG_GLOBAL`: that reader takes it for a redirect and starts git instead, which specs
--- count. Not on other systems: tools keep their installs below `$HOME`.
 local sandbox = vim.fs.normalize(vim.fn.tempname()) .. "-sandbox"
+
+-- No git of a spec reads the user's or the system's config (signing key, global hooks, aliases), on any system: the
+-- global config is an empty file of this run. A fixture names its user itself. lib.nvim's reader of `.git` takes
+-- `$GIT_CONFIG_GLOBAL` for a redirect and starts git instead: a spec that pins "no git start" unsets it for that call.
+vim.fn.mkdir(sandbox, "p")
+assert(io.open(sandbox .. "/gitconfig", "w")):close()
+vim.env.GIT_CONFIG_GLOBAL = sandbox .. "/gitconfig"
+vim.env.GIT_CONFIG_NOSYSTEM = "1"
+
+-- lib.nvim's reader of `.git` looks into `$HOME/.gitconfig` by itself. On Windows, where the machines with such data
+-- are, the home folder is an empty one (`$HOME` and `$USERPROFILE`, which must agree, in the native form). Not on other
+-- systems: tools keep their installs below `$HOME`.
 if vim.fn.has("win32") == 1 then
   vim.fn.mkdir(sandbox .. "/home", "p")
   -- the long form: the temp folder may be spelled short (`NAME~1`), and a `~` in the home folder reads as one more
@@ -58,8 +77,9 @@ if repos and repos ~= "" and (vim.env.LIB_NVIM_DIR or "") == "" then
 end
 
 local env = vim.fn.environ()
--- (testing.nvim takes `$TESTING_CHILD_JOB` away before this runs; these two stay)
-if env.TESTING_OUTER_XDG_STATE_HOME == nil and env.TESTING_QUEUE ~= "off" then
+-- A child of testing.nvim has `$TESTING_OUTER_XDG_STATE_HOME` (empty when the parent had none). Not `$TESTING_QUEUE`:
+-- the in-process runner of testing.nvim switches it off too, and that editor has the folders of the machine.
+if env.TESTING_OUTER_XDG_STATE_HOME == nil then
   for name, folder in pairs(STATE) do
     vim.fn.mkdir(sandbox .. "/" .. folder, "p")
     vim.env[name] = sandbox .. "/" .. folder
