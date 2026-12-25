@@ -66,6 +66,46 @@ return function(H)
     end)
   end
 
+  -- A build that answers and then fails while the result is settled frees its tree too.
+  if ok then
+    local cache = require("insights.scan.cache")
+    local real_save = cache.save
+    ok, err = pcall(function()
+      said, builds = {}, 0
+      local cfg = vim.deepcopy(config.get())
+      cfg.symbols.cache.enabled = true
+      cache.save = function()
+        error("disk says no")
+      end
+      rg_index.build_async = function(_, done)
+        builds = builds + 1
+        finish = done
+      end
+      local answered = 0
+      local function ask()
+        rg_index.get_async(cfg, true, function()
+          answered = answered + 1
+        end)
+      end
+      ask()
+      -- Raises without the guard, as it would into the event loop.
+      pcall(
+        finish,
+        { { filename = "a.lua" } },
+        {},
+        { total_files = 1, total_symbols = 1, duration = 0 },
+        false
+      )
+      ask()
+      H.eq(builds, 2, "the next request starts its own build")
+      H.eq(answered, 0, "no entries are made up for a build that failed")
+      H.eq(#said, 1, "the failure is reported")
+      H.contains(said[1].msg, "disk says no", "with its cause")
+      finish({}, {}, {}, true)
+    end)
+    cache.save = real_save
+  end
+
   rg_index.build_async, vim.notify = real_build, real_notify
   H.ok(ok, tostring(err))
 end

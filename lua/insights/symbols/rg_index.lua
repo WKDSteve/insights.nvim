@@ -450,12 +450,17 @@ function M.get_async(cfg, force_rebuild, cb)
       if cancelled then
         done({}, "symbol index cancelled")
       else
-        local out, out_msg = settle(cfg, entries, errors, stats)
-        done(out, out_msg)
+        -- A raise here would leave the key busy for good: every later request would join a finished build.
+        local ok, out, out_msg = pcall(settle, cfg, entries, errors, stats)
+        if ok then
+          done(out, out_msg)
+        else
+          done(nil, out)
+        end
       end
     end)
   end, function(out, out_msg)
-    -- No entries at all: the build could not even be started, `out_msg` is why.
+    -- No entries at all: the build could not be started or settled, `out_msg` is why.
     if not out then
       notify.error("symbol index build failed: " .. tostring(out_msg))
       return
