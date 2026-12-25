@@ -68,6 +68,46 @@ local function target_window(force_new, asked)
   return api.nvim_get_current_win()
 end
 
+-- The window the last `beside` report was opened in, and that report.
+---@type { win: integer, buf: integer }|nil
+local beside_last = nil
+
+---@internal
+---Show `buf` next to the window it was asked from, without taking the focus. The window of the last such report is used
+---again while it still shows it. When the asking window is gone, shows another buffer, is in another tab or cannot be
+---split (a float, a sidebar), the report opens at the bottom of the current tab.
+---@param buf integer
+---@param asked Insights.Scratch.Asked
+---@return integer|nil win  nil when there is no room for one more window
+local function show_beside(buf, asked)
+  local tab = api.nvim_get_current_tabpage()
+  local function here(win, shows)
+    return api.nvim_win_is_valid(win)
+      and api.nvim_win_get_tabpage(win) == tab
+      and api.nvim_win_get_buf(win) == shows
+  end
+
+  local win
+  if beside_last and beside_last.win ~= asked.win and here(beside_last.win, beside_last.buf) then
+    win = beside_last.win
+    api.nvim_win_set_buf(win, buf)
+  else
+    local targets = { -1 }
+    if here(asked.win, asked.buf) and is_usable_window(asked.win) then
+      table.insert(targets, 1, asked.win)
+    end
+    for _, target in ipairs(targets) do
+      local ok, opened = pcall(api.nvim_open_win, buf, false, { split = "below", win = target })
+      if ok and opened ~= 0 then
+        win = opened
+        break
+      end
+    end
+  end
+  beside_last = win and { win = win, buf = buf } or nil
+  return win
+end
+
 ---Where a report was asked for. Taken before a scan that does not block: the user may be in another window, or have
 ---opened another buffer, when it is through.
 ---@class Insights.Scratch.Asked
@@ -133,12 +173,13 @@ end
 ---Open a scratch buffer containing `lines`, closing on `q` / `<Esc>`.
 ---@param lines string[]
 ---@param title string|nil
----@param opts { keymaps: ScratchKeymap[]|nil, new_window: boolean|nil, asked: Insights.Scratch.Asked|nil }|nil
+---@param opts { keymaps: ScratchKeymap[]|nil, new_window: boolean|nil, asked: Insights.Scratch.Asked|nil, beside: Insights.Scratch.Asked|nil }|nil
 ---   extra buffer-local keymaps; `new_window = true` forces a fresh split
 ---   instead of possibly reusing (and thereby destroying) the current
 ---   window's own scratch buffer -- see `show_help`'s fallback above;
 ---   `asked` puts it into that window, and keeps it as a hidden buffer that
----   is named to the user when the window went on to something else.
+---   is named to the user when the window went on to something else;
+---   `beside` opens it next to that window instead, never with the focus.
 ---@return integer|nil bufnr
 function M.open(lines, title, opts)
   if not lines or #lines == 0 then
@@ -161,10 +202,16 @@ function M.open(lines, title, opts)
   -- Display in a normal window; never replace a sidebar's buffer (neo-tree
   -- would misread the buffer name as a path, and BufEnter-driven plugins can
   -- error on the transient buffer id).
-  local win = target_window(opts and opts.new_window, opts and opts.asked)
-  if win then
-    api.nvim_win_set_buf(win, buf)
+  local win
+  if opts and opts.beside then
+    win = show_beside(buf, opts.beside)
   else
+    win = target_window(opts and opts.new_window, opts and opts.asked)
+    if win then
+      api.nvim_win_set_buf(win, buf)
+    end
+  end
+  if not win then
     api.nvim_set_option_value("bufhidden", "hide", { buf = buf })
     api.nvim_set_option_value("buflisted", true, { buf = buf })
     notify.info(

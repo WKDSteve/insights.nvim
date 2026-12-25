@@ -448,33 +448,52 @@ end
 
 ---Show entries in a UI. Falls back to the quickfix list when the requested
 ---picker is not installed, so the report is never lost to a missing plugin.
+---
+---With `asked` (a scan the editor did not wait for) the quickfix list and the
+---scratch report open without the focus, and a picker, which would take it,
+---opens only while the user is still there (`insights.ui.asked`).
 ---@param entries Insights.Todos.Entry[]
 ---@param ui string|nil
 ---@param title string|nil
-function M.show(entries, ui, title)
+---@param asked Insights.Scratch.Asked|nil
+---@param command string|nil  what was asked, without the UI; default "Insights todos"
+function M.show(entries, ui, title, asked, command)
   ui = ui or M.default_ui()
   title = title or ("Todos — %d found"):format(#entries)
   local cfg = config()
 
-  if ui == "snacks" and open_snacks(entries, title) then
-    return
+  -- Asked only for a picker that is there to open: the fallback takes no focus.
+  local function may_open()
+    local again = ("%s %s"):format(command or "Insights todos", ui)
+    return require("insights.ui.asked").still_there(asked, title, again)
+  end
+
+  if ui == "snacks" and pcall(require, "snacks") then
+    if not may_open() or open_snacks(entries, title) then
+      return
+    end
   elseif ui == "telescope" and pcall(require, "telescope") then
-    require("insights.ui.telescope").open(entries, title)
+    if may_open() then
+      require("insights.ui.telescope").open(entries, title)
+    end
     return
   elseif ui == "fzf" and pcall(require, "fzf-lua") then
-    require("insights.ui.fzf").open(entries, title)
+    if may_open() then
+      require("insights.ui.fzf").open(entries, title)
+    end
     return
   elseif ui == "scratch" then
     local lines = {}
     for _, e in ipairs(entries) do
       lines[#lines + 1] = ("%s:%d  [%s] %s"):format(e.filename, e.lnum, e.keyword, e.text)
     end
-    require("insights.ui.scratch").open(lines, title)
+    require("insights.ui.scratch").open(lines, title, { beside = asked })
     return
   end
 
   require("lib.nvim.ui.list").qf(to_list_items(entries), title, {
     open = cfg.search and cfg.search.open_qf ~= false,
+    focus = asked and "source" or nil,
   })
 end
 
@@ -503,8 +522,9 @@ end
 ---@param opts { keywords?: string[], ui?: string, cwd?: string }
 ---@param entries Insights.Todos.Entry[]
 ---@param err string|nil
+---@param asked Insights.Scratch.Asked
 ---@return integer count
-local function report(opts, entries, err)
+local function report(opts, entries, err, asked)
   if err then
     notify.error(err)
     return 0
@@ -522,14 +542,16 @@ local function report(opts, entries, err)
   if opts.keywords and #opts.keywords > 0 then
     title = ("Todos (%s) — %d found"):format(table.concat(opts.keywords, ", "), #entries)
   end
-  M.show(entries, opts.ui, title)
+  local command = table.concat(vim.list_extend({ "Insights todos" }, opts.keywords or {}), " ")
+  M.show(entries, opts.ui, title, asked, command)
   return #entries
 end
 
 ---Scan and show. The entry point `:Insights todos` and the keymaps use.
 ---
 ---Returns at once; the report appears when rg is through. A second call while
----one is running stops it, and only the newest scan reports.
+---one is running stops it, and only the newest scan reports. The focus stays
+---where the user is by then (see `M.show`).
 ---@param opts { keywords?: string[], ui?: string, cwd?: string }|nil
 ---@param on_done fun(count: integer)|nil  after the report; not called for a superseded scan
 function M.open(opts, on_done)
@@ -550,13 +572,14 @@ function M.open(opts, on_done)
   end
 
   local root = vim.fn.getcwd()
+  local asked = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
   pending = M.scan_async({ keywords = opts.keywords, cwd = opts.cwd }, function(entries, err)
     if mine ~= generation then
       return
     end
     pending = nil
     anchor(entries, root)
-    local count = report(opts, entries, err)
+    local count = report(opts, entries, err, asked)
     if on_done then
       on_done(count)
     end
