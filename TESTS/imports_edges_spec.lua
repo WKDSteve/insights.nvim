@@ -23,7 +23,7 @@ return function(H)
   end
 
   local dir, cleanup = H.fixture("imports-edges")
-  dir = vim.fn.fnamemodify(dir, ":p"):gsub("/$", "")
+  dir = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p"))
   local before = vim.fn.getcwd()
   local real_executable = vim.fn.executable
 
@@ -136,7 +136,7 @@ return function(H)
     local other = vim.api.nvim_get_current_win()
     vim.api.nvim_set_current_win(asked)
     local ok_other, other_err = pcall(function()
-      H.eq(vim.fn.getcwd(), dir .. "/one", "asked in the one project")
+      H.eq(vim.fs.normalize(vim.fn.getcwd()), dir .. "/one", "asked in the one project")
       vim.schedule = function(fn)
         vim.schedule = real_schedule
         vim.api.nvim_set_current_win(other)
@@ -145,7 +145,7 @@ return function(H)
       local ok_there, there = pcall(scan_async)
       vim.schedule = real_schedule
       H.ok(ok_there, tostring(there))
-      H.eq(vim.fn.getcwd(), dir .. "/two", "answered in the other one")
+      H.eq(vim.fs.normalize(vim.fn.getcwd()), dir .. "/two", "answered in the other one")
       for _, e in ipairs(there.entries) do
         H.falsy(e.filename:find("^/"), "the names are relative to the project: " .. e.filename)
       end
