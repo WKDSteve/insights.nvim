@@ -1310,9 +1310,11 @@ After calling `setup()`, the following functions are available:
   Returns the number of conflicting files (0 outside a git repository).
 
                                              *insights.run_todos()*
-`require("insights").run_todos([opts])`
+`require("insights").run_todos([opts [, on_done]])`
 
   The report of |:Insights-todos|. `opts` = `{ keywords = {...}, ui = "qf" }`.
+  Returns at once; `on_done(count)` runs after the report, not for a scan a
+  newer call has stopped.
 
                                         *insights.check_unimported()*
 `require("insights").check_unimported([bufnr])`
