@@ -45,7 +45,7 @@ end
 ---@field module   string   the required module path, e.g. "insights.config"
 ---@field name     string|nil   local variable / bound name the import assigns
 ---@field field    string|nil   accessed member / original symbol name (see per-language scanner)
----@field filename string   path relative to cwd
+---@field filename string   path relative to `ImportData.base`
 ---@field lnum     integer  1-based line number
 ---@field lang     string   language id ("lua"|"python"|"javascript"|"go"|"rust"|"c")
 ---@field external boolean  true if no matching local source file exists in the project
@@ -56,6 +56,8 @@ end
 ---@field externals   table<string, boolean>   "lang\1module" -> is external
 ---@field lang_totals table<string, integer>   lang -> total call count
 ---@field methods     table<string, string>    lang -> backend used ("treesitter"|"regex")
+---@field root?       string   the directory that was scanned
+---@field base?       string   the directory the file names are relative to: `root`, unless a `:cd` came during the scan
 
 ---@alias RawImport { module: string, name: string|nil, field: string|nil, filename: string, lnum: integer, lang: string, external: boolean|nil }
 
@@ -326,18 +328,48 @@ local function build_worklist_async(cwd, cb)
 end
 
 ---@internal
+--- The directory the window `win` is in, `fallback` when the window is gone.
+---@param win integer
+---@param fallback string
+---@return string
+local function dir_of(win, fallback)
+  if not vim.api.nvim_win_is_valid(win) then
+    return fallback
+  end
+  local at = vim.fn.win_id2tabwin(win)
+  local ok, dir = pcall(vim.fn.getcwd, at[2], at[1])
+  return ok and dir ~= "" and dir or fallback
+end
+
+---@internal
+--- `path` as it is written in the directory `base`.
+---@param path string  absolute
+---@param base string
+---@return string
+local function relative_to(path, base)
+  if vim.fn.getcwd() == base then
+    return (vim.fn.fnamemodify(path, ":."):gsub("\\", "/"))
+  end
+  path = path:gsub("\\", "/")
+  base = base:gsub("\\", "/"):gsub("/$", "") .. "/"
+  return vim.startswith(path, base) and path:sub(#base + 1) or path
+end
+
+---@internal
 --- Aggregate raw imports into the classified/counted ImportData shape.
 ---@param raw RawImport[]
 ---@param methods table<string, string>
 ---@param cwd string
+---@param base string  the directory the report is read in
 ---@return ImportData
-local function build_data(raw, methods, cwd)
+local function build_data(raw, methods, cwd, base)
   local entries, counts, externals, lang_totals = {}, {}, {}, {}
   -- All at once, against the directory the report is read in: a `:cd` during an async scan would otherwise leave
-  -- half of the names relative to the old one.
+  -- half of the names relative to the old one. That is the window the scan was asked in, not the current one: another
+  -- window may have a directory of its own.
   local rel = {}
   for _, e in ipairs(raw) do
-    rel[e.filename] = rel[e.filename] or vim.fn.fnamemodify(e.filename, ":."):gsub("\\", "/")
+    rel[e.filename] = rel[e.filename] or relative_to(e.filename, base)
     local k = ckey(e.lang, e.module)
     if externals[k] == nil then
       if e.external ~= nil then
@@ -365,7 +397,17 @@ local function build_data(raw, methods, cwd)
     externals = externals,
     lang_totals = lang_totals,
     methods = methods,
+    root = cwd,
+    base = base,
   }
+end
+
+---@internal
+--- The name of the project the data is about, for a title.
+---@param data ImportData
+---@return string
+local function project_name(data)
+  return vim.fn.fnamemodify(data.root or vim.fn.getcwd(), ":t")
 end
 
 --- Scan the cwd for all import/require calls (synchronous — for the Lua API).
@@ -377,7 +419,7 @@ function M.scan_cwd()
   for _, item in ipairs(todo) do
     scan_file(item.lang_mod, item.path, item.use_ts, raw)
   end
-  local data = build_data(raw, methods, cwd)
+  local data = build_data(raw, methods, cwd, cwd)
   require("insights.imports.index").put(cwd, data)
   return data
 end
@@ -389,9 +431,10 @@ end
 ---@param cb fun(data: ImportData)
 function M.scan_cwd_async(cb)
   local cwd = vim.fn.getcwd()
+  local win = vim.api.nvim_get_current_win()
   local begun = require("insights.imports.index").begin()
   build_worklist_async(cwd, function(todo, methods)
-    M._scan_worklist(cwd, todo, methods, cb, begun)
+    M._scan_worklist(cwd, todo, methods, cb, begun, win)
   end)
 end
 
@@ -402,7 +445,9 @@ end
 ---@param methods table<string,string>
 ---@param cb fun(data: ImportData)
 ---@param begun integer|nil  `index.begin` at the start of the scan
-function M._scan_worklist(cwd, todo, methods, cb, begun)
+---@param win integer|nil  the window the scan was asked in (default: the current one)
+function M._scan_worklist(cwd, todo, methods, cb, begun, win)
+  win = win or vim.api.nvim_get_current_win()
   local raw = {}
   local CHUNK = 40
   local i = 1
@@ -412,9 +457,10 @@ function M._scan_worklist(cwd, todo, methods, cb, begun)
   -- forgets its result is what made every passive consumer impossible, and
   -- two call sites are two chances to forget only one of them.
   local function finish()
-    local data = build_data(raw, methods, cwd)
+    local base = dir_of(win, cwd)
+    local data = build_data(raw, methods, cwd, base)
     -- The index holds paths relative to its project; after a `:cd` these are not.
-    if vim.fn.getcwd() == cwd then
+    if base == cwd then
       require("insights.imports.index").put(cwd, data, begun)
     end
     if h then
@@ -576,7 +622,7 @@ end
 ---@return string[] lines, table<integer, { module: string, field: string|nil, lang: string }> line_index
 function M.build_report(data, filters)
   filters = filters or {}
-  local root = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+  local root = project_name(data)
   local entries = M.filtered_entries(data, filters)
 
   local counts = {}
@@ -714,7 +760,7 @@ end
 ---@param query string
 ---@return string[]
 function M.build_reverse_report(data, query)
-  local root = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+  local root = project_name(data)
   local entries, files = reverse_entries(data, query)
 
   local lines = {
@@ -766,13 +812,16 @@ end
 ---@return string[]
 function M.build_unused_report(data, filters, on_done)
   filters = filters or {}
-  local root = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+  local root = project_name(data)
   local entries = M.filtered_entries(data, filters)
 
   local file_cache = {}
   local function file_text(path)
     if file_cache[path] == nil then
-      local ok, fl = pcall(vim.fn.readfile, path)
+      -- The names are relative to `data.base`, which another window than the current one may be in.
+      local absolute = path:find("^/") or path:find("^%a:/")
+      local full = (data.base and not absolute) and (data.base .. "/" .. path) or path
+      local ok, fl = pcall(vim.fn.readfile, full)
       file_cache[path] = (ok and type(fl) == "table") and table.concat(fl, "\n") or false
     end
     return file_cache[path] or nil
@@ -1011,7 +1060,7 @@ local function present(data, filters, ui, asked)
 
   require("insights.ui.scratch").open(
     report,
-    "Imports — " .. vim.fn.fnamemodify(vim.fn.getcwd(), ":t"),
+    "Imports — " .. project_name(data),
     { keymaps = keymaps, asked = asked }
   )
 end
