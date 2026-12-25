@@ -1072,7 +1072,7 @@ end
 ---@internal
 ---@return Insights.Scratch.Asked
 local function asked_here()
-  return { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf() }
+  return require("insights.ui.asked").here()
 end
 
 --- Run the import analysis and open the report.
