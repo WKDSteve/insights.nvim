@@ -51,12 +51,22 @@ local function machine(decoy)
   for name, folder in pairs(folders) do
     env[name] = decoy .. "/" .. folder
   end
+  env.GIT_CONFIG_GLOBAL = decoy .. "/global.gitconfig"
+  env.GIT_CONFIG_SYSTEM = decoy .. "/system.gitconfig"
+  -- as in a git hook
+  env.GIT_DIR = decoy .. "/repo/.git"
+  env.GIT_WORK_TREE = decoy .. "/repo"
+  env.GIT_INDEX_FILE = decoy .. "/repo/.git/index"
   return env
 end
 
 return function(H)
   local decoy = vim.fs.normalize(vim.fn.tempname()) .. "-decoy"
-  write(decoy .. "/home/.gitconfig", "[user]\n\tname = decoy-user\n")
+  -- every place git takes a user's or a system's config from
+  for _, file in ipairs({ "home/.gitconfig", "config/git/config", "global.gitconfig" }) do
+    write(decoy .. "/" .. file, "[user]\n\tname = decoy-user\n")
+  end
+  write(decoy .. "/system.gitconfig", "[user]\n\temail = decoy@example.invalid\n")
   local result = vim.fn.tempname()
   -- stylua: ignore
   local argv = {
@@ -66,6 +76,12 @@ return function(H)
   local run = vim.system(argv, { env = machine(decoy), clear_env = true, text = true }):wait(60000)
   H.ok(run.code == 0, "the probe ran: " .. (run.stderr or ""))
   local seen = vim.json.decode(table.concat(vim.fn.readfile(result), "\n"))
+  -- the in-process runner of testing.nvim: `$TESTING_QUEUE` is off there, the folders are the machine's
+  local env = machine(decoy)
+  env.TESTING_QUEUE = "off"
+  local inproc = vim.system(argv, { env = env, clear_env = true, text = true }):wait(60000)
+  H.ok(inproc.code == 0, "the in-process probe ran: " .. (inproc.stderr or ""))
+  local there = vim.json.decode(table.concat(vim.fn.readfile(result), "\n"))
   vim.fn.delete(decoy, "rf")
   vim.fn.delete(result)
 
@@ -73,12 +89,10 @@ return function(H)
     H.ok(#list == 0, what .. ": " .. vim.inspect(list))
   end
   none(seen.leaked, "variables that still name the data of the machine")
+  H.ok(seen.nosystem == "1", "git reads the system config")
   none(seen.stdpaths, "stdpath() folders of the machine")
+  none(there.stdpaths, "stdpath() folders of the machine, in-process runner")
   none(seen.touched, "paths of the machine that were looked at")
   none(seen.paths, "default paths of the plugin that lie in the folders of the machine")
-  -- `$HOME` is redirected on Windows only (TESTS/isolate.lua)
-  H.ok(
-    vim.fn.has("win32") == 0 or seen.git_user == "",
-    "git reads the user's config: " .. seen.git_user
-  )
+  H.ok(seen.git_user == "", "git reads the user's config: " .. seen.git_user)
 end
