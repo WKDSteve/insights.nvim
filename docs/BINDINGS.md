@@ -110,7 +110,7 @@ Set `commands = false` in `setup()` to register no user commands at all.
 ## Autocmds
 
 Registered by `bindings/autocmds.lua`, each gated by its own `enable` key
-(all off by default) — see [automatic-triggers.md](automatic-triggers.md)
+(all on by default) — see [automatic-triggers.md](automatic-triggers.md)
 for the full config knobs (`events` overrides, patterns, prompts).
 
 | Event | Config gate | Action |

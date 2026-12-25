@@ -88,6 +88,7 @@ require("insights").setup({
 
   -- Optional keymaps (false to disable)
   keymaps = {
+    enable = true,           -- false: bind none of these, nor fileinfo.keymap
     -- Either a plain lhs string (cwd + functions, as before) ...
     symbols_fzf       = "<leader>pS",
     -- ... or a table that also picks scope/type/rebuild. No `ui` field:
