@@ -530,6 +530,12 @@ return function(H)
       H.eq(calls[1][1], "fileinfo.show", "show_fileinfo delegates")
 
       calls = {}
+      config.setup({ fileinfo = { enable = false } })
+      insights.show_fileinfo()
+      config.setup({})
+      H.eq(#calls, 1, "fileinfo.enable = false does not switch the Lua API off")
+
+      calls = {}
       H.eq(insights.run_conflicts(), 3, "run_conflicts returns the count")
 
       calls = {}
