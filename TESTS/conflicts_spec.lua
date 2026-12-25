@@ -339,6 +339,33 @@ return function(H)
     cleanup_repo()
     H.ok(ok_sub, err_sub)
 
+    -- The real quickfix window: the scan nobody is waiting for leaves the cursor where the user is.
+    local fake_list = package.loaded["lib.nvim.ui.list"]
+    package.loaded["lib.nvim.ui.list"] = nil
+    package.loaded["insights.conflicts"] = nil
+    local real_conflicts = require("insights.conflicts")
+    package.loaded["lib.nvim.ui.list"] = fake_list
+    local ok_focus, err_focus = pcall(function()
+      reset()
+      vim.cmd("new")
+      local here = vim.api.nvim_get_current_win()
+      async_count = nil
+      real_conflicts.run_async({ silent = true }, function(c)
+        async_count = c
+      end)
+      vim.wait(2000, function()
+        return async_count ~= nil
+      end)
+      H.ok(vim.fn.getqflist({ winid = 0 }).winid ~= 0, "run_async opens the list")
+      H.eq(vim.api.nvim_get_current_win(), here, "and leaves the focus where it is")
+      vim.cmd("cclose")
+      real_conflicts.run()
+      H.eq(vim.bo.buftype, "quickfix", "run, which was asked for, goes into it as before")
+    end)
+    vim.cmd("silent! cclose | silent! only")
+    package.loaded["insights.conflicts"] = conflicts
+    H.ok(ok_focus, err_focus)
+
     -- run_async with no callback must not raise: that is how the VimEnter
     -- autocmd calls it.
     reset()

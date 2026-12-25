@@ -8,7 +8,8 @@ for the full config knobs (event overrides, patterns, prompts).
 ## Merge conflict detection
 
 Populates the quickfix list with files holding unresolved git merge
-conflicts. Silent when the repo is clean or not a git repo.
+conflicts. Silent when the repo is clean or not a git repo. The list
+opens without taking the focus; `:Insights conflicts` goes into it.
 
 - **Module:** `conflicts/init.lua`
 - **Usercmds:** `:Insights conflicts`
