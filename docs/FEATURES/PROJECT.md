@@ -29,7 +29,9 @@ for the current buffer.
 - **Module:** `fileinfo/init.lua`
 - **Usercmds:** `:Insights fileinfo`
 - **Keymaps:** `<leader>fi` (`fileinfo.keymap`)
-- **Config:** `opts.fileinfo.enable` (default `true`)
+- **Config:** `opts.fileinfo.enable` (default `true`; `false` makes the
+  command only warn and leaves `fileinfo.keymap` unbound, the Lua API still
+  works)
 
 ## Compress project directory
 

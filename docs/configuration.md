@@ -82,7 +82,7 @@ require("insights").setup({
 
   -- Buffer file info float
   fileinfo = {
-    enable = true,
+    enable = true,           -- false: :Insights fileinfo only warns, fileinfo.keymap is not bound
     keymap = "<leader>fi",   -- false to disable
   },
 

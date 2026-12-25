@@ -601,6 +601,16 @@ return function(H)
           "metrics feature is disabled (set metrics.enable = true in setup)"
         )
 
+        local fileinfo_off = "fileinfo feature is disabled (set fileinfo.enable = true in setup)"
+        config.setup({ fileinfo = { enable = false }, keymaps = { fileinfo = "<leader>zi" } })
+        refused("Insights fileinfo", fileinfo_off)
+        keymaps.setup(config.get())
+        calls, said = {}, {}
+        vim.fn.maparg(leader .. "zi", "n", false, true).callback()
+        vim.keymap.del("n", leader .. "zi")
+        H.eq(#calls, 0, "a key named in keymaps.fileinfo runs nothing")
+        H.contains(table.concat(said, "\n"), fileinfo_off, "and says why")
+
         local tree_off = "tree feature is disabled (set tree.enable = true in setup)"
         config.setup({ tree = { enable = false } })
         refused("Insights tree", tree_off)
@@ -614,6 +624,18 @@ return function(H)
           tree = { outfile_fmt = "%s.txt" },
         })
         H.eq(run("Insights symbols")[1][1], "symbols.open", "symbols without `enable` runs")
+
+        -- `symbols.default_scope` fills in a scope nobody typed, nothing more.
+        config.setup({ symbols = { default_scope = "buffer" } })
+        H.eq(run("Insights symbols")[1][2].scope, "buffer", "no scope token: the configured one")
+        H.eq(run("Insights symbols cwd")[1][2].scope, "cwd", "a typed scope wins")
+        config.setup({ symbols = { default_scope = "project" } })
+        H.eq(run("Insights symbols")[1][2].scope, "cwd", "no such scope reads as cwd")
+        config.setup({
+          symbols = { default_scope = "buffer" },
+          metrics = { top_n = 5 },
+          tree = { outfile_fmt = "%s.txt" },
+        })
         H.eq(run("Insights metrics")[1][1], "metrics.run", "metrics without `enable` runs")
         H.eq(run("Insights tree")[1][1], "tree.write_tree", "tree without `enable` runs")
       end)
