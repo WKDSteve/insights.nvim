@@ -10,6 +10,9 @@
 --- outside the range are cleared on each pass and come back when scrolled
 --- to, so nothing is ever stale for longer than one scroll event.
 ---
+--- A big buffer is parsed in the background (`refresh`): the first parse of one takes a second and more, and the
+--- marks follow when the tree is there.
+---
 --- `comments_only` asks Tree-sitter whether the match sits in a comment
 --- capture, and falls back to the syntax stack where no parser is attached.
 --- With neither available the match is kept: a plain-text file has no
@@ -35,6 +38,9 @@ local PRIORITY = 110
 --- Lines beyond each window's visible range that are scanned too, so a
 --- small scroll does not immediately hit unscanned ground.
 local MARGIN = 40
+
+---@type table<integer, boolean>  # buffers whose refresh waits for a parse
+local waiting = {}
 
 ---@type table<integer, table>  # a `lib.nvim.debounce` handle per buffer
 local timers = {}
@@ -443,6 +449,7 @@ function M.clear(bufnr)
     timers[bufnr].cancel() -- a pass that is already queued does not run either
     timers[bufnr] = nil
   end
+  waiting[bufnr] = nil
   if vim.api.nvim_buf_is_valid(bufnr) then
     local name = vim.api.nvim_buf_get_name(bufnr)
     if name ~= "" then
@@ -450,6 +457,54 @@ function M.clear(bufnr)
     end
     vim.api.nvim_buf_clear_namespace(bufnr, M.NS, 0, -1)
   end
+end
+
+--- A buffer up to this many bytes is parsed on the spot (some tens of milliseconds at most) and marked at once.
+local SYNC_PARSE_BYTES = 64 * 1024
+
+---@internal
+---Whether the ranges can be asked about without stopping the editor. When not, the parse runs in slices and `refresh`
+---is called again after it; until then the marks already there stay.
+---@param bufnr integer
+---@param ranges [integer, integer][]  # first and last line, 0-based, the last one exclusive
+---@return boolean
+local function parsed(bufnr, ranges)
+  if (config().highlight or {}).comments_only == false then
+    return true
+  end
+  local lines = vim.api.nvim_buf_line_count(bufnr)
+  if vim.api.nvim_buf_get_offset(bufnr, lines) <= SYNC_PARSE_BYTES then
+    return true
+  end
+  local parser = parser_for(bufnr)
+  if not parser then
+    return true
+  end
+  for _, range in ipairs(ranges) do
+    local asking = true
+    local ok, trees = pcall(
+      parser.parse,
+      parser,
+      { math.max(range[1], 0), 0, math.min(range[2], lines), 0 },
+      function(err)
+        -- called while still asking when it took no time; a failure (over 'redrawtime') is not asked again here
+        if not asking and waiting[bufnr] then
+          waiting[bufnr] = nil
+          if not err then
+            vim.schedule(function()
+              M.refresh(bufnr)
+            end)
+          end
+        end
+      end
+    )
+    asking = false
+    if ok and not trees then
+      waiting[bufnr] = true
+      return false
+    end
+  end
+  return true
 end
 
 ---Re-scan the parts of `bufnr` that some window is showing.
@@ -463,16 +518,26 @@ function M.refresh(bufnr)
   if #wins == 0 then
     return
   end
-  -- One clear for the whole buffer, then one apply per window's range:
-  -- ranges of two windows on the same buffer may overlap, and clearing per
-  -- range would wipe the first window's marks while placing the second's.
-  vim.api.nvim_buf_clear_namespace(bufnr, M.NS, 0, -1)
+  if waiting[bufnr] then
+    return
+  end
+  local ranges = {}
   for _, win in ipairs(wins) do
     -- One table, not two values: an API call returns a single result.
     local range = vim.api.nvim_win_call(win, function()
       return { vim.fn.line("w0"), vim.fn.line("w$") }
     end)
-    M.apply(bufnr, range[1] - 1 - MARGIN, range[2] + MARGIN)
+    ranges[#ranges + 1] = { range[1] - 1 - MARGIN, range[2] + MARGIN }
+  end
+  if not parsed(bufnr, ranges) then
+    return
+  end
+  -- One clear for the whole buffer, then one apply per window's range:
+  -- ranges of two windows on the same buffer may overlap, and clearing per
+  -- range would wipe the first window's marks while placing the second's.
+  vim.api.nvim_buf_clear_namespace(bufnr, M.NS, 0, -1)
+  for _, range in ipairs(ranges) do
+    M.apply(bufnr, range[1], range[2])
   end
 end
 

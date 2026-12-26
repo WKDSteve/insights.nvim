@@ -20,6 +20,10 @@ annotations it never displays. Buffers with a `buftype`, a filetype in
 `todos.highlight.exclude_filetypes` or a file larger than
 `todos.highlight.max_file_size_kb` are left alone.
 
+The first parse of a big file takes a while (measured: 1 s for 60,000 lines), so
+a buffer over 64 KB is parsed in the background and marked when the tree is
+there; until then the marks it already has stay.
+
 A keyword only counts inside a comment (`todos.highlight.comments_only`).
 Tree-sitter answers that where the buffer has a parser — without needing
 Tree-sitter *highlighting* to be on — and the syntax stack answers where it
