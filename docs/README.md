@@ -20,8 +20,8 @@ is the short version of all of it.
 | [commands.md](commands.md) | The unified command, subcommand by subcommand — the longest page here, and the reference for everything you can ask for |
 | [cli.md](cli.md) | The analyses from a shell (`scripts/insights.lua`): commands, text and JSON output, exit codes |
 | [BINDINGS.md](BINDINGS.md) | Every keymap, user command and autocommand this plugin registers |
-| [automatic-triggers.md](automatic-triggers.md) | The four things that act without being asked, and why only those four |
-| [hover.md](hover.md) | Resting the cursor on a dotted module name and getting what it is — the hover.nvim integration and what it costs |
+| [automatic-triggers.md](automatic-triggers.md) | The four things that act without being asked, and how the highlight and the dev-server tracking work |
+| [hover.md](hover.md) | Resting the cursor on a dotted module name and getting who imports it — the hover.nvim integration and what it costs |
 | [WORKFLOW.md](WORKFLOW.md) | The different question: not what each feature does, but which one answers which everyday question about a codebase |
 | [GLOSSARY.md](GLOSSARY.md) | What the words in the commands and reports mean |
 

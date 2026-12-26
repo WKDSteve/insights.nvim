@@ -17,13 +17,12 @@ this plugin's scope entirely (a call-hierarchy or grep task).
 ## Rebuild the symbol cache after a big restructure, not after every save
 
 `:Insights symbols` is cache-backed (TTL + mtime-aware) precisely so it
-doesn't re-run ripgrep on every invocation — normal edits stay covered by
-mtime invalidation. The one case that needs an explicit
-`:Insights symbols rebuild` (or `:Insights cache build`) is a bulk
-operation the cache's mtime tracking won't necessarily catch cleanly, like
-a mass file rename/move outside Neovim (a `git mv` from a shell, an
-external refactor tool) — the picker may keep resolving to now-stale
-paths until you force it.
+doesn't re-run ripgrep on every invocation — a changed, renamed or deleted
+file that the index lists invalidates the cache. What the check cannot see is
+a file the index does not list: a new file, or the first symbol in a file that
+had none. After adding such code (or after a pull that did), run
+`:Insights symbols rebuild` (or `:Insights cache build`), or wait for the TTL
+to expire.
 
 ## Metrics: pick flags for the question, not just `--ratios` out of habit
 
@@ -36,7 +35,7 @@ than reading the full file-by-file table looking for it. `--current`
 scopes to just the open buffer — reach for that mid-edit instead of
 re-running a whole-project report to check one file's own numbers.
 
-## Imports `graph` needs `dot` on PATH and images.nvim — it degrades, doesn't fail loud
+## Imports `graph` needs `dot` on PATH; images.nvim only shows the result
 
 `:Insights imports graph` renders via Graphviz (`dot`) and displays
 through the optional images.nvim dependency. Missing `dot` is caught by
@@ -47,11 +46,11 @@ nothing. Reach for `graph` when you want the shape of a module's
 dependencies at a glance; reach for the plain text report (with
 `reverse`/`unused`) when you want exact `path:line` occurrences to act on.
 
-## The three automatic checks are independent — enabling one doesn't imply the others
+## The automatic triggers are independent — enabling one doesn't imply the others
 
-`conflicts` (on `VimEnter`), `unimported` (on `BufWritePost`), and
-`devserver` (on terminal open/exit) each have their own `enable` key and
-default `true` independently. If you only want `devserver`'s exit-cleanup
+`conflicts` (on `VimEnter`), `unimported` (on `BufWritePost`), `devserver`
+(on terminal open/exit) and the annotation highlight (`todos.highlight`) each
+have their own `enable` key and default `true` independently. If you only want `devserver`'s exit-cleanup
 behavior without a conflict scan firing on every `VimEnter` in every repo
 (including ones with no relation to your workflow), turn `conflicts.enable
 = false` explicitly rather than assuming a shared "automation" toggle
@@ -94,8 +93,8 @@ the question you ask most often a keypress, and leave the command for the rest.
 ## `:checkhealth insights` before debugging "why didn't rg find X"
 
 Most silent-failure reports for the symbol/imports/metrics commands trace
-back to a missing `rg` (ripgrep) or an unset `nvim-treesitter` Lua parser,
-both of which `:checkhealth insights` reports directly (folded in with
-`lib.nvim.deps`' own optional-tool audit from `docs/install.json`) — check
-that before assuming a config mistake in `opts.symbols.languages` or
-similar.
+back to a missing `rg` (ripgrep), which `:checkhealth insights` reports
+directly (folded in with `lib.nvim.deps`' own optional-tool audit from
+`docs/install.json`) — check that before assuming a config mistake in
+`opts.symbols.languages` or similar. The Tree-sitter scans also need a `lua`
+parser; the health check does not test for the parser itself.

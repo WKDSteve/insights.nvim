@@ -69,7 +69,7 @@ require("insights").setup({
     reverse_order      = true,   -- summary first (vs. files first)
     top_n              = 50,     -- items in top-N lists
     col_width          = 7,      -- data column width in tables
-    exclude_type_files = true,   -- exclude @types files from ratio analysis
+    exclude_type_files = true,   -- leave @types files out of the Lua part while ratios are shown
   },
 
   -- File tree
@@ -247,11 +247,14 @@ merging it in:
 
 - An **unknown key**, at any nesting, is warned about instead of silently
   doing nothing — with a "did you mean ..." suggestion when a close match
-  exists among its sibling keys. `symbols.groups`/`imports.groups`-style
-  free-form maps are exempt (their keys are user-chosen, not a fixed set).
-- A **top-level option whose value type doesn't match its default** (e.g.
-  `compress = false`, where a table is expected) falls back to that
-  option's default instead of aborting the rest of `setup()`.
+  exists among its sibling keys. The free-form maps `imports.groups`,
+  `todos.keywords` and `todos.colors` are exempt (their keys are user-chosen,
+  not a fixed set).
+- An **option that expects a table but gets something else** (e.g.
+  `compress = false` or `symbols = { cache = false }`), at any depth, falls back
+  to its default instead of aborting the rest of `setup()`. Single values such
+  as a string or a number are not type-checked. (`keymaps = false` is accepted:
+  it means `keymaps = { enable = false }`.)
 
 Both are reported via `vim.notify` and kept for `:checkhealth insights`
 (`require("insights.config").issues()`), so a config mistake is visible

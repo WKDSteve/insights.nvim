@@ -15,7 +15,7 @@ buffer-scoped.
 :Insights symbols rebuild          " force cache rebuild, then open picker
 ```
 
-`tables`/`strings` require `nvim-treesitter` with the `lua` parser. In the
+`tables`/`strings` require a Tree-sitter `lua` parser (Neovim ships one). In the
 picker: `<Enter>` jumps to definition, `<C-p>` toggles preview (telescope),
 `gf` follows `path:line` in the scratch view.
 
@@ -146,8 +146,7 @@ On the Lua-only scratch report, `gd` reveals the definition behind the
 `require()` on the current line (jump or float, per
 `imports.definition.view`), `gp` always previews it.
 
-- **Tab:** true
-- **Module:** `imports/init.lua`, `imports/resolve.lua`,
+- **Module:** `imports/init.lua`, `imports/index.lua`, `imports/resolve.lua`,
   `imports/definition.lua`, `imports/graph.lua`, `imports/ts_requires.lua`,
   `imports/langs/{lua,python,javascript,go,rust,c}.lua`
 - **Usercmds:** `:Insights imports [filter/lang...] [telescope|fzf|graph]`,

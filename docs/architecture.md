@@ -16,7 +16,7 @@ lua/insights/
     notify.lua          re-exports lib.nvim's notify factory
     platform.lua        is_windows() (via lib.nvim), run_shell(), copy_to_clipboard()
   scan/
-    rg.lua              ripgrep command builder + sync executor
+    rg.lua              ripgrep command builder + sync and async executors
     cache.lua           CWD-keyed JSON cache (mtime-aware TTL)
   symbols/
     patterns.lua        PCRE2 patterns + extension maps (11 languages)
