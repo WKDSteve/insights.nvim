@@ -6,7 +6,7 @@
 
 Sixteen sections. Most degrade gracefully — a missing optional tool is
 `info`, not `warn`; only a missing **required** piece (`lib.nvim`, `ui.nvim`'s
-`ui.kit`, an unsatisfiable Neovim version) is `error`.
+`ui.kit`, `rg`, an unsatisfiable Neovim version) is `error`.
 
 | Section | Checks |
 |---|---|

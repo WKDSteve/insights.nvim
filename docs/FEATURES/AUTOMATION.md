@@ -63,7 +63,7 @@ see [`../commands.md`](../commands.md#todos).
 - **Module:** `todos/highlight.lua` (the report: `todos/init.lua`; the
   shipped keyword table: `todos/keywords.lua`)
 - **Usercmds:** `:Insights todos [KEYWORD...] [ui]`
-- **Autocmds:** `BufWinEnter`, `FileType` (scan), `TextChanged`,
+- **Autocmds:** `BufWinEnter`, `FileType`, `BufFilePost` (scan), `TextChanged`,
   `TextChangedI`, `WinScrolled` (re-scan, debounced), `BufUnload`,
   `BufWipeout` (clear)
 - **Config:** `opts.todos.enable` (default `true`),

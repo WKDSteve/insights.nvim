@@ -36,13 +36,13 @@ for the current buffer.
 ## Compress project directory
 
 Compresses a project directory into a `compressed/` sub-directory (or
-`compress.outdir` if set) alongside a `file-list.txt`, excluding `.git/`
-automatically. Engine is configurable or auto-detected per platform.
+`<compress.outdir>/<name>-compressed/` if an outdir is set) alongside a
+`file-list.txt`, excluding `.git/` automatically. Engine is configurable or auto-detected per platform.
 
 ```vim
 :Insights compress                " compress cwd with configured engine
 :Insights compress /path/to/dir   " compress a specific directory
-:Insights compress . ~/backups    " compress cwd, write to ~/backups/
+:Insights compress . ~/backups    " compress cwd, write to ~/backups/<name>-compressed/
 ```
 
 | Engine | Produces | Platform |

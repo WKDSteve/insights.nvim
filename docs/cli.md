@@ -17,11 +17,11 @@ Run it from the plugin's folder (or give the script's full path). It needs `lib.
 
 | Command | What it reports | Same as |
 | --- | --- | --- |
-| `scan` | The symbol index: name, kind, file, line (Lua through Tree-sitter when the parser is there). `--rebuild` rebuilds the cache first. | `:Insights symbols` |
+| `scan` | The symbol index of functions: name, kind, file, line (ripgrep, also for Lua: `use_treesitter_for_lua` is off by default). `--rebuild` rebuilds the cache first. | `:Insights symbols` |
 | `imports` | Every import/require: module, bound name, file, line, language, whether it is external. `--lang=lua,python` narrows (an id or an alias such as `py`; an unknown one is a usage error), `--external` keeps only imports with no source file in the project. | `:Insights imports` |
 | `smells` | Magic numbers and hardcoded constants in the Lua source. `--magic-numbers-only` / `--constants-only`. | `:Insights smells` |
 | `todos` | Annotation comments (`TODO`, `FIX`, ...), case-sensitive, one entry per line. `--keywords=TODO,FIX` narrows. | `:Insights todos` |
-| `metrics` | File, line, comment and annotation statistics of the Lua and documentation files. `@types`/`---@meta` files are left out as in the editor; `--include-types` counts them. | `:Insights metrics` |
+| `metrics` | File, line, comment and annotation statistics of the Lua and documentation files. `@types` folders and `@types.lua` files are left out as in the editor; `--include-types` counts them. | `:Insights metrics` |
 | `unimported` | Components used but not imported, in every file of the configured filetypes (astro, jsx/tsx, vue, svelte; ripgrep's file list when it is there, so `.gitignore` counts). | the `unimported` check on save |
 | `patterns` | Design patterns per module (`lib.nvim.patterns.detect`): file, line, module, pattern, confidence, `uses_lib` (own build or `lib.nvim`), `low` (confidence under 0.6: listed, never left out). Exit 3 when lib.nvim has no `patterns.detect`. | `:Insights patterns` |
 

@@ -44,7 +44,8 @@ The `[type]` argument selects the symbol kind:
 | `tables` | Tree-sitter | table constructor assignments, dot-index paths, table fields |
 | `strings` | Tree-sitter | unique string literals (useful for auditing magic strings, require paths, event names) |
 
-`tables` and `strings` require `nvim-treesitter` with the `lua` parser installed.
+`tables` and `strings` require a Tree-sitter `lua` parser (Neovim ships one; the
+`nvim-treesitter` plugin is not needed).
 Arguments can appear in any order. Without a scope, `symbols.default_scope`
 decides (`cwd` unless configured). `rebuild` only affects `functions` in the
 `cwd` scope: a buffer scan is not cached. So `rebuild` without a scope takes
@@ -94,12 +95,17 @@ in `setup()`): analysis scope (`analyze_lua`, `analyze_misc`), which sections
 appear (`show_file_tables`, `show_folder_tables`, `show_total_summary`,
 `show_ratios`, `show_deviations`, `show_top_lists`, `show_misc_detailed`),
 display (`percent_mode` = `both`/`percent`/`numbers`, `reverse_order`, `top_n`,
-`col_width`), and `exclude_type_files`.
+`col_width`), and `exclude_type_files` (leaves `@types` folders and `@types.lua`
+files out of the whole Lua part while ratios are shown).
 
-Flags: `--ratios`/`--no-ratios`, `--deviations`, `--lua-only`, `--misc-only`,
-`--no-misc`, `--misc-detailed`, `--no-top`, `--top-files-lines-only`,
-`--top-files-words-only`, `--percent-only`, `--numbers-only`, `--reverse`,
-`--topn=N`, `--colwidth=N`, `--file=PATH`, `--current`.
+Folders named `.git`, `node_modules`, `.cache`, `docs` or `debuglog` below the
+analyzed directory are skipped, for Lua and documentation files alike.
+
+Flags: `--ratios`/`--no-ratios`, `--deviations`/`--no-deviations`, `--lua-only`,
+`--misc-only`, `--no-misc`, `--misc-detailed`, `--no-top`,
+`--top-files-lines-only`, `--top-files-words-only`, `--percent-only`,
+`--numbers-only`, `--reverse`/`--no-reverse`, `--topn=N`, `--colwidth=N`,
+`--file=PATH`, `--current`.
 
 ### Code smells
 
@@ -118,9 +124,10 @@ verdicts, for both:
   `timer:start(N, N)`, `timeout = N`, `vim.o.columns * 0.N`,
   `vim.o.lines * 0.N`. A `defer`/`wait`/`timer` value of 50 or under is
   "get off the current tick", not a preference, and is never flagged.
-- **Hardcoded constants**: a module-level `local NAME = VALUE` whose name
-  describes behaviour (timeout, delay, limit, width, count, …) and whose
-  value is either `SCREAMING_CASE` or a plain integer other than `0`/`1`,
+- **Hardcoded constants**: a module-level `local NAME = VALUE` (an integer or a
+  double-quoted string) whose name describes behaviour (timeout, delay, limit,
+  width, count, …), where the name is `SCREAMING_CASE` or the value is a plain
+  integer other than `0`/`1`,
   but which never made it into the project's own config surface (any file
   under `config/`/`@types/`, or named `*defaults*`/`config/init.lua`) —
   checked by name, with a leading underscore and a `default_` prefix
@@ -158,11 +165,12 @@ project — the same `cwd`/directory scope `metrics` already uses.
 ```vim
 :Insights compress                " compress cwd with configured engine
 :Insights compress /path/to/dir   " compress a specific directory
-:Insights compress . ~/backups    " compress cwd, write to ~/backups/
+:Insights compress . ~/backups    " compress cwd, write to ~/backups/<name>-compressed/
 ```
 
-Creates a `compressed/` sub-directory inside the target path (default) or
-inside `compress.outdir` if set, and places the archive + `file-list.txt`
+Creates a `compressed/` sub-directory inside the target path (default), or
+`<outdir>/<name>-compressed/` when an outdir is given (argument or
+`compress.outdir`), and places the archive + `file-list.txt`
 there. `.git` is left out automatically, at any depth and whether hidden or not; on
 Windows other hidden files stay out as well.
 
@@ -314,7 +322,8 @@ scratch-buffer view.
 A trailing `graph` token renders the same (filtered) import data as a
 Graphviz dependency graph instead of a text report — every entry is already
 an edge (`filename` imports `module`), just never drawn as one until now.
-Nodes: importing files (filled blue) and, only with
+Nodes: importing files (filled blue), the project's own modules they import
+(plain boxes) and, only with
 `imports.graph.include_external = true` (default off — a real project
 imports far more external modules than it has source files, and drawing
 them turns the graph into noise instead of showing project structure),
@@ -440,12 +449,12 @@ The symbol index uses the following type labels:
 
 | Label | Meaning |
 |-------|---------|
-| `local` | `local function foo()` |
-| `global` | `function foo()` / top-level `def foo():` |
-| `module` | `function M.foo()` / `M.foo = function()` |
-| `method` | receiver method (Go, Python class method, …) |
-| `anonymous` | `const foo = () =>` / `foo = function()` |
-| `exported` | `export function foo()` |
-| `unknown` | pattern matched but type not inferred |
+| `local` | Lua `local function foo()` |
+| `global` | Lua `function foo()` (also `function M:foo()`); Python `async def` |
+| `module` | Lua `function M.foo()` |
+| `method` | Python indented `def` |
+| `anonymous` | Lua `foo = function()` / `M.foo = function()`; a JS/TS line with `=>` |
+| `exported` | JS/TS `export function foo()` |
+| `unknown` | pattern matched but type not inferred: for example a top-level Python `def`, a plain JS/TS `function foo()`, Go, Rust, C/C++, Java, Ruby, PHP, and the Lua entries of `use_treesitter_for_lua` |
 | `table` | Lua table constructor (`:Insights symbols … tables`) |
 | `string` | Lua string literal (`:Insights symbols … strings`) |

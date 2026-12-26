@@ -11,7 +11,7 @@
 | `git` | optional | conflict scan (`conflicts`) |
 | `telescope.nvim` | optional | telescope picker |
 | `fzf-lua` | optional | fzf picker |
-| `nvim-treesitter` | optional | TS-based Lua scanner + accurate import analysis |
+| Tree-sitter `lua` parser | optional (Neovim ships one) | TS-based Lua scanners + accurate import analysis; the `nvim-treesitter` plugin is not needed |
 | `dot` (graphviz) | optional | layout for `:Insights imports graph` |
 | [`images.nvim`](https://github.com/WKDSteve/images.nvim) | optional | renders the dependency graph in the editor |
 | [`hover.nvim`](https://github.com/WKDSteve/hover.nvim) | optional | reverse-import info in a float |
@@ -33,10 +33,11 @@ entry point. Load it on `cmd = "Insights"` — there is no benefit to
 loading it eagerly.
 
 > **If you use the automatic triggers**, load the plugin at startup
-> (`lazy = false`) instead. The `conflicts`, `unimported`, and `devserver`
-> autocmds are registered by `setup()`, so lazy-loading on `cmd` means they
-> never fire — nothing would register until you ran `:Insights` by hand.
-> Keep `cmd = "Insights"` only if all three are `enable = false`.
+> (`lazy = false`) instead. The `conflicts`, `unimported`, `devserver` and
+> `todos.highlight` autocmds are registered by `setup()`, so lazy-loading on
+> `cmd` means they never fire — nothing would register until you ran
+> `:Insights` by hand. Keep `cmd = "Insights"` only if all four are
+> `enable = false`.
 > See [Automatic triggers](automatic-triggers.md).
 
 ### lazy.nvim
@@ -83,7 +84,8 @@ require("insights").setup()
 ```
 
 vim-plug has no built-in lazy-loading by command; the `setup()` call itself
-is cheap (no external process is spawned until a command runs).
+is cheap (it spawns no process; with the defaults the `conflicts` check runs
+`git` once on `VimEnter`).
 
 ## Health check
 

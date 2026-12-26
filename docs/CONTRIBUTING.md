@@ -45,7 +45,7 @@ require("insights").setup({})
 | Path | Contains |
 | --- | --- |
 | `lua/insights/scan/` | The ripgrep layer every analysis is built on |
-| `lua/insights/symbols/` | The symbol index, its cache, and the picker front ends |
+| `lua/insights/symbols/` | The symbol index and the picker front ends (the cache is `scan/cache.lua`) |
 | `lua/insights/imports/` | Multi-language import analysis: usage, reverse, unused, graph |
 | `lua/insights/metrics/` | Lua code metrics, and the shared file walk |
 | `lua/insights/smells/` | Magic numbers and unconfigured behaviour constants |

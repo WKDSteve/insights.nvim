@@ -131,7 +131,7 @@ for the full config knobs (`events` overrides, patterns, prompts).
 | `ColorScheme`, `OptionSet` (group `insights_todos`) | `todos.highlight.enable` | Re-define the todo highlight groups after a colour scheme or `background` change (registered by `lib.nvim.ui.hl.persist`) |
 
 One more, from elsewhere: `imports/index.lua` creates a `BufWritePost` autocmd
-(augroup `InsightsImportIndex`) the first time a scan is remembered, and not
+(augroup `InsightsImportIndex`) the first time a full scan starts, and not
 before. It has no config gate because it does nothing you would want to turn
 off — it marks the remembered import index **stale**, so the
 [hover contribution](hover.md) can say "a file was written since this was
