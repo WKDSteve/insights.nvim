@@ -36,7 +36,7 @@ local PRIORITY = 110
 --- small scroll does not immediately hit unscanned ground.
 local MARGIN = 40
 
----@type table<integer, uv.uv_timer_t>
+---@type table<integer, table>  # a `lib.nvim.debounce` handle per buffer
 local timers = {}
 
 ---@internal
@@ -440,8 +440,7 @@ end
 ---@param bufnr integer
 function M.clear(bufnr)
   if timers[bufnr] then
-    timers[bufnr]:stop()
-    timers[bufnr]:close()
+    timers[bufnr].cancel() -- a pass that is already queued does not run either
     timers[bufnr] = nil
   end
   if vim.api.nvim_buf_is_valid(bufnr) then
@@ -485,19 +484,12 @@ function M.schedule(bufnr)
     M.refresh(bufnr)
     return
   end
-  local t = timers[bufnr]
-  if not t then
-    t = (vim.uv or vim.loop).new_timer()
-    timers[bufnr] = t
-  end
-  t:stop()
-  t:start(ms, 0, function()
-    vim.schedule(function()
-      if timers[bufnr] then
-        M.refresh(bufnr)
-      end
-    end)
-  end)
+  local pending = timers[bufnr]
+    or require("lib.nvim.debounce").new(function()
+      M.refresh(bufnr)
+    end, ms)
+  timers[bufnr] = pending
+  pending.call()
 end
 
 ---Define the highlight groups now and again after every theme change.
