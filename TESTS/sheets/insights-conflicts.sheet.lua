@@ -1,5 +1,5 @@
 -- Feature sheet: unresolved git conflicts land in the quickfix list when the editor starts in the repository
--- (VimEnter, `git status` asynchronously) and on `:Insights conflicts` (synchronously, someone asked). The child has
+-- and on `:Insights conflicts` (both run `git status` asynchronously). The child has
 -- passed its own VimEnter before the first step, so the sheet fires the event once the repository is in place: the
 -- same autocmd the start of an editor in that folder runs.
 return {

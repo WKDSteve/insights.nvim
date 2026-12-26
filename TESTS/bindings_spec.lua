@@ -432,7 +432,7 @@ return function(H)
       end,
     }
     package.loaded["insights.imports.graph"] = { show = record("graph.show") }
-    package.loaded["insights.conflicts"] = { run = record("conflicts.run") }
+    package.loaded["insights.conflicts"] = { run_async = record("conflicts.run_async") }
     package.loaded["insights.unimported"] = { run = record("unimported.run") }
     package.loaded["insights.devserver"] = {
       tracked = function()
@@ -518,7 +518,9 @@ return function(H)
       H.eq(run("Insights count")[1][1], "tree.count_files", "count counts")
       H.eq(run("Insights clipboard")[1][1], "tree.copy_to_clipboard", "clipboard copies")
       H.eq(run("Insights fileinfo")[1][1], "fileinfo.show", "fileinfo opens the float")
-      H.eq(run("Insights conflicts")[1][1], "conflicts.run", "conflicts scans")
+      local conflicts = run("Insights conflicts")
+      H.eq(conflicts[1][1], "conflicts.run_async", "conflicts scans without blocking")
+      H.eq(conflicts[1][2].follow, true, "and goes into the list it was asked for")
       H.eq(run("Insights unimported")[1][1], "unimported.run", "unimported checks")
 
       local imp = run("Insights imports lua fzf")

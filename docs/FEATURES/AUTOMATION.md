@@ -9,7 +9,8 @@ for the full config knobs (event overrides, patterns, prompts).
 
 Populates the quickfix list with files holding unresolved git merge
 conflicts. Silent when the repo is clean or not a git repo. The list
-opens without taking the focus; `:Insights conflicts` goes into it.
+opens without taking the focus. `:Insights conflicts` does not block the editor
+either, and goes into the list if you are still where you ran it.
 
 - **Module:** `conflicts/init.lua`
 - **Usercmds:** `:Insights conflicts`

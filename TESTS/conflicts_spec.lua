@@ -361,6 +361,32 @@ return function(H)
       vim.cmd("cclose")
       real_conflicts.run()
       H.eq(vim.bo.buftype, "quickfix", "run, which was asked for, goes into it as before")
+
+      -- `follow`, what the command passes: into the list only while the user stayed where they asked.
+      vim.cmd("cclose")
+      vim.api.nvim_set_current_win(here)
+      async_count = nil
+      real_conflicts.run_async({ silent = true, follow = true }, function(c)
+        async_count = c
+      end)
+      H.eq(async_count, nil, "the call returns before git has answered")
+      vim.wait(2000, function()
+        return async_count ~= nil
+      end)
+      H.eq(vim.bo.buftype, "quickfix", "stayed: the cursor goes into the list")
+
+      vim.cmd("cclose")
+      vim.api.nvim_set_current_win(here)
+      async_count = nil
+      real_conflicts.run_async({ silent = true, follow = true }, function(c)
+        async_count = c
+      end)
+      vim.cmd("new") -- moved on while git runs
+      local elsewhere = vim.api.nvim_get_current_win()
+      vim.wait(2000, function()
+        return async_count ~= nil
+      end)
+      H.eq(vim.api.nvim_get_current_win(), elsewhere, "moved on: the focus stays")
     end)
     vim.cmd("silent! cclose | silent! only")
     package.loaded["insights.conflicts"] = conflicts
