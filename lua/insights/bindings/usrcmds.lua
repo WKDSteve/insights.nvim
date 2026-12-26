@@ -476,7 +476,7 @@ local function handle_conflicts()
     notify.warn("conflicts feature is disabled (set conflicts.enable = true in setup)")
     return
   end
-  require("insights.conflicts").run()
+  require("insights.conflicts").run_async({ follow = true })
 end
 
 ---@internal

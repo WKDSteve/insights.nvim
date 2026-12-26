@@ -348,8 +348,10 @@ already collects.
 ```
 
 Asks git (`git status --porcelain`) for files in the unmerged state and puts
-them in the quickfix list, then `:copen`. Runs automatically on `VimEnter` —
-see [Automatic triggers](automatic-triggers.md).
+them in the quickfix list, then `:copen`. git runs in the background; the
+cursor goes into the list if you are still in the window you ran the command
+from. Runs automatically on `VimEnter` — see
+[Automatic triggers](automatic-triggers.md).
 
 ### Todos
 

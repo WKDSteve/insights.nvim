@@ -148,12 +148,21 @@ local function report(files, err, cfg, opts, cwd, focus)
   return #files
 end
 
+---@internal
+---Whether the user is still where a scan was asked for: same window and buffer, in normal mode.
+---@param asked Insights.Scratch.Asked
+---@return boolean
+local function stayed(asked)
+  return vim.api.nvim_get_current_win() == asked.win
+    and vim.api.nvim_get_current_buf() == asked.buf
+    and vim.api.nvim_get_mode().mode:sub(1, 1) == "n"
+end
+
 ---Scan for conflicts and populate the quickfix list. Blocks on one git call.
 ---
----Use this when someone explicitly asked for a scan (`:Insights conflicts`,
----`insights.run_conflicts()`) and is waiting for the answer. For a scan nobody
----asked for -- the `VimEnter` autocmd above all -- use `run_async`, which does
----the same work without holding up the editor.
+---Use this when the caller needs the count as the return value
+---(`insights.run_conflicts()`). Commands and autocmds use `run_async`, which
+---does the same work without holding up the editor.
 ---@param opts { silent?: boolean }|nil  silent = no notification when clean
 ---@return integer count
 function M.run(opts)
@@ -173,8 +182,10 @@ end
 ---single item in one config's startup -- now a single spawn, async.
 ---
 ---The quickfix list opens without taking the focus: an event started the scan,
----and the user is somewhere else, or typing, when it is through.
----@param opts { silent?: boolean }|nil
+---and the user is somewhere else, or typing, when it is through. With `follow`
+---(a command asked) the cursor goes into the list, as long as the user is still
+---in the window and buffer they asked from, in normal mode.
+---@param opts { silent?: boolean, follow?: boolean }|nil
 ---@param on_done fun(count: integer)|nil  # called once the report is applied
 ---@return nil
 function M.run_async(opts, on_done)
@@ -182,9 +193,11 @@ function M.run_async(opts, on_done)
   local cfg = require("insights.config").get().conflicts or {}
   local git_cmd = cfg.git_cmd or "git"
   local cwd = vim.fn.getcwd()
+  local asked = opts.follow and require("insights.ui.asked").here() or nil
 
   local function finish(files, err)
-    local count = report(files, err, cfg, opts, cwd, "source")
+    local focus = not (asked and stayed(asked)) and "source" or nil
+    local count = report(files, err, cfg, opts, cwd, focus)
     if on_done then
       on_done(count)
     end
