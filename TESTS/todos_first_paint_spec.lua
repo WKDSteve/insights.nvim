@@ -29,6 +29,13 @@ return function(H)
     return #vim.api.nvim_buf_get_extmarks(buf, mod.NS, 0, -1, {})
   end
 
+  -- a parse given up at once ('redrawtime') must not leave the buffer waiting for good
+  local redrawtime = vim.o.redrawtime
+  vim.o.redrawtime = 1
+  mod.refresh(buf)
+  vim.o.redrawtime = redrawtime
+  eq(marks(), 0, "given up: nothing is marked")
+
   local from = uv.hrtime()
   mod.refresh(buf)
   ok((uv.hrtime() - from) / 1e6 < 200, "the call returns at once")

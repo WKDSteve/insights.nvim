@@ -481,14 +481,16 @@ local function parsed(bufnr, ranges)
     return true
   end
   for _, range in ipairs(ranges) do
-    local asking = true
+    local asking, failed = true, false
     local ok, trees = pcall(
       parser.parse,
       parser,
       { math.max(range[1], 0), 0, math.min(range[2], lines), 0 },
       function(err)
         -- called while still asking when it took no time; a failure (over 'redrawtime') is not asked again here
-        if not asking and waiting[bufnr] then
+        if asking then
+          failed = err ~= nil
+        elseif waiting[bufnr] then
           waiting[bufnr] = nil
           if not err then
             vim.schedule(function()
@@ -500,7 +502,8 @@ local function parsed(bufnr, ranges)
     )
     asking = false
     if ok and not trees then
-      waiting[bufnr] = true
+      -- given up in the first slice: no callback comes any more, the next event asks again
+      waiting[bufnr] = not failed or nil
       return false
     end
   end
