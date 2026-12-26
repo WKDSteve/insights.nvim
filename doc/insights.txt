@@ -62,8 +62,9 @@ previously separate tools into a single unified interface:
   • File info      — Floating window with filesystem metadata (`fs.stat`)
                      for the current buffer.
   • Compress       — Archive a project directory (tar/zip/PowerShell).
-  • Automatic checks — git conflicts, unused imports, and dev servers, each
-                     switched off independently.
+  • Automatic checks — git conflicts, used-but-unimported components, dev
+                     servers and the annotation highlight, each switched off
+                     independently.
 
 All subcommands are exposed under a single unified command:
 >
@@ -82,7 +83,8 @@ Tab-completion works at every level.
   • git                     (optional, for the conflict scan)
   • telescope.nvim          (optional, for telescope symbol picker)
   • fzf-lua                 (optional, for fzf symbol picker)
-  • nvim-treesitter         (optional, for Tree-sitter Lua scanner)
+  • Tree-sitter lua parser  (optional, for the Tree-sitter Lua scanners;
+                             Neovim ships one, nvim-treesitter not needed)
 
 On Windows the file tree uses PowerShell; on Unix it uses `find` + `sed`.
 
@@ -95,9 +97,9 @@ insights.nvim is lazy by design; load it on `cmd = "Insights"`.
 Exception: the automatic triggers (|insights-autocmds|) are registered
 by `setup()`, so lazy-loading on `cmd` means their autocmds never fire —
 nothing registers until `:Insights` is run by hand. If you use
-`conflicts`, `unimported`, or `devserver`, load the plugin at startup
-(`lazy = false`) instead. Keep `cmd = "Insights"` only when all three
-are `enable = false`.
+`conflicts`, `unimported`, `devserver` or `todos.highlight`, load the
+plugin at startup (`lazy = false`) instead. Keep `cmd = "Insights"` only
+when all four are `enable = false`.
 
 lazy.nvim: >
   {
@@ -187,8 +189,8 @@ vim-plug: >
     :Insights symbols cwd strings
     :Insights symbols buffer tables scratch
 <
-  Note: `tables` and `strings` require nvim-treesitter with the `lua`
-  parser (`:TSInstall lua`). They work on Lua files only.
+  Note: `tables` and `strings` require a Tree-sitter `lua` parser (Neovim
+  ships one). They work on Lua files only.
   Picker keymaps (telescope / fzf):
     <Enter>   Jump to the symbol definition.
     <C-p>     Toggle preview (telescope only).
@@ -338,9 +340,9 @@ vim-plug: >
             invocation). Tab-completion suggests directories.
 
   Two files are always created in the output directory: >
-    compressed/<name>.tar.gz   — archive  (engine=tar)
-    compressed/<name>.zip      — archive  (engine=zip or powershell)
-    compressed/file-list.txt   — all archived paths, one per line
+    <name>.tar.gz    — archive  (engine=tar)
+    <name>.zip       — archive  (engine=zip or powershell)
+    file-list.txt    — all archived paths, one per line
 <
   Output directory resolution:
     compress.outdir = "" (default)  →  <path>/compressed/
@@ -363,7 +365,7 @@ vim-plug: >
   Examples: >
     :Insights compress
     :Insights compress /home/user/myproject
-    :Insights compress . ~/backups
+    :Insights compress . ~/backups   " to ~/backups/<name>-compressed/
 <
 ------------------------------------------------------------------------------
 4.7 Imports                                       *insights-imports*
@@ -473,7 +475,8 @@ vim-plug: >
   Render the same (filtered) import data as a Graphviz dependency graph
   instead of a text report — every entry is already an edge (`filename`
   imports `module`), just never drawn as one until this. Nodes: importing
-  files (filled blue); external modules only appear when
+  files (filled blue) and the project's own modules they import (plain
+  boxes); external modules only appear when
   `imports.graph.include_external` is true (default false — a real project
   imports far more external modules than it has source files, and drawing
   them turns the graph into noise instead of showing project structure).
@@ -535,8 +538,9 @@ vim-plug: >
 
   A tag whose name starts with an uppercase letter (`<Card />`) is treated as
   a component reference; lowercase tags are HTML elements and ignored. A name
-  counts as bound when it is imported (`import Card …`, `import { Card } …`)
-  or declared locally (`const`/`let`/`var`/`function`/`class`).
+  counts as bound when it is imported (`import Card …`, `import { Card } …`,
+  or a line with `require(`) or declared locally (`const`/`let`/`var`/
+  `function`/`class`/`interface`/`type`/`enum`).
 
   This is a textual check, not a type-checker: it never reads other files, so
   it cannot tell whether an import actually resolves. Names that are
@@ -577,9 +581,10 @@ vim-plug: >
                   `vim.o.columns * 0.N`, `vim.o.lines * 0.N`. A
                   defer/wait/timer value of 50 or under is "get off the
                   current tick", not a preference, and is never flagged.
-  Hardcoded       A module-level `local NAME = VALUE` whose name describes
-  constants       behaviour (timeout, delay, limit, width, count, …) and
-                  whose value is `SCREAMING_CASE` or a plain integer other
+  Hardcoded       A module-level `local NAME = VALUE` (an integer or a
+  constants       double-quoted string) whose name describes behaviour
+                  (timeout, delay, limit, width, count, …), where the name
+                  is `SCREAMING_CASE` or the value is a plain integer other
                   than 0/1, but which never made it into the project's own
                   config surface (any file under `config/`/`@types/`, or
                   named `*defaults*`/`config/init.lua`).
@@ -754,8 +759,8 @@ All keys are optional. Unset keys use the defaults shown below.
 `use_treesitter_for_lua`
   When `true`, Lua files are scanned with Tree-sitter's AST (via `bufadd` /
   `bufload`). This produces more precise names for all Lua definition
-  patterns but is slower than regex for large projects. Requires
-  `nvim-treesitter` with the `lua` parser installed.
+  patterns but is slower than regex for large projects. Requires a
+  Tree-sitter `lua` parser (Neovim ships one).
 
 `indexing.exclude_patterns`
   Glob patterns passed to `rg --glob '!<pattern>'` to skip files and
@@ -764,8 +769,10 @@ All keys are optional. Unset keys use the defaults shown below.
 
 `cache.ttl_seconds`
   How long a cached index is considered fresh. The cache is also
-  invalidated automatically when source files are modified (mtime check).
-  Set to `0` to disable TTL-based expiry (mtime check still applies).
+  invalidated when a file the index lists is changed, renamed or deleted.
+  A file the index does not list (a new one, or the first symbol in a file)
+  is not noticed until a rebuild or the TTL. Set to `0` to disable
+  TTL-based expiry (the file check still applies).
 
 `progress_style`
   Progress indicator while a cwd index is built. One of `"auto"` (default),
@@ -804,7 +811,7 @@ All keys are optional. Unset keys use the defaults shown below.
     reverse_order      = true,    -- summary first (vs. files first)
     top_n              = 50,       -- items in top-N lists
     col_width          = 7,        -- data column width in tables
-    exclude_type_files = true,     -- exclude @types files from ratio analysis
+    exclude_type_files = true,     -- leave out @types while ratios are shown
   },
 <
 `enable`
@@ -849,8 +856,9 @@ All keys are optional. Unset keys use the defaults shown below.
   Number of items in top-N lists, and the width of data columns in the tables.
 
 `exclude_type_files`
-  When `true`, `@types` files are excluded from ratio analysis (they would
-  otherwise skew annotation ratios) but still counted in totals.
+  When `true` and ratios are shown, `@types` folders and `@types.lua` files
+  are left out of the whole Lua part of the report (they would otherwise
+  skew annotation ratios).
 
 All of these can be overridden per invocation with the flags documented under
 |:Insights-metrics|.
@@ -986,8 +994,8 @@ All of these can be overridden per invocation with the flags documented under
                   if the Lua parser is missing.
     "ripgrep"     Force the line scan. Faster and dependency-light, but the
                   word `require` in comments/strings is matched too.
-  The Tree-sitter backend requires `nvim-treesitter` with the `lua` parser
-  (`:TSInstall lua`).
+  The Tree-sitter backend requires a Tree-sitter `lua` parser (Neovim ships
+  one).
 
 `output_file`
   Path where the report is written (in addition to the scratch buffer). The
@@ -1167,13 +1175,16 @@ The picker displays a type label for each symbol in square brackets.
 7.1 Function types                       *insights-symbol-functions*
 
 Symbols of the default `functions` type: >
-  local      local function foo()
-  global     function foo()  /  top-level def foo(): in Python
-  module     function M.foo()  /  M.foo = function()
-  method     receiver method in Go, class method in Python/Java/Ruby
-  anonymous  const foo = () =>  /  foo = function()
-  exported   export function foo() in JavaScript/TypeScript
-  unknown    pattern matched but type could not be inferred
+  local      Lua `local function foo()`
+  global     Lua `function foo()` / `function M:foo()`; Python `async def`
+  module     Lua `function M.foo()`
+  method     indented Python `def`
+  anonymous  Lua `foo = function()` / `M.foo = function()`; a JS/TS line
+             with `=>`
+  exported   JS/TS `export function foo()`
+  unknown    pattern matched but type not inferred: e.g. a top-level Python
+             `def`, a plain JS/TS `function foo()`, Go, Rust, C/C++, Java,
+             Ruby, PHP, and the Lua entries of `use_treesitter_for_lua`
 <
 ------------------------------------------------------------------------------
 7.2 Lua TS types                            *insights-symbol-lua-ts*
@@ -1257,7 +1268,7 @@ After calling `setup()`, the following functions are available:
   `scope`  `"buffer"` (default) | `"cwd"`
 
   Each entry has `filename`, `lnum`, `col`, `name`, `func_type = "table"`.
-  Requires `nvim-treesitter` with the `lua` parser.
+  Requires a Tree-sitter `lua` parser.
 
                                            *insights.get_strings()*
 `require("insights").get_strings([scope])`
@@ -1268,7 +1279,7 @@ After calling `setup()`, the following functions are available:
   `scope`  `"buffer"` (default) | `"cwd"`
 
   Each entry has `filename`, `lnum`, `col`, `name`, `func_type = "string"`.
-  Requires `nvim-treesitter` with the `lua` parser.
+  Requires a Tree-sitter `lua` parser.
 
                                              *insights.run_metrics()*
 `require("insights").run_metrics()`
@@ -1361,7 +1372,8 @@ Reports:
   Optional pickers    telescope.nvim, fzf-lua, snacks.nvim (todo list).
   Optional PDF export pdfport.nvim, only relevant when metrics.output_file
                       ends in .pdf.
-  Tree-sitter         nvim-treesitter installation status.
+  Tree-sitter         Whether the nvim-treesitter plugin is installed (the
+                      parser itself is not tested).
   Configuration       Active language list, scope, cache settings.
   Automatic triggers  conflicts / unimported / devserver status, plus the
                       tools they need (git, taskkill or kill).
@@ -1387,7 +1399,8 @@ No symbols found~
 
 Symbols are stale~
 
-  • The cache is invalidated automatically when source files change (mtime).
+  • The cache is invalidated when a file it lists changes; a file it does
+    not list yet (a new one) is noticed only by a rebuild or the TTL.
   • To force a rebuild: `:Insights symbols rebuild` or
     `:Insights cache build`.
   • Lower `symbols.cache.ttl_seconds` or set it to `0` to disable TTL.
@@ -1406,8 +1419,8 @@ File tree clipboard empty~
 
 Tree-sitter Lua scanner shows no results~
 
-  • `nvim-treesitter` must be installed with the `lua` parser:
-    `:TSInstall lua`
+  • A Tree-sitter `lua` parser is required (Neovim ships one; the
+    `nvim-treesitter` plugin is not needed).
   • The scanner loads each file with `bufadd`/`bufload`; very large
     projects may be slow — use the rg scanner for those.
   • This applies to all three TS-based types: `functions`, `tables`, `strings`.
