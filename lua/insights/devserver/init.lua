@@ -158,6 +158,23 @@ function M.consider(chan, cmd)
   ask(chan, cmd)
 end
 
+---How long VimLeavePre waits for a killed terminal job to be gone (ms).
+local REAP_MS = 1000
+
+---@internal
+---Finish a terminal job whose process was just killed. Never `jobstop` on Windows: Neovim ends every process whose
+---parent pid equals the job's there, without comparing start times, so it also takes strangers along whose dead parent
+---had that pid before. `jobwait` lets Neovim notice the end, so its own cleanup on exit has no job left to stop.
+---@param chan integer
+---@param wait_ms? integer block until the job is gone (only where Neovim is about to exit)
+local function end_job(chan, wait_ms)
+  if not require("insights.util.platform").is_windows() then
+    pcall(fn.jobstop, chan)
+  elseif wait_ms then
+    pcall(fn.jobwait, { chan }, wait_ms)
+  end
+end
+
 ---Kill tracked servers. On VimLeavePre only those the user answered "yes" for;
 ---`force` kills every tracked server regardless of the answer.
 ---@param force boolean|nil
@@ -170,7 +187,7 @@ function M.kill_all(force)
       if M.kill_tree(info.pid) then
         killed = killed + 1
       end
-      pcall(fn.jobstop, chan)
+      end_job(chan, REAP_MS)
     end
   end
   return killed
@@ -239,7 +256,7 @@ function M.kill_all_async(force, on_done)
         if ok then
           killed = killed + 1
         end
-        pcall(fn.jobstop, chan)
+        end_job(chan)
         settle()
       end)
     end
