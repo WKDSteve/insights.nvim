@@ -407,8 +407,10 @@ stack where no parser is attached), only the lines on screen — see
 Reports component tags used in the current buffer with no matching import or
 local definition. A tag starting with an uppercase letter (`<Card />`) is a
 component reference; lowercase tags are HTML elements and ignored. A name
-counts as bound if it is imported (`import Card …`, `import { Card } …`) or
-declared locally (`const` / `let` / `var` / `function` / `class`).
+counts as bound if it is imported (`import Card …`, `import { Card } …`,
+or a line with `require(`) or
+declared locally (`const` / `let` / `var` / `function` / `class` /
+`interface` / `type` / `enum`).
 
 This is a fast textual check, not a type-checker: it never reads other files,
 so it cannot know whether the import actually resolves. Names you deliberately
