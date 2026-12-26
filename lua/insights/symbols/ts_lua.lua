@@ -1,7 +1,7 @@
 ---@module 'insights.symbols.ts_lua'
 ---@brief Tree-sitter-based Lua symbol scanner (more precise than regex).
 ---
---- Loads each file into a scratch buffer, parses with nvim-treesitter,
+--- Loads each file into a scratch buffer, parses with Neovim's Tree-sitter Lua parser,
 --- and extracts function definitions via AST traversal.
 --- Slower than rg but produces exact names for complex patterns like
 --- `function M.foo:bar()` or `tbl.key = function()`.

@@ -54,8 +54,14 @@ end
 ---@internal
 local function check_ui_nvim()
   start_s("ui.nvim")
+  -- The dev-server prompt is the one thing that cannot do without ui.kit: with the prompt (or the
+  -- dev servers) switched off, a missing ui.nvim costs only the look of the cheatsheet.
+  local loaded, config = pcall(require, "insights.config")
+  local dev = loaded and config.get().devserver or {}
   if pcall(require, "ui.kit") then
     ok_s("ui.kit available (dev-server prompt, `?` cheatsheet)")
+  elseif dev.prompt == false or dev.enable == false then
+    info_s("ui.kit not found — the `?` cheatsheet opens as a plain scratch buffer")
   else
     err_s(
       "ui.kit not found — required for the dev-server prompt (devserver.prompt = true, the"
@@ -282,12 +288,11 @@ end
 ---@internal
 local function check_treesitter()
   start_s("Tree-sitter (optional Lua scanner)")
-  if pcall(require, "nvim-treesitter") then
-    ok_s("nvim-treesitter installed")
+  -- The scanner asks Neovim for a Lua parser; nvim-treesitter is one way to get one, not needed.
+  if pcall(vim.treesitter.get_string_parser, "", "lua") then
+    ok_s("Lua parser available (TS Lua scanner)")
   else
-    info_s(
-      "nvim-treesitter not installed — TS Lua scanner unavailable (rg scanner works without it)"
-    )
+    info_s("no Tree-sitter Lua parser — TS Lua scanner unavailable (rg scanner works without it)")
   end
 end
 

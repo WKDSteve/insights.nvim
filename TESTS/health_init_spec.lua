@@ -561,4 +561,68 @@ return function(H)
   if not ok_setup then
     error(err_setup, 0)
   end
+
+  -- ── health: what is missing only counts when the config needs it ─────────
+  do
+    local recorded = {}
+    local keys = { "start", "ok", "warn", "error", "info" }
+    local real = {}
+    for _, key in ipairs(keys) do
+      real[key] = vim.health[key]
+      vim.health[key] = function(msg)
+        recorded[#recorded + 1] = { kind = key, msg = tostring(msg) }
+      end
+    end
+    local saved = {
+      health = package.loaded["insights.health"],
+      kit = package.loaded["ui.kit"],
+      preload = package.preload["ui.kit"],
+      treesitter = package.preload["nvim-treesitter"],
+      treesitter_loaded = package.loaded["nvim-treesitter"],
+    }
+    local function missing(name)
+      package.loaded[name] = nil
+      package.preload[name] = function()
+        error("module '" .. name .. "' not found")
+      end
+    end
+    missing("ui.kit")
+    missing("nvim-treesitter")
+    package.loaded["insights.health"] = nil
+
+    local function report(opts)
+      config.setup(opts)
+      recorded = {}
+      require("insights.health").check()
+      return recorded
+    end
+    local function find(reports, needle)
+      for _, r in ipairs(reports) do
+        if r.msg:find(needle, 1, true) then
+          return r.kind
+        end
+      end
+    end
+    local ran, err = pcall(function()
+      H.eq(find(report({}), "ui.kit not found"), "error", "with the prompt on, ui.kit is needed")
+      local off = report({ devserver = { prompt = false } })
+      H.eq(find(off, "ui.kit not found"), "info", "with prompt = false its absence is no problem")
+      local has_parser = pcall(vim.treesitter.get_string_parser, "", "lua")
+      H.eq(
+        find(off, "Lua parser available") == "ok",
+        has_parser,
+        "the parser counts, with or without nvim-treesitter"
+      )
+    end)
+
+    for _, key in ipairs(keys) do
+      vim.health[key] = real[key]
+    end
+    package.preload["ui.kit"], package.loaded["ui.kit"] = saved.preload, saved.kit
+    package.preload["nvim-treesitter"] = saved.treesitter
+    package.loaded["nvim-treesitter"] = saved.treesitter_loaded
+    package.loaded["insights.health"] = saved.health
+    config.setup({})
+    assert(ran, err)
+  end
 end
