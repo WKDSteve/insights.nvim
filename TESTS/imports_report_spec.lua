@@ -388,6 +388,59 @@ return function(H)
     H.contains(H.read(dir .. "/out/imports.md"), "=== Imports", "and the report is on disk")
     config.setup({ imports = { output_file = "" } })
 
+    -- A file that opens and then does not take the bytes (a full disk), in `write` or only in `close`. `io.open`
+    -- answers with a stand-in for that one path.
+    local open_before, notify_before = io.open, vim.notify
+    local full = dir .. "/out/full.md"
+    local failing, said = nil, {}
+    rawset(io, "open", function(path, mode)
+      if path ~= full then
+        return open_before(path, mode)
+      end
+      return {
+        write = function(self)
+          if failing == "write" then
+            return nil, "No space left on device"
+          end
+          return self
+        end,
+        close = function()
+          if failing == "close" then
+            return nil, "No space left on device"
+          end
+          return true
+        end,
+      }
+    end)
+    vim.notify = function(msg)
+      said[#said + 1] = msg
+    end
+    local ok_full, err_full = pcall(function()
+      for _, step in ipairs({ "write", "close" }) do
+        failing = step
+        local ok_f, err_f = imports.write_report({ "x" }, full)
+        H.falsy(ok_f, "a failing " .. step .. " is not success")
+        H.contains(err_f or "", "No space left on device", "with the reason of " .. step)
+
+        said, shown = {}, {}
+        config.setup({ imports = { output_file = full } })
+        imports.run({})
+        H.ok(
+          vim.wait(5000, function()
+            return shown.lines ~= nil
+          end),
+          "the report opens all the same"
+        )
+        local joined = table.concat(said, "\n")
+        H.excludes(joined, "report written", "no success message after a failing " .. step)
+        H.contains(joined, "could not write report: ", "but the failure")
+      end
+    end)
+    vim.notify = notify_before
+    rawset(io, "open", open_before)
+    config.setup({ imports = { output_file = "" } })
+    H.ok(ok_full, tostring(err_full))
+
     -- output_file is a scalar leaf, so config.setup() never validates it --
     -- a wrong-type value (e.g. `output_file = true`, surviving setup())
     -- must degrade to "no file written" rather than crash write_report()'s

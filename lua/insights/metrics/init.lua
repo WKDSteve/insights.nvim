@@ -310,8 +310,12 @@ function M.write_report(lines, out_path)
   if not ok or not fh then
     return false, "could not open file"
   end
-  fh:write(table.concat(lines, "\n"))
-  fh:close()
+  local written, write_err = fh:write(table.concat(lines, "\n"))
+  -- A full disk may show only when the buffered bytes are flushed, which is on close.
+  local closed, close_err = fh:close()
+  if not written or not closed then
+    return false, tostring(write_err or close_err or "could not write file")
+  end
   return true, nil
 end
 
