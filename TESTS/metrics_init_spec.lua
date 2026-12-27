@@ -120,6 +120,12 @@ return function(H)
     H.ok(ok_w, "write_report creates the parent directory and writes")
     H.eq(err_w, nil, "with no error")
     H.eq(H.read(dir .. "/out/metrics.md"), "one\ntwo", "and the lines it was given")
+    do
+      local file = assert(io.open(dir .. "/out/metrics.md", "rb"))
+      local eol = vim.fn.has("win32") == 1 and "\r\n" or "\n"
+      H.eq(file:read("*a"), "one" .. eol .. "two", "with the line ends of this system")
+      file:close()
+    end
 
     local ok_n, err_n = metrics.write_report({ "x" }, "")
     H.falsy(ok_n, "an empty path is not an output file")
@@ -128,50 +134,34 @@ return function(H)
     local ok_b = metrics.write_report({ "x" }, dir .. "/README.md/nested/out.txt")
     H.falsy(ok_b, "an impossible parent directory is reported, not raised")
 
-    -- A file that opens and then does not take the bytes (a full disk), in `write` or only in `close`. `io.open`
-    -- answers with a stand-in for that one path.
-    local open_before, notify_before = io.open, vim.notify
+    -- A write that fails (a full disk), in the bytes, the flush or the close: the report of the run before stays.
+    local notify_before = vim.notify
     local full = dir .. "/out/full.md"
-    local failing, said = nil, {}
-    rawset(io, "open", function(path, mode)
-      if path ~= full then
-        return open_before(path, mode)
-      end
-      return {
-        write = function(self)
-          if failing == "write" then
-            return nil, "No space left on device"
-          end
-          return self
-        end,
-        close = function()
-          if failing == "close" then
-            return nil, "No space left on device"
-          end
-          return true
-        end,
-      }
-    end)
+    local said = {}
     vim.notify = function(msg)
       said[#said + 1] = msg
     end
     local ok_full, err_full = pcall(function()
-      for _, step in ipairs({ "write", "close" }) do
-        failing = step
-        local ok_f, err_f = metrics.write_report({ "x" }, full)
-        H.falsy(ok_f, "a failing " .. step .. " is not success")
-        H.contains(err_f or "", "No space left on device", "with the reason of " .. step)
+      for _, step in ipairs({ "write", "flush", "close" }) do
+        vim.fn.writefile({ "the report before" }, full)
+        H.full_disk(full, step, function()
+          local ok_f, err_f = metrics.write_report({ "x" }, full)
+          H.eq(H.read(full), "the report before", "a failing " .. step .. " leaves the old report")
+          H.falsy(ok_f, "a failing " .. step .. " is not success")
+          H.contains(err_f or "", "No space left on device", "with the reason of " .. step)
 
-        said = {}
-        config.setup({ metrics = { output_file = full } })
-        metrics.run({ single_file = dir .. "/lua/alpha/one.lua" })
-        local joined = table.concat(said, "\n")
-        H.excludes(joined, "report written", "no success message after a failing " .. step)
-        H.contains(joined, "could not write report: ", "but the failure")
+          said = {}
+          config.setup({ metrics = { output_file = full } })
+          metrics.run({ single_file = dir .. "/lua/alpha/one.lua" })
+          local joined = table.concat(said, "\n")
+          H.excludes(joined, "report written", "no success message after a failing " .. step)
+          H.contains(joined, "could not write report: ", "but the failure")
+        end)
+        H.eq(H.read(full), "the report before", "also after a whole run")
+        H.eq(#vim.fn.glob(full .. "?*", true, true), 0, "and no side file is left")
       end
     end)
     vim.notify = notify_before
-    rawset(io, "open", open_before)
     config.setup({})
     H.ok(ok_full, tostring(err_full))
 

@@ -921,32 +921,12 @@ function M.build_unused_report(data, filters, on_done)
   return build_lines(unused) -- best-effort snapshot; async callers use on_done
 end
 
---- Write report lines to a file (directory created as needed).
+--- Write report lines to a file (directory created as needed). The file that is there stays when the write fails.
 ---@param lines string[]
 ---@param out_path string
 ---@return boolean, string|nil
 function M.write_report(lines, out_path)
-  if not out_path or out_path == "" then
-    return false, "no output_file configured"
-  end
-  local dir = vim.fn.fnamemodify(out_path, ":h")
-  if vim.fn.isdirectory(dir) == 0 then
-    local ok, err = pcall(vim.fn.mkdir, dir, "p")
-    if not ok then
-      return false, tostring(err)
-    end
-  end
-  local fh = io.open(out_path, "w")
-  if not fh then
-    return false, "could not open file"
-  end
-  local written, write_err = fh:write(table.concat(lines, "\n"))
-  -- A full disk may show only when the buffered bytes are flushed, which is on close.
-  local closed, close_err = fh:close()
-  if not written or not closed then
-    return false, tostring(write_err or close_err or "could not write file")
-  end
-  return true, nil
+  return require("insights.util.report")(lines, out_path)
 end
 
 ---@internal
