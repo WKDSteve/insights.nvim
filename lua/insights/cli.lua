@@ -329,6 +329,19 @@ local function run_metrics(opts, root)
   }
 end
 
+--- `vim.fs.dir` that reads `$NAME` and `~` in `path` as ordinary characters (lib.nvim);
+--- an older lib.nvim has no such function, then it is `vim.fs.dir` itself.
+---@param path string
+---@param opts? table
+---@return fun(): string?, string?
+local function dir_entries(path, opts)
+  local ok, literal = pcall(require, "lib.nvim.fs.literal")
+  if ok and type(literal) == "table" and type(literal.dir) == "function" then
+    return literal.dir(path, opts)
+  end
+  return vim.fs.dir(path, opts)
+end
+
 ---Every file below `root` whose filetype the check handles, ripgrep's file list when it is there (it honours
 ---.gitignore), a walk without the usual dependency folders otherwise.
 ---@param root string
@@ -357,7 +370,7 @@ local function unimported_files(root)
   end
   local skip = { [".git"] = true, node_modules = true, dist = true, build = true, [".deps"] = true }
   for name, kind in
-    vim.fs.dir(root, {
+    dir_entries(root, {
       depth = 50,
       skip = function(dir)
         return not skip[vim.fs.basename(dir)]
