@@ -142,7 +142,8 @@ require("insights").setup({
     groups = {
       lib = { "lib", "lib.nvim", "lib.usrcmds" },
     },
-    classify_external = true,  -- tag modules without a local source file as (extern)
+    classify_external = true,  -- currently not read: modules without a local source file
+                               -- are always tagged (extern), also with false
 
     -- "Go to definition" from the imports report (gd / gp)
     definition = {

@@ -1013,9 +1013,9 @@ All of these can be overridden per invocation with the flags documented under
   prefixes. Group names are offered in tab-completion.
 
 `classify_external`
-  When `true`, modules with no matching local source file are tagged
-  `(extern)` in the count table. Resolution is per-language — see
-  |insights-imports| for the exact rule each language uses.
+  Currently not read: modules with no matching local source file are always
+  tagged `(extern)` in the count table, also with `false`. Resolution is
+  per-language — see |insights-imports| for the exact rule each language uses.
 
 `definition`
   Controls "go to definition" from the imports report (`gd` / `gp`),
