@@ -783,6 +783,8 @@ local function no_arg_route(path, desc, fn)
   return {
     path = path,
     desc = desc,
+    -- A word is refused instead of dropped: `devserver kill 3000` must not kill every dev server.
+    strict = true,
     run = function(_)
       fn()
     end,
@@ -884,6 +886,8 @@ function M.setup()
         },
       },
       desc = "Archive a directory (default: cwd)",
+      -- a path with a blank is three words or more: refused, not cut
+      strict = true,
       run = function(ctx)
         handle_compress(ctx.pos)
       end,
