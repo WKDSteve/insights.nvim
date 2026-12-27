@@ -338,7 +338,8 @@ vim-plug: >
             that is no existing directory is refused. Tab-completion suggests
             directories. A path that exists is taken as written (a `$` or `%`
             belongs to the name); otherwise `~`, `$VAR` and `%VAR%` are expanded,
-            here and in [outdir].
+            here and in [outdir]. A blank is written as `\ `, as Tab-completion
+            does.
   [outdir]  Output directory override (overrides compress.outdir for this
             invocation). Tab-completion suggests directories.
 

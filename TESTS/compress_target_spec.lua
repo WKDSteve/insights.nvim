@@ -83,6 +83,20 @@ return function(H)
     })
     H.eq(asked.path, dir .. "/other", "a variable is still expanded")
 
+    -- What Tab offers for a folder with a blank is that one folder on the command line, and the next word after it
+    -- stays a word of its own.
+    vim.fn.mkdir(dir .. "/my stuff", "p")
+    local offered = vim.fn.getcompletion("Insights compress my", "cmdline")
+    H.eq(#offered, 1, "one folder starts that way")
+    compress.compress = function(path, cfg, cb)
+      asked = { path = vim.fs.normalize(path, { expand_env = false }), outdir = cfg.outdir }
+      cb(true, "")
+    end
+    vim.cmd("Insights compress " .. offered[1] .. " packed")
+    H.eq(asked.path, dir .. "/my stuff", "the folder that was completed")
+    H.eq(asked.outdir, "packed", "and the output folder typed after it")
+    compress.compress = real
+
     -- `metrics --file=` takes a typed path the same way.
     local metrics = require("insights.metrics")
     local real_run, opts = metrics.run, nil
@@ -96,7 +110,6 @@ return function(H)
     H.eq(opts.single_file, route, "--file= names the file that is there")
 
     -- The output folder of that name, on the way through the engine.
-    compress.compress = real
     local done_msg
     ran = {}
     compress.compress(
