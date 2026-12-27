@@ -528,6 +528,25 @@ return function(H)
       H.eq(with_file[1][2].single_file, "given.lua", "a --file beside it is still analyzed")
       H.contains(named[1][2].single_file, "current_spec.lua", "a named buffer is analyzed")
 
+      -- `--file=` with no value names no file. It is an error: without a single file the run would be one over the
+      -- whole project.
+      for _, cmd in ipairs({
+        "Insights metrics --file=",
+        "Insights metrics --lua-only --file= some/dir",
+        "Insights metrics --current --file=",
+      }) do
+        local said = {}
+        vim.notify = function(msg, level)
+          said[#said + 1] = { msg, level }
+        end
+        local ran = #run(cmd)
+        vim.notify = notify_before
+        H.eq(ran, 0, cmd .. ": runs nothing")
+        H.eq(#said, 1, cmd .. ": says why, once")
+        H.contains(said[1][1], "--file: no file given", cmd)
+        H.eq(said[1][2], vim.log.levels.ERROR, cmd .. ": as an error")
+      end
+
       local smell = run("Insights smells --magic-numbers-only")
       H.eq(smell[1][1], "smells.run", "smells dispatches")
       H.eq(smell[1][2].hardcoded_constants, false, "--magic-numbers-only turns the other scan off")
