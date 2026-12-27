@@ -428,6 +428,12 @@ function M.compress(path, cfg, on_complete)
     on_complete(false, "cannot compress the root of a file system")
     return
   end
+  -- Before the output folder is made: with the default `outdir` it lies inside `path`, so a mistyped one was created
+  -- by that `mkdir -p`, packed empty and reported as done.
+  if vim.fn.isdirectory(path) == 0 then
+    on_complete(false, "not a directory: " .. path)
+    return
+  end
 
   -- `type(...) == "string"` first: `cfg.engine or "auto"` alone only catches
   -- nil/false -- a truthy non-string (e.g. `engine = true`) survives it and
