@@ -128,6 +128,53 @@ return function(H)
     local ok_b = metrics.write_report({ "x" }, dir .. "/README.md/nested/out.txt")
     H.falsy(ok_b, "an impossible parent directory is reported, not raised")
 
+    -- A file that opens and then does not take the bytes (a full disk), in `write` or only in `close`. `io.open`
+    -- answers with a stand-in for that one path.
+    local open_before, notify_before = io.open, vim.notify
+    local full = dir .. "/out/full.md"
+    local failing, said = nil, {}
+    rawset(io, "open", function(path, mode)
+      if path ~= full then
+        return open_before(path, mode)
+      end
+      return {
+        write = function(self)
+          if failing == "write" then
+            return nil, "No space left on device"
+          end
+          return self
+        end,
+        close = function()
+          if failing == "close" then
+            return nil, "No space left on device"
+          end
+          return true
+        end,
+      }
+    end)
+    vim.notify = function(msg)
+      said[#said + 1] = msg
+    end
+    local ok_full, err_full = pcall(function()
+      for _, step in ipairs({ "write", "close" }) do
+        failing = step
+        local ok_f, err_f = metrics.write_report({ "x" }, full)
+        H.falsy(ok_f, "a failing " .. step .. " is not success")
+        H.contains(err_f or "", "No space left on device", "with the reason of " .. step)
+
+        said = {}
+        config.setup({ metrics = { output_file = full } })
+        metrics.run({ single_file = dir .. "/lua/alpha/one.lua" })
+        local joined = table.concat(said, "\n")
+        H.excludes(joined, "report written", "no success message after a failing " .. step)
+        H.contains(joined, "could not write report: ", "but the failure")
+      end
+    end)
+    vim.notify = notify_before
+    rawset(io, "open", open_before)
+    config.setup({})
+    H.ok(ok_full, tostring(err_full))
+
     -- ── write_report_pdf ───────────────────────────────────────────────────
     package.loaded["pdfport"] = nil
     local pdf_ok, pdf_err
