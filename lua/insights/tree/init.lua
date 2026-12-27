@@ -9,6 +9,41 @@ local mkdirp = require("lib.nvim.fs.mkdirp")
 
 local fn = vim.fn
 
+-- The exit status of the Unix listing command when `find` reported errors (an unreadable folder, say): what it could
+-- list is on stdout all the same. Its other failures end with another status.
+local FIND_FAILED = 3
+
+---@internal
+---The lines of a listing.
+---@param listing string|nil
+---@return string[]
+local function listed(listing)
+  local lines = {}
+  for line in (listing or ""):gmatch("[^\r\n]+") do
+    lines[#lines + 1] = line
+  end
+  return lines
+end
+
+---@internal
+---What `find` complained about, in one line.
+---@param stderr string|nil
+---@return string
+local function find_error(stderr)
+  local errors = {}
+  for line in (stderr or ""):gmatch("[^\r\n]+") do
+    if line:find("find: ", 1, true) then
+      errors[#errors + 1] = line
+    end
+  end
+  if #errors == 0 then
+    return "find reported an error"
+  elseif #errors == 1 then
+    return errors[1]
+  end
+  return ("%s, and %d more"):format(errors[1], #errors - 1)
+end
+
 ---@internal
 ---Current working directory + derived project name, or an error.
 ---@return string|nil cwd
@@ -81,10 +116,14 @@ local function build_tree_cmd(cwd, exclude)
     -- unescaped and must stay that way -- GNU sed gives backslash-escaped
     -- versions of those a special meaning instead.
     local escaped_cwd = cwd:gsub("([%.%*%[%]%^%$\\#])", "\\%1")
-    return table.concat(parts, " ")
-      .. " | sed -e "
+    -- A pipeline ends with the status of its last command, so an error of `find` would be lost in `| sed | sort`.
+    -- Its output is held back instead, which keeps the status (`pipefail` is not in every `sh`).
+    return "out=$("
+      .. table.concat(parts, " ")
+      .. "); rc=$?; printf '%s\\n' \"$out\" | sed -e "
       .. fn.shellescape("s#^" .. escaped_cwd .. "/##")
-      .. " | sort"
+      .. ' | sort || exit 1; [ "$rc" -eq 0 ] || exit '
+      .. FIND_FAILED
   end
 
   -- PowerShell
@@ -173,21 +212,27 @@ function M.write_tree(callback)
   -- while the command around it was quoting for PowerShell.
   local cmd = build_tree_cmd(cwd, cfg.exclude_patterns)
 
-  platform.run_shell(cmd, function(success, listing, stderr)
-    if not success then
+  platform.run_shell(cmd, function(success, listing, stderr, code)
+    local lines = listed(listing)
+    -- A list that lacks what `find` could not read is still written, but not announced as the tree.
+    local partial = code == FIND_FAILED and #lines > 0
+    if not success and not partial then
       callback(false, "tree write failed: " .. (stderr or ""), out)
       return
-    end
-
-    local lines = {}
-    for line in (listing or ""):gmatch("[^\r\n]+") do
-      lines[#lines + 1] = line
     end
 
     -- pcall: from Lua, `writefile` raises E482 for a target it cannot open.
     local ok_write, res = pcall(fn.writefile, lines, out)
     if not ok_write or res ~= 0 then
       callback(false, "tree write failed: cannot write " .. out, out)
+      return
+    end
+    if partial then
+      callback(
+        false,
+        ("tree written, but incomplete: %s (%s)"):format(out, find_error(stderr)),
+        out
+      )
       return
     end
     callback(true, "tree written: " .. out, out)
@@ -209,14 +254,15 @@ function M.count_files(callback)
   -- external `wc` — on Windows that only works by coincidence when a Unix
   -- toolchain (e.g. Git for Windows) happens to be on PATH.
   local cmd = build_tree_cmd(cwd, cfg.exclude_patterns)
-  platform.run_shell(cmd, function(success, out, stderr)
+  platform.run_shell(cmd, function(success, out, stderr, code)
+    local n = #listed(out)
+    if code == FIND_FAILED and n > 0 then
+      callback(false, ("files: %d, incomplete (%s)"):format(n, find_error(stderr)), n)
+      return
+    end
     if not success then
       callback(false, "count failed: " .. (stderr or ""), nil)
       return
-    end
-    local n = 0
-    for _ in (out or ""):gmatch("[^\r\n]+") do
-      n = n + 1
     end
     callback(true, string.format("files: %d", n), n)
   end)

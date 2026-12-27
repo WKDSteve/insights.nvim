@@ -264,7 +264,8 @@ return function(H)
     -- `shellescape`'s quoting style is host-dependent.
     local cmd = tree._internal.build_tree_cmd("/home/u/a.b#c project", {})
     H.contains(cmd, "a\\.b\\#c project", "'.' and the '#' delimiter are BRE-escaped")
-    H.excludes(cmd, "%", "not prefixed with Lua's own escape character")
+    H.excludes(cmd, "%.", "not prefixed with Lua's own escape character")
+    H.excludes(cmd, "%#", "neither the delimiter")
 
     -- `+`, `(`, `)` etc. are already literal in POSIX BRE; escaping them
     -- would hand GNU sed's backslash-escaped extensions (`\+`, `\(`, ...) a

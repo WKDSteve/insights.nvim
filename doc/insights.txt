@@ -278,6 +278,10 @@ vim-plug: >
   (see |insights-config-tree|). Lists all project files relative to
   cwd, one per line, sorted, excluding configured patterns.
 
+  On Unix, when `find` cannot read part of the project, the list is still
+  written but reported as incomplete, with the error of `find`; `count` says
+  the same about its number.
+
                                             *:Insights-count*
 :Insights count
 

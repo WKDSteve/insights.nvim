@@ -16,7 +16,7 @@ function M.joinpath(parts)
 end
 
 ---Run a shell command asynchronously.
----Callback receives (success: boolean, stdout: string, stderr: string).
+---Callback receives (success: boolean, stdout: string, stderr: string, code: integer).
 ---
 ---`cb` runs on the main loop, so `vim.fn.*`, `vim.api.*` and `vim.notify` are
 ---all safe inside it. `vim.system` delivers its own callback in a fast event
@@ -24,7 +24,7 @@ end
 ---and every consumer here ends in a notify, which is exactly that. Scheduling
 ---once in the one place beats each caller remembering.
 ---@param cmd string
----@param cb fun(success: boolean, stdout: string, stderr: string)
+---@param cb fun(success: boolean, stdout: string, stderr: string, code: integer|nil)
 function M.run_shell(cmd, cb)
   -- This module's own shell-selection (powershell on Windows, sh -c
   -- elsewhere) duplicated lib.nvim.cross.run.shell()/run() exactly.
@@ -38,7 +38,7 @@ function M.run_shell(cmd, cb)
       stderr = stderr ~= "" and stderr or ("killed by signal " .. signal)
     end
     vim.schedule(function()
-      cb(ok, stdout, stderr)
+      cb(ok, stdout, stderr, res.code)
     end)
   end)
 end
