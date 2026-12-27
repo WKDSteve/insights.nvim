@@ -23,7 +23,7 @@ return function(H)
       if runs % 2 == 1 then
         return on_exit(true, "new-list\n", "")
       end
-      local f = assert(io.open(("%s\\proj.zip.%d.part"):format(out_dir, vim.uv.os_getpid()), "wb"))
+      local f = assert(io.open(("%s/proj.zip.%d.part"):format(out_dir, vim.uv.os_getpid()), "wb"))
       f:write("new-archive")
       f:close()
       on_exit(true, "", "")

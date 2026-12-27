@@ -39,7 +39,7 @@ return function(H)
     local function run(cmd)
       calls = {}
       -- A refusal may surface as an error of the command; the recorded calls are the verdict.
-      pcall(vim.cmd, cmd)
+      pcall(vim.api.nvim_command, cmd)
       vim.wait(20)
       return table.concat(calls, " ; ")
     end
