@@ -107,6 +107,9 @@ Flags: `--ratios`/`--no-ratios`, `--deviations`/`--no-deviations`, `--lua-only`,
 `--numbers-only`, `--reverse`/`--no-reverse`, `--topn=N`, `--colwidth=N`,
 `--file=PATH`, `--current`.
 
+A file that cannot be read (`--file`, `--current`) is reported as an error: no
+report is opened and `metrics.output_file` is left as it was.
+
 ### Code smells
 
 ```vim

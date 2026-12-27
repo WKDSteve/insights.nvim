@@ -254,6 +254,9 @@ vim-plug: >
     --file=PATH                     analyze a single file
     --current                       analyze the current buffer
 
+  A file that cannot be read is reported as an error; no report is opened and
+  the output file is left as it was.
+
   Directories named `.git`, `node_modules`, `.cache`, `debuglog`, and `docs`
   are skipped (matched as whole path segments below the analyzed root).
 

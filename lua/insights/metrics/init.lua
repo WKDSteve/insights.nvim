@@ -107,14 +107,33 @@ function M.scan(root_dir, exclude_types)
   return state
 end
 
+---@internal
+--- Whether `path` is a file that opens for reading. `analyze_file` answers zeroes for one that does not, which in
+--- a directory scan only means an empty row, but for a file asked for by name would be a report about nothing.
+---@param path string
+---@return boolean
+local function is_readable_file(path)
+  local stat = (vim.uv or vim.loop).fs_stat(path)
+  if not stat or stat.type ~= "file" then
+    return false
+  end
+  local fh = io.open(path, "r")
+  if not fh then
+    return false
+  end
+  fh:close()
+  return true
+end
+
 --- Build the single-file report lines.
 ---@param path string
----@return string[]
+---@return string[]|nil lines
+---@return string|nil err  "cannot read file: <path>"
 function M.analyze_single(path)
   local p = path:gsub("\\", "/")
-  local st = analyzer.analyze_file(p)
+  local st = is_readable_file(p) and analyzer.analyze_file(p)
   if not st then
-    return { "Error: could not analyze file: " .. p }
+    return nil, "cannot read file: " .. p
   end
   return {
     "=== Single File Statistics ===",
@@ -450,11 +469,13 @@ function M.run(opts)
 
   -- Single-file / current-buffer mode.
   if opts.single_file and opts.single_file ~= "" then
-    present(
-      M.analyze_single(opts.single_file),
-      "Metrics — " .. vim.fn.fnamemodify(opts.single_file, ":t"),
-      cfg
-    )
+    local lines, err = M.analyze_single(opts.single_file)
+    if not lines then
+      -- Before `present`: an earlier report in the output file is not replaced by this error.
+      notify.error(err)
+      return
+    end
+    present(lines, "Metrics — " .. vim.fn.fnamemodify(opts.single_file, ":t"), cfg)
     return
   end
 

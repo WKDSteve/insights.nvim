@@ -109,8 +109,11 @@ return function(H)
     H.contains(single[3], "Lines: 3", "with its line breakdown")
     H.contains(single[4], "Words:", "and its word breakdown")
 
-    local missing = metrics.analyze_single(dir .. "/nope.lua")
-    H.contains(missing[3], "Lines: 0", "an unreadable file reports zeroes rather than failing")
+    local missing, missing_err = metrics.analyze_single(dir .. "/nope.lua")
+    H.eq(missing, nil, "a file that does not exist has no report")
+    H.contains(missing_err or "", "cannot read file: ", "and says so")
+    H.contains(missing_err or "", "nope.lua", "naming the file")
+    H.eq(metrics.analyze_single(dir .. "/lua/alpha"), nil, "a folder is not a file")
 
     -- ── write_report ───────────────────────────────────────────────────────
     local ok_w, err_w = metrics.write_report({ "one", "two" }, dir .. "/out/metrics.md")
@@ -319,6 +322,23 @@ return function(H)
     local ok_bad_type = pcall(metrics.run, { root = dir })
     H.ok(ok_bad_type, "a wrong-type output_file does not crash the report")
     H.ok(shown, "and the report still opens")
+
+    -- A file that is not there: an error, no report, and the output file of the run before stays as it was.
+    config.setup({ metrics = { output_file = dir .. "/out/kept.md" } })
+    vim.fn.writefile({ "the report of an earlier run" }, dir .. "/out/kept.md")
+    local real_notify, messages = vim.notify, {}
+    vim.notify = function(msg, level)
+      messages[#messages + 1] = { msg = msg, level = level }
+    end
+    shown = nil
+    local ok_missing, err_missing = pcall(metrics.run, { single_file = dir .. "/nope.lua" })
+    vim.notify = real_notify
+    H.ok(ok_missing, "a missing single file does not raise: " .. tostring(err_missing))
+    H.eq(shown, nil, "and opens no report")
+    H.eq(H.read(dir .. "/out/kept.md"), "the report of an earlier run", "the output file is kept")
+    H.eq(#messages, 1, "one message")
+    H.contains(messages[1].msg, "cannot read file: ", "saying what is wrong")
+    H.eq(messages[1].level, vim.log.levels.ERROR, "as an error")
     config.setup({})
   end)
 
