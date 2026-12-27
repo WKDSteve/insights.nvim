@@ -271,7 +271,8 @@ vim-plug: >
 
   Write the project file tree to the configured output file
   (see |insights-config-tree|). Lists all project files relative to
-  cwd, one per line, sorted, excluding configured patterns.
+  cwd, one per line, sorted, excluding configured patterns. Projects with
+  the same folder name get files of their own (see `outfile_fmt`).
 
   On Unix, when `find` cannot read part of the project, the list is still
   written but reported as incomplete, with the error of `find`; `count` says
@@ -285,8 +286,9 @@ vim-plug: >
                                         *:Insights-clipboard*
 :Insights clipboard
 
-  Copy the content of the previously written tree file to the system
-  clipboard. Run |:Insights-tree| first if no tree file exists.
+  Copy the content of the tree file written for this project to the system
+  clipboard. Run |:Insights-tree| first: without a tree of this project it
+  only says so, and never copies that of another one of the same name.
 
 ------------------------------------------------------------------------------
 4.4 File info                                   *insights-fileinfo*
@@ -894,6 +896,13 @@ All of these can be overridden per invocation with the flags documented under
   the project name (tail of the current working directory). Example:
   for `/home/user/myproject` with `outfile_fmt = "%s-tree.txt"` the output
   is `myproject-tree.txt` inside `outdir`.
+
+  A second project of the same folder name gets the parent folder in front
+  (`work-myproject-tree.txt`), and on a further collision a number
+  (`work-myproject-2-tree.txt`). `.tree-names.json` in `outdir` remembers
+  which project folder has which name. An existing file without an entry
+  belongs to the project that writes first. Without `%s` there is one file
+  for all projects, which only the last writer can copy.
 
 ------------------------------------------------------------------------------
 6.4 fileinfo                             *insights-config-fileinfo*

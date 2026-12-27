@@ -4,7 +4,9 @@
 
 Writes an async-built project file tree to a configured output file, or
 counts project files, or copies the tree file's content straight to the
-system clipboard.
+system clipboard. Projects with the same folder name get tree files of their
+own, and `clipboard` copies only the current project's (see
+[commands](../commands.md#file-tree)).
 
 ```vim
 :Insights tree         " write project tree to configured output file
@@ -12,7 +14,7 @@ system clipboard.
 :Insights clipboard    " copy tree file content to system clipboard
 ```
 
-- **Module:** `tree/init.lua`
+- **Module:** `tree/init.lua`, `tree/names.lua` (which project has which file name)
 - **Usercmds:** `:Insights tree`, `:Insights count`, `:Insights clipboard`
 - **Config:** `opts.tree.enable` (default `true`; `false` makes the three
   commands only warn, the Lua API still works),

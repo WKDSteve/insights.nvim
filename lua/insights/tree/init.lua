@@ -4,6 +4,7 @@ local M = {}
 
 local platform = require("insights.util.platform")
 local config = require("insights.config")
+local names = require("insights.tree.names")
 local ps_escape = require("lib.nvim.cross.powershell").escape_single
 local mkdirp = require("lib.nvim.fs.mkdirp")
 
@@ -62,34 +63,18 @@ local function current_project()
 end
 
 ---@internal
----Resolve `cfg.outdir` for the tree feature. Both it and outfile_fmt below
----are scalar leaves, so config.setup()'s sanitize() never validates them --
----a mistyped value (e.g. a table) would otherwise crash outright instead of
----degrading to the default (ERR-22). Shared by write_tree() (which passes
----this straight to mkdirp(), which wants a string) and output_path() below,
----rather than duplicating the guard at both call sites.
+---Resolve `cfg.outdir` and `cfg.outfile_fmt`. Both are scalar leaves, so
+---config.setup()'s sanitize() never validates them -- a mistyped value (e.g. a
+---table) would otherwise crash outright instead of degrading to the default
+---(ERR-22): mkdirp() wants a string, and outfile_fmt gets a method call.
 ---@param cfg table
----@return string
-local function resolved_outdir(cfg)
-  return type(cfg.outdir) == "string" and cfg.outdir or (fn.stdpath("state") .. "/insights/tree")
-end
-
----@internal
----Resolve the configured tree output path for a project name.
----@param proj string
----@return string
-local function output_path(proj)
-  local cfg = config.get().tree
-  -- outfile_fmt fails first in practice since ":gsub" is a method call on
-  -- what may not be a string (ERR-22, same scalar-leaf gap as outdir above).
+---@return string outdir
+---@return string outfile_fmt
+local function tree_files(cfg)
+  local outdir = type(cfg.outdir) == "string" and cfg.outdir
+    or (fn.stdpath("state") .. "/insights/tree")
   local outfile_fmt = type(cfg.outfile_fmt) == "string" and cfg.outfile_fmt or "%s-tree.txt"
-  return resolved_outdir(cfg)
-    .. "/"
-    .. (
-      outfile_fmt:gsub("%%s", function()
-        return proj -- a function: in a replacement string `%` is special
-      end)
-    )
+  return outdir, outfile_fmt
 end
 
 ---@internal
@@ -182,24 +167,18 @@ end
 ---@param callback fun(success:boolean, msg:string, path:string|nil)
 function M.write_tree(callback)
   local cfg = config.get().tree
-  local cwd, proj, err = current_project()
+  local cwd, _, err = current_project()
   if not cwd then
     callback(false, err or "cwd error", nil)
     return
   end
 
-  -- resolved_outdir() guards against a wrong-type cfg.outdir (e.g. a table),
-  -- which mkdirp() would reject as a non-string path (ERR-22).
-  local ok, derr = mkdirp(resolved_outdir(cfg))
+  local outdir, outfile_fmt = tree_files(cfg)
+  local ok, derr = mkdirp(outdir)
   if not ok then
     callback(false, "cannot create outdir: " .. tostring(derr), nil)
     return
   end
-
-  -- current_project() only ever returns proj alongside a truthy cwd (see its
-  -- own branches above), so cwd being non-nil here guarantees proj is too.
-  ---@cast proj string
-  local out = output_path(proj)
 
   -- The listing is captured and written from Lua rather than redirected with
   -- `> file` in the shell, for the same reason count_files does its own
@@ -217,13 +196,18 @@ function M.write_tree(callback)
     -- A list that lacks what `find` could not read is still written, but not announced as the tree.
     local partial = code == FIND_FAILED and #lines > 0
     if not success and not partial then
-      callback(false, "tree write failed: " .. (stderr or ""), out)
+      local would_be = names.path(outdir, outfile_fmt, cwd)
+      callback(false, "tree write failed: " .. (stderr or ""), would_be)
       return
     end
 
-    -- pcall: from Lua, `writefile` raises E482 for a target it cannot open.
-    local ok_write, res = pcall(fn.writefile, lines, out)
-    if not ok_write or res ~= 0 then
+    -- The name is chosen now and recorded only for a file that was written.
+    local out, written = names.write(outdir, outfile_fmt, cwd, function(path)
+      -- pcall: from Lua, `writefile` raises E482 for a target it cannot open.
+      local ok_write, res = pcall(fn.writefile, lines, path)
+      return ok_write and res == 0
+    end)
+    if not written then
       callback(false, "tree write failed: cannot write " .. out, out)
       return
     end
@@ -272,13 +256,19 @@ end
 ---Callback: (success, message)
 ---@param callback fun(success:boolean, msg:string)
 function M.copy_to_clipboard(callback)
-  local _, proj, err = current_project()
-  if not proj then
+  local cwd, _, err = current_project()
+  if not cwd then
     callback(false, err or "cwd error")
     return
   end
 
-  local out = output_path(proj)
+  -- Only the file written for this project: one of the same name may belong to another.
+  local outdir, outfile_fmt = tree_files(config.get().tree)
+  local out = names.find(outdir, outfile_fmt, cwd)
+  if not out then
+    callback(false, "no tree for this project yet (run :Insights tree first)")
+    return
+  end
   if fn.filereadable(out) == 0 then
     callback(false, "tree file not found: " .. out)
     return
