@@ -698,7 +698,15 @@ composer.register_type("INSIGHTS_DIR_SOFT", {
     return true, raw, nil
   end,
   complete = function(arg_lead)
-    return vim.fn.getcompletion(arg_lead, "dir")
+    -- Written as the command line reads them back: a blank splits arguments unless it is escaped, and on Windows the
+    -- trailing `\` of a folder would escape the blank typed after it, so `/` is used there.
+    local windows = vim.fn.has("win32") == 1
+    return vim.tbl_map(function(dir)
+      if windows then
+        dir = dir:gsub("\\", "/")
+      end
+      return (dir:gsub(" ", "\\ "))
+    end, vim.fn.getcompletion(arg_lead, "dir"))
   end,
 })
 
