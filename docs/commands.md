@@ -193,7 +193,7 @@ copy it. Deleting `.tree-names.json` resets the names; each project then needs
 Creates a `compressed/` sub-directory inside the target path (default), or
 `<outdir>/<name>-compressed/` when an outdir is given (argument or
 `compress.outdir`), and places the archive + `file-list.txt`
-there. A path that is no existing directory is refused. A path that exists is taken as written (a `$` or `%` belongs to the name), otherwise `~`, `$VAR` and `%VAR%` are expanded. `.git` is left out automatically, at any depth and whether hidden or not; on
+there. A path that is no existing directory is refused. A blank in a path is written as `\ `; without it the line is one path only when the whole of it names a folder and its first word names none (`:Insights compress my dir`), otherwise it is read as `path outdir` or refused. A path that exists is taken as written (a `$` or `%` belongs to the name), otherwise `~`, `$VAR` and `%VAR%` are expanded. `.git` is left out automatically, at any depth and whether hidden or not; on
 Windows other hidden files stay out as well.
 
 | Engine | Produces | Platform |

@@ -429,6 +429,37 @@ local function handle_compress(args)
 end
 
 ---@internal
+--- The words of `:Insights compress` as `[path] [outdir]`. A folder whose name has blanks is one path where the
+--- line can mean nothing else: the whole line names a folder and its first word names none.
+---@param ctx Lib.UserCmd.Composer.Ctx
+---@return string[]|nil args  nil when the line is refused
+local function compress_args(ctx)
+  local words = vim.list_extend(vim.list_extend({}, ctx.pos), ctx.rest)
+  if #words < 2 then
+    return words
+  end
+
+  local function is_dir(path)
+    return vim.fn.isdirectory(vim.fn.fnamemodify(typed_path(path), ":p")) == 1
+  end
+  -- as typed, without the subcommand in front
+  local line = (ctx.raw.args or ""):match("^%s*%S+%s+(.-)%s*$")
+  local whole = line and is_dir(line)
+
+  if whole and not is_dir(words[1]) then
+    return { line }
+  end
+  if not whole and #words == 2 then
+    return words
+  end
+  notify.error(
+    ("nothing archived: :Insights compress [path] [outdir] cannot take '%s'; write the blanks of a name as `\\ `"):format(
+      line or table.concat(words, " ")
+    )
+  )
+end
+
+---@internal
 ---Split repeated imports tokens into filters + an optional picker-UI choice.
 ---@param args string[]
 ---@return string[] filters, string|nil ui
@@ -886,10 +917,12 @@ function M.setup()
         },
       },
       desc = "Archive a directory (default: cwd)",
-      -- a path with a blank is three words or more: refused, not cut
-      strict = true,
+      -- not `strict`: `compress_args` takes a path with blanks, or refuses the line
       run = function(ctx)
-        handle_compress(ctx.pos)
+        local args = compress_args(ctx)
+        if args then
+          handle_compress(args)
+        end
       end,
     },
     {

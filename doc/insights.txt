@@ -356,7 +356,8 @@ vim-plug: >
             directories. A path that exists is taken as written (a `$` or `%`
             belongs to the name); otherwise `~`, `$VAR` and `%VAR%` are expanded,
             here and in [outdir]. A blank is written as `\ `, as Tab-completion
-            does.
+            does. Without it the line is one path only where it can mean nothing
+            else: the whole of it names a folder and its first word names none.
   [outdir]  Output directory override (overrides compress.outdir for this
             invocation). Tab-completion suggests directories.
 
