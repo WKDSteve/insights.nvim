@@ -78,6 +78,13 @@ Configurable under `ui.close_keys` (list), shared with the scratch buffer.
 |-----|------------|--------|
 | `q`, `<Esc>` | `ui.close_keys` | Close the file info float |
 
+### Buffer-local — symbol picker (telescope)
+
+| Key | Mode | Action |
+|-----|------|--------|
+| `<CR>` | i, n | Jump to the symbol (telescope's select key) |
+| `<C-p>` | i, n | Toggle the preview |
+
 ---
 
 ## User commands
