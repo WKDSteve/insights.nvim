@@ -334,8 +334,9 @@ vim-plug: >
   Compress a project directory using the configured engine. Both arguments
   are optional.
 
-  [path]    Directory to compress. Default: current working directory.
-            Tab-completion suggests directories.
+  [path]    Directory to compress. Default: current working directory. A path
+            that is no existing directory is refused. Tab-completion suggests
+            directories.
   [outdir]  Output directory override (overrides compress.outdir for this
             invocation). Tab-completion suggests directories.
 
