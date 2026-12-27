@@ -336,7 +336,9 @@ vim-plug: >
 
   [path]    Directory to compress. Default: current working directory. A path
             that is no existing directory is refused. Tab-completion suggests
-            directories.
+            directories. A path that exists is taken as written (a `$` or `%`
+            belongs to the name); otherwise `~`, `$VAR` and `%VAR%` are expanded,
+            here and in [outdir].
   [outdir]  Output directory override (overrides compress.outdir for this
             invocation). Tab-completion suggests directories.
 
