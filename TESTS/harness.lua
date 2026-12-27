@@ -68,6 +68,77 @@ function H.fixture(name)
   end
 end
 
+--- Run `body` while a write to `path` fails at `step`, as on a full disk. Both ways to write are covered: libuv, for
+--- the file and a temporary one beside it, and `io.open`, which has cut the file before the first byte.
+---@param path string
+---@param step "write"|"flush"|"close"
+---@param body fun()
+function H.full_disk(path, step, body)
+  local uv = vim.uv
+  local real = { open = uv.fs_open, write = uv.fs_write, fsync = uv.fs_fsync, close = uv.fs_close }
+  local io_open = io.open
+  local doomed = {}
+  local function no_space()
+    return nil, "ENOSPC: No space left on device", "ENOSPC"
+  end
+
+  uv.fs_open = function(name, ...)
+    local fd, err, code = real.open(name, ...)
+    if type(fd) == "number" and name:find(path, 1, true) == 1 then
+      doomed[fd] = true
+    end
+    return fd, err, code
+  end
+  uv.fs_write = function(fd, ...)
+    if step == "write" and doomed[fd] then
+      return no_space()
+    end
+    return real.write(fd, ...)
+  end
+  uv.fs_fsync = function(fd, ...)
+    if step == "flush" and doomed[fd] then
+      return no_space()
+    end
+    return real.fsync(fd, ...)
+  end
+  uv.fs_close = function(fd, ...)
+    local lost = step == "close" and doomed[fd]
+    doomed[fd] = nil
+    if lost then
+      real.close(fd)
+      return no_space()
+    end
+    return real.close(fd, ...)
+  end
+  rawset(io, "open", function(name, mode)
+    if name ~= path then
+      return io_open(name, mode)
+    end
+    assert(io_open(name, mode)):close()
+    return {
+      write = function(self)
+        if step == "write" then
+          return no_space()
+        end
+        return self
+      end,
+      close = function()
+        if step ~= "write" then
+          return no_space()
+        end
+        return true
+      end,
+    }
+  end)
+
+  local ok, err = pcall(body)
+  uv.fs_open, uv.fs_write, uv.fs_fsync, uv.fs_close = real.open, real.write, real.fsync, real.close
+  rawset(io, "open", io_open)
+  if not ok then
+    error(err, 0)
+  end
+end
+
 --- Read a file back as one string.
 ---@param path string
 ---@return string

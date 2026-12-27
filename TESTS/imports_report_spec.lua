@@ -305,6 +305,12 @@ return function(H)
     -- ── write_report ───────────────────────────────────────────────────────
     local ok_w, err_w = imports.write_report({ "one", "two" }, dir .. "/out/report.txt")
     H.ok(ok_w, "write_report creates the parent directory and writes")
+    do
+      local file = assert(io.open(dir .. "/out/report.txt", "rb"))
+      local eol = vim.fn.has("win32") == 1 and "\r\n" or "\n"
+      H.eq(file:read("*a"), "one" .. eol .. "two", "with the line ends of this system")
+      file:close()
+    end
     H.eq(err_w, nil, "with no error")
     H.eq(H.read(dir .. "/out/report.txt"), "one\ntwo", "and the lines it was given")
 
@@ -388,56 +394,40 @@ return function(H)
     H.contains(H.read(dir .. "/out/imports.md"), "=== Imports", "and the report is on disk")
     config.setup({ imports = { output_file = "" } })
 
-    -- A file that opens and then does not take the bytes (a full disk), in `write` or only in `close`. `io.open`
-    -- answers with a stand-in for that one path.
-    local open_before, notify_before = io.open, vim.notify
+    -- A write that fails (a full disk), in the bytes, the flush or the close: the report of the run before stays.
+    local notify_before = vim.notify
     local full = dir .. "/out/full.md"
-    local failing, said = nil, {}
-    rawset(io, "open", function(path, mode)
-      if path ~= full then
-        return open_before(path, mode)
-      end
-      return {
-        write = function(self)
-          if failing == "write" then
-            return nil, "No space left on device"
-          end
-          return self
-        end,
-        close = function()
-          if failing == "close" then
-            return nil, "No space left on device"
-          end
-          return true
-        end,
-      }
-    end)
+    local said = {}
     vim.notify = function(msg)
       said[#said + 1] = msg
     end
     local ok_full, err_full = pcall(function()
-      for _, step in ipairs({ "write", "close" }) do
-        failing = step
-        local ok_f, err_f = imports.write_report({ "x" }, full)
-        H.falsy(ok_f, "a failing " .. step .. " is not success")
-        H.contains(err_f or "", "No space left on device", "with the reason of " .. step)
+      for _, step in ipairs({ "write", "flush", "close" }) do
+        vim.fn.writefile({ "the report before" }, full)
+        H.full_disk(full, step, function()
+          local ok_f, err_f = imports.write_report({ "x" }, full)
+          H.eq(H.read(full), "the report before", "a failing " .. step .. " leaves the old report")
+          H.falsy(ok_f, "a failing " .. step .. " is not success")
+          H.contains(err_f or "", "No space left on device", "with the reason of " .. step)
 
-        said, shown = {}, {}
-        config.setup({ imports = { output_file = full } })
-        imports.run({})
-        H.ok(
-          vim.wait(5000, function()
-            return shown.lines ~= nil
-          end),
-          "the report opens all the same"
-        )
-        local joined = table.concat(said, "\n")
-        H.excludes(joined, "report written", "no success message after a failing " .. step)
-        H.contains(joined, "could not write report: ", "but the failure")
+          said, shown = {}, {}
+          config.setup({ imports = { output_file = full } })
+          imports.run({})
+          H.ok(
+            vim.wait(5000, function()
+              return shown.lines ~= nil
+            end),
+            "the report opens all the same"
+          )
+          local joined = table.concat(said, "\n")
+          H.excludes(joined, "report written", "no success message after a failing " .. step)
+          H.contains(joined, "could not write report: ", "but the failure")
+        end)
+        H.eq(H.read(full), "the report before", "also after a whole run")
+        H.eq(#vim.fn.glob(full .. "?*", true, true), 0, "and no side file is left")
       end
     end)
     vim.notify = notify_before
-    rawset(io, "open", open_before)
     config.setup({ imports = { output_file = "" } })
     H.ok(ok_full, tostring(err_full))
 
