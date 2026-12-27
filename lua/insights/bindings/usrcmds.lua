@@ -444,7 +444,8 @@ local function compress_args(ctx)
   end
   -- as typed, without the subcommand in front
   local line = (ctx.raw.args or ""):match("^%s*%S+%s+(.-)%s*$")
-  local whole = line and is_dir(line)
+  -- A last word `.` or `..` is an outdir: Windows drops it from a name, `proj .` would be the folder `proj`.
+  local whole = line and not line:match("%s%.%.?[/\\]?$") and is_dir(line)
 
   if whole and not is_dir(words[1]) then
     return { line }
