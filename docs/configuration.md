@@ -77,7 +77,7 @@ require("insights").setup({
     enable           = true,            -- false: :Insights tree, count and clipboard only warn
     exclude_patterns = { "*/.git/*", "*/node_modules/*", "*/.cache/*" },
     outdir           = vim.fn.stdpath("state") .. "/insights/tree",
-    outfile_fmt      = "%s-tree.txt",   -- %s = project name (cwd tail)
+    outfile_fmt      = "%s-tree.txt",   -- %s = project name (cwd tail); a second one gets <parent>-<name>
   },
 
   -- Buffer file info float

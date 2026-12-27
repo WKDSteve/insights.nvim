@@ -154,6 +154,19 @@ On Unix, when `find` cannot read part of the project, the list is still written
 but reported as incomplete, with the error of `find`; `count` says the same
 about its number.
 
+The tree goes to `<tree.outdir>/<project>-tree.txt` (`tree.outfile_fmt`, the
+project is the folder name of the cwd). A second project with the same folder
+name does not overwrite it: it gets `<parent>-<project>-tree.txt`, and on a
+further collision `<parent>-<project>-2-tree.txt`, `-3` and so on. Which project
+folder has which name is kept in `.tree-names.json` in the outdir (names are
+compared without regard to case on Windows and macOS, project folders on
+Windows). A `<project>-tree.txt` that is there without an entry belongs to the
+project that writes first. `clipboard` copies only the tree written for the
+current project; without one it says so. With an `outfile_fmt` without `%s`
+there is one file for all projects, and only the project that wrote it last can
+copy it. Deleting `.tree-names.json` resets the names; each project then needs
+`:Insights tree` again before `clipboard`.
+
 ### Buffer file info
 
 ```vim

@@ -35,6 +35,7 @@ lua/insights/
     init.lua            scan, option resolution, report assembly, file output
   smells/init.lua       magic-number + hardcoded-constant scans over Lua source
   tree/init.lua         async file tree, count, clipboard
+  tree/names.lua        which project root has which tree file name
   fileinfo/init.lua     fs.stat floating window
   fileinfo/gate.lua     the fileinfo.enable check of the command and the key
   conflicts/init.lua    git conflict scan (blocking + async) → quickfix list

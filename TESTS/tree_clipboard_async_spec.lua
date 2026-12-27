@@ -6,12 +6,19 @@
 
 return function(H)
   local LIB = "lib.nvim.cross.copy_to_clipboard"
-  local names = { LIB, "insights.util.platform", "insights.tree" }
+  local names = { LIB, "insights.util.platform", "insights.tree", "insights.tree.names" }
   local saved = {}
   for _, name in ipairs(names) do
     saved[name] = package.loaded[name]
     package.loaded[name] = nil
   end
+
+  -- the project has a tree of its own (which file that is, is `tree_collision_spec`'s subject)
+  package.loaded["insights.tree.names"] = {
+    find = function()
+      return "proj-tree.txt"
+    end,
+  }
 
   local events, pending, old_lib = {}, nil, false
   package.loaded[LIB] = function(_, on_done)
