@@ -15,6 +15,7 @@ return function(H)
   end
   local real_system = vim.system
   local real_executable = vim.fn.executable
+  local saved_env = vim.env.INSIGHTS_AUDIT
 
   local reports = {}
   package.loaded["lib.nvim.ui.list"] = {
@@ -104,20 +105,28 @@ return function(H)
     vim.fn.mkdir(elsewhere, "p")
     todos.open({ ui = "qf" }, on_done("third"))
     vim.cmd.cd(vim.fn.fnameescape(elsewhere))
-    answer(runs[3], "./lua/a.lua:1:4:-- TODO: here")
+    vim.env.INSIGHTS_AUDIT = "other"
+    answer(runs[3], "./lua/a.lua:1:4:-- TODO: here\n./app/$INSIGHTS_AUDIT.lua:2:4:-- TODO: route")
     drain()
     vim.cmd.cd(vim.fn.fnameescape(root))
     vim.fn.delete(elsewhere, "rf")
 
     H.eq(#reports, 2, "the third scan reports")
+    local files = {}
+    for _, item in ipairs(reports[2].items) do
+      files[#files + 1] = item.filename
+    end
+    table.sort(files)
+    local base = vim.fs.normalize(root, { expand_env = false })
     H.eq(
-      reports[2].items[1].filename,
-      vim.fs.normalize(vim.fs.joinpath(root, "lua/a.lua")),
-      "a relative hit stays in the tree that was scanned"
+      table.concat(files, "\n"),
+      base .. "/app/$INSIGHTS_AUDIT.lua\n" .. base .. "/lua/a.lua",
+      "relative hits stay in the tree that was scanned, a `$` in a name stays part of it"
     )
   end)
 
   vim.system = real_system
+  vim.env.INSIGHTS_AUDIT = saved_env
   vim.fn.executable = real_executable
   for _, name in ipairs(replaced_modules) do
     package.loaded[name] = saved[name]

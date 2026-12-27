@@ -513,7 +513,8 @@ local function anchor(entries, root)
   end
   for _, e in ipairs(entries) do
     if not (e.filename:match("^%a:[/\\]") or e.filename:match("^[/\\]")) then
-      e.filename = vim.fs.normalize(vim.fs.joinpath(root, e.filename))
+      -- A `$NAME` belongs to the file's name (a route file `$id.tsx`), it is not the environment variable.
+      e.filename = vim.fs.normalize(vim.fs.joinpath(root, e.filename), { expand_env = false })
     end
   end
 end
