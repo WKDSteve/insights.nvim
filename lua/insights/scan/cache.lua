@@ -191,8 +191,12 @@ end
 ---@return boolean, string|nil
 function M.clear(dir, ns, variant)
   local path = cache_path(dir, ns, variant)
-  local ok, err = pcall(uv.fs_unlink, path)
+  -- `fs_unlink` does not raise: it answers `nil, message, name`. A file that is not there is already cleared.
+  local ok, removed, err, errname = pcall(uv.fs_unlink, path)
   if not ok then
+    return false, tostring(removed)
+  end
+  if not removed and errname ~= "ENOENT" then
     return false, tostring(err)
   end
   return true, nil
