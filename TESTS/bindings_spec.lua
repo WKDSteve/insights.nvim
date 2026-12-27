@@ -507,6 +507,27 @@ return function(H)
       H.eq(met2[1][2].analyze_lua, false, "--misc-only")
       H.eq(met2[1][2].show_misc_detailed, true, "--misc-detailed")
 
+      -- `--current` in a buffer without a name has no file to analyze. It says so and runs nothing: without a
+      -- single file the run would be one over the whole project.
+      local buf_before, notify_before, heard = vim.api.nvim_get_current_buf(), vim.notify, {}
+      local unnamed = vim.api.nvim_create_buf(true, true)
+      vim.api.nvim_set_current_buf(unnamed)
+      vim.notify = function(msg)
+        heard[#heard + 1] = msg
+      end
+      local nameless = #run("Insights metrics --current")
+      local nameless_said = table.concat(heard, "\n")
+      local with_file = run("Insights metrics --current --file=given.lua")
+      vim.notify = notify_before
+      vim.api.nvim_buf_set_name(unnamed, "current_spec.lua")
+      local named = run("Insights metrics --current")
+      vim.api.nvim_set_current_buf(buf_before)
+      vim.api.nvim_buf_delete(unnamed, { force = true })
+      H.eq(nameless, 0, "--current in an unnamed buffer runs nothing")
+      H.contains(nameless_said, "the buffer has no file name", "and says why")
+      H.eq(with_file[1][2].single_file, "given.lua", "a --file beside it is still analyzed")
+      H.contains(named[1][2].single_file, "current_spec.lua", "a named buffer is analyzed")
+
       local smell = run("Insights smells --magic-numbers-only")
       H.eq(smell[1][1], "smells.run", "smells dispatches")
       H.eq(smell[1][2].hardcoded_constants, false, "--magic-numbers-only turns the other scan off")

@@ -108,7 +108,8 @@ Flags: `--ratios`/`--no-ratios`, `--deviations`/`--no-deviations`, `--lua-only`,
 `--file=PATH`, `--current`.
 
 A file that cannot be read (`--file`, `--current`) is reported as an error: no
-report is opened and `metrics.output_file` is left as it was.
+report is opened and `metrics.output_file` is left as it was. `--current` in a
+buffer without a name only says so.
 
 ### Code smells
 

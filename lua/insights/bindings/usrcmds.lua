@@ -302,7 +302,14 @@ local function handle_metrics(args)
     notify.warn("metrics feature is disabled (set metrics.enable = true in setup)")
     return
   end
-  require("insights.metrics").run(parse_metrics_args(args))
+  local opts = parse_metrics_args(args)
+  -- `--current` asks for one file. A buffer without a name has none, and `run` would take that for "no single file"
+  -- and analyze the whole project.
+  if vim.tbl_contains(args, "--current") and (opts.single_file or "") == "" then
+    notify.warn("Insights metrics --current: the buffer has no file name")
+    return
+  end
+  require("insights.metrics").run(opts)
 end
 
 ---@internal
