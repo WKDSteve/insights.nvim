@@ -1260,7 +1260,7 @@ After calling `setup()`, the following functions are available:
     }
 <
                                             *insights.get_tables()*
-`require("insights").get_tables([scope])`
+`require("insights.symbols").get_tables([scope])`
 
   Scan Lua table definitions via Tree-sitter.
   Returns `(entries, message)`.
@@ -1271,7 +1271,7 @@ After calling `setup()`, the following functions are available:
   Requires a Tree-sitter `lua` parser.
 
                                            *insights.get_strings()*
-`require("insights").get_strings([scope])`
+`require("insights.symbols").get_strings([scope])`
 
   Scan unique Lua string literals via Tree-sitter.
   Returns `(entries, message)`.
