@@ -129,7 +129,12 @@ local function build_tree_cmd(cwd, exclude)
   end
   ps[#ps + 1] =
     "$rel=$files|ForEach-Object{ $_.Substring($cwd.Length+1) -replace '\\\\','/' }|Sort-Object"
-  ps[#ps + 1] = "$rel"
+  -- As UTF-8 bytes, as in `insights.compress`: PowerShell's own output is in the code page of the console, where an
+  -- umlaut is another byte and a name in another script is only question marks.
+  ps[#ps + 1] = "$out=[Console]::OpenStandardOutput()"
+  ps[#ps + 1] = "$rel|ForEach-Object{ $b=[Text.Encoding]::UTF8.GetBytes($_+[char]10);"
+    .. " $out.Write($b,0,$b.Length) }"
+  ps[#ps + 1] = "$out.Flush()"
   return table.concat(ps, "; ")
 end
 
