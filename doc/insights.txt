@@ -274,9 +274,10 @@ vim-plug: >
   cwd, one per line, sorted, excluding configured patterns. Projects with
   the same folder name get files of their own (see `outfile_fmt`).
 
-  On Unix, when `find` cannot read part of the project, the list is still
-  written but reported as incomplete, with the error of `find`; `count` says
-  the same about its number.
+  When part of the project cannot be read (`find` on Unix, `Get-ChildItem` on
+  Windows), the list is still written but reported as incomplete, with that
+  error; `count` says the same about its number. On Windows an error in an
+  excluded folder does not count.
 
                                             *:Insights-count*
 :Insights count

@@ -150,9 +150,10 @@ project — the same `cwd`/directory scope `metrics` already uses.
 :Insights clipboard    " copy tree file content to system clipboard
 ```
 
-On Unix, when `find` cannot read part of the project, the list is still written
-but reported as incomplete, with the error of `find`; `count` says the same
-about its number.
+When part of the project cannot be read (`find` on Unix, `Get-ChildItem` on
+Windows), the list is still written but reported as incomplete, with that
+error; `count` says the same about its number. On Windows an error in a folder
+that `tree.exclude_patterns` leaves out does not count.
 
 The tree goes to `<tree.outdir>/<project>-tree.txt` (`tree.outfile_fmt`, the
 project is the folder name of the cwd). A second project with the same folder
