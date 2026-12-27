@@ -13,6 +13,8 @@ return function(H)
   end
 
   local runs, out_dir = 0, nil
+  -- The powershell engine names its files with a backslash, which is a path on Windows only: elsewhere the zip engine.
+  local windows = vim.fn.has("win32") == 1
   package.loaded["insights.util.platform"] = {
     is_windows = function()
       return true
@@ -21,6 +23,12 @@ return function(H)
       runs = runs + 1
       -- first the listing, then the archiver, which writes its part file
       if runs % 2 == 1 then
+        -- the zip engine's command writes the list itself
+        if not windows then
+          local list = assert(io.open(out_dir .. "/file-list.txt", "wb"))
+          list:write("new-list\n")
+          list:close()
+        end
         return on_exit(true, "new-list\n", "")
       end
       local f = assert(io.open(("%s/proj.zip.%d.part"):format(out_dir, vim.uv.os_getpid()), "wb"))
@@ -47,7 +55,7 @@ return function(H)
   cfg.compress = vim.tbl_extend(
     "force",
     compress_cfg or {},
-    { enable = true, engine = "powershell", outdir = "" }
+    { enable = true, engine = windows and "powershell" or "zip", outdir = "" }
   )
 
   local dir, cleanup = H.fixture("compress-overwrite")
