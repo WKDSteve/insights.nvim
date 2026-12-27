@@ -152,6 +152,12 @@ vim-plug: >
   complete once the leading `--` is typed (previously offered alongside
   directory names at every position).
 
+                                         *insights-headless*
+  Without the editor (CI, hooks), `scripts/insights.lua` runs scan, imports,
+  smells, todos, metrics, unimported and patterns, as text or JSON:
+  `nvim --headless -u NONE -l scripts/insights.lua <command>`. Options and
+  exit codes are in docs/cli.md.
+
 ------------------------------------------------------------------------------
 4.1 Symbols                                       *insights-symbols*
 
