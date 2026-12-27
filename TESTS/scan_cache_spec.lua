@@ -143,15 +143,21 @@ return function(H)
   H.eq(cache.load(cache_dir, "symbols", 0), nil, "and the cache is cold again")
   H.ok(cache.load(cache_dir, "other", 0), "while the other namespace survives")
 
-  -- Clearing again is a no-op, not a failure. `uv.fs_unlink` reports a missing
-  -- file by returning `nil, err` rather than raising, and `clear` only guards
-  -- against a raise -- so `:Insights cache clear` says "cache cleared" whether
-  -- or not there was one. Pinned as the behaviour, not fixed: idempotent is
-  -- the useful answer for a clear, and the alternative would be an error
-  -- message for doing nothing wrong.
+  -- Clearing again is a no-op, not a failure: a cache that is not there is already cleared.
   local ok_again, again_err = cache.clear(cache_dir, "symbols")
   H.ok(ok_again, "clearing an already-cleared cache still answers ok")
   H.eq(again_err, nil, "with no error")
+
+  -- A file that stays is not reported as cleared. A folder under the cache's name is one no unlink removes.
+  cache.save(cache_dir, "stuck", { entry(src, "f") })
+  local stuck = cache.stats(cache_dir, "stuck").path
+  os.remove(stuck)
+  vim.fn.mkdir(stuck, "p")
+  local ok_stuck, stuck_err = cache.clear(cache_dir, "stuck")
+  H.eq(ok_stuck, false, "what could not be removed is a failure")
+  H.ok(type(stuck_err) == "string" and stuck_err ~= "", "with the reason")
+  H.eq(vim.fn.isdirectory(stuck), 1, "it is still there")
+  vim.fn.delete(stuck, "d")
 
   -- A record whose entry names no file cannot be verified against the tree.
   -- `save` requires a `.filename` per its own contract, so this can only come
