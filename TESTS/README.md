@@ -115,6 +115,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `compress_commands_spec.lua` | the same two features on awkward paths (a trailing slash, a leading dash, brackets, `%`, a project below `node_modules`) and after a failed run; what the real `tar`, `zip` and `find` make of the commands is on `sheets/insights-archives.sheet.lua` |
 | `compress_powershell_spec.lua` | Windows only, real `powershell`: what the zip of the PowerShell engine holds (no `.git`, not itself), and that a failed run keeps the older archive; the command as a whole is on `sheets/insights-archives-windows.sheet.lua` |
 | `tree_names_spec.lua` | the tree file holds every name as it is on disk (real `find` or `powershell`): umlauts, other scripts, `$` |
+| `tree_find_error_spec.lua` | an error of `find` is reported by `:Insights tree` and `count` instead of being lost in the Unix pipeline (the real command in `sh`, with a stand-in `find`) |
 | `compress_target_spec.lua` | `:Insights compress` refuses a path that is no folder, and creates nothing under its name; a folder or output folder that exists under a name with `$`/`%` is that folder; a completed folder with a blank arrives as one argument |
 | `run_shell_signal_spec.lua` | that a shell command ended by a signal is a failure |
 | `devserver_spec.lua` | the pattern match that decides whether a terminal job is a dev server, and the tracking ledger |

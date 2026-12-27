@@ -149,6 +149,10 @@ project — the same `cwd`/directory scope `metrics` already uses.
 :Insights clipboard    " copy tree file content to system clipboard
 ```
 
+On Unix, when `find` cannot read part of the project, the list is still written
+but reported as incomplete, with the error of `find`; `count` says the same
+about its number.
+
 ### Buffer file info
 
 ```vim

@@ -35,6 +35,8 @@ return {
       "nvim",
       "git",
       "rg",
+      -- tree_find_error_spec runs the Unix listing command in a real shell, with a stand-in `find`.
+      "sh",
       -- tree_windows_regex_spec asks PowerShell for the real -match result of the Windows path regex.
       "pwsh",
       -- ps_quote_spec runs the PowerShell commands of compress/tree for real (Windows only).
