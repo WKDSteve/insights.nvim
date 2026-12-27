@@ -47,7 +47,9 @@ local function resolve_outdir(path, cfg_outdir)
     -- a `:Insights compress` outdir override bypasses that, so this is the
     -- only expansion it sees. Either way, no `vim.fn.expand()`: a backtick
     -- span or a leading `%`/`#` must not be read as shell/Vim-specials.
-    outdir = expand_path(cfg_outdir) .. sep .. name .. "-compressed"
+    -- A folder that is there under this very name is taken as written.
+    local exists = cfg_outdir:sub(1, 1) ~= "~" and vim.fn.isdirectory(cfg_outdir) == 1
+    outdir = (exists and cfg_outdir or expand_path(cfg_outdir)) .. sep .. name .. "-compressed"
   end
   local ok = pcall(vim.fn.mkdir, outdir, "p")
   if not ok then

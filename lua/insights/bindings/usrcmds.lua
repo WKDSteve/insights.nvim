@@ -217,6 +217,18 @@ local function handle_symbols(args)
 end
 
 ---@internal
+---A path typed on the command line. One that exists is taken as written, its name may hold a `$` or a `%` (`app.$x`,
+---a route file `$id.tsx`); only otherwise are `~`, `$VAR` and `%VAR%` expanded.
+---@param path string
+---@return string
+local function typed_path(path)
+  if path:sub(1, 1) ~= "~" and (vim.uv or vim.loop).fs_stat(path) then
+    return path
+  end
+  return expand_path(path)
+end
+
+---@internal
 ---Parse :Insights metrics flags + optional directory into an options table.
 ---@param args string[]
 ---@return table
@@ -274,7 +286,7 @@ local function parse_metrics_args(args)
         notify.warn(("Insights metrics: %s is not a number, ignoring"):format(a))
       end
     elseif a:match("^--file=") then
-      opts.single_file = expand_path(a:sub(8))
+      opts.single_file = typed_path(a:sub(8))
     elseif not a:match("^%-") then
       opts.root = a
     end
@@ -384,7 +396,7 @@ local function handle_compress(args)
   end
 
   -- arg 1: optional path (default = cwd); arg 2: optional outdir override
-  local path = args[1] and vim.fn.fnamemodify(expand_path(args[1]), ":p") or vim.fn.getcwd()
+  local path = args[1] and vim.fn.fnamemodify(typed_path(args[1]), ":p") or vim.fn.getcwd()
 
   local compress_cfg = args[2] and vim.tbl_extend("force", cfg.compress, { outdir = args[2] })
     or cfg.compress

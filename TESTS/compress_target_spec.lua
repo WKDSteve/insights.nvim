@@ -27,6 +27,8 @@ return function(H)
   }
 
   local dir, cleanup = H.fixture("compress-target")
+  local saved_env = vim.env.INSIGHTS_AUDIT
+  local cwd = vim.fn.getcwd()
 
   local ok_body, err_body = pcall(function()
     local compress = require("insights.compress")
@@ -53,8 +55,63 @@ return function(H)
     end)
     H.eq(file_ok, false, "a file is refused")
     H.contains(file_msg, "not a directory", "as what it is not")
+
+    -- A typed name that exists is that folder, whatever the environment says: a `$` belongs to it.
+    local real = compress.compress
+    local asked
+    compress.compress = function(path, cfg, cb)
+      asked = { path = vim.fs.normalize(path, { expand_env = false }), outdir = cfg.outdir }
+      cb(true, "")
+    end
+    require("insights.config").setup({ deps_popup = false })
+    require("insights.bindings.usrcmds").setup()
+    vim.env.INSIGHTS_AUDIT = "other"
+    for _, name in ipairs({ "$INSIGHTS_AUDIT", "%INSIGHTS_AUDIT%", "other" }) do
+      vim.fn.mkdir(dir .. "/" .. name, "p")
+    end
+    vim.fn.chdir(dir)
+    for _, name in ipairs({ "$INSIGHTS_AUDIT", "%INSIGHTS_AUDIT%" }) do
+      vim.cmd({ cmd = "Insights", args = { "compress", name, name }, magic = { file = false } })
+      H.eq(asked.path, dir .. "/" .. name, name .. " is the folder of that name")
+      H.eq(asked.outdir, name, "and so is the output folder")
+    end
+    -- Nothing of that name: the variable is meant.
+    vim.cmd({
+      cmd = "Insights",
+      args = { "compress", "${INSIGHTS_AUDIT}" },
+      magic = { file = false },
+    })
+    H.eq(asked.path, dir .. "/other", "a variable is still expanded")
+
+    -- `metrics --file=` takes a typed path the same way.
+    local metrics = require("insights.metrics")
+    local real_run, opts = metrics.run, nil
+    metrics.run = function(o)
+      opts = o
+    end
+    local route = vim.fn.getcwd() .. "/$INSIGHTS_AUDIT/w.txt"
+    vim.fn.writefile({ "x" }, route)
+    vim.cmd({ cmd = "Insights", args = { "metrics", "--file=" .. route }, magic = { file = false } })
+    metrics.run = real_run
+    H.eq(opts.single_file, route, "--file= names the file that is there")
+
+    -- The output folder of that name, on the way through the engine.
+    compress.compress = real
+    local done_msg
+    ran = {}
+    compress.compress(
+      dir .. "/other",
+      { engine = "tar", outdir = "$INSIGHTS_AUDIT" },
+      function(_, m)
+        done_msg = m
+      end
+    )
+    H.contains(done_msg, " $INSIGHTS_AUDIT/other-compressed/", "the archive goes into that folder")
   end)
 
+  vim.fn.chdir(cwd)
+  vim.env.INSIGHTS_AUDIT = saved_env
+  require("insights.config").setup({})
   cleanup()
   for _, name in ipairs(stubbed) do
     package.loaded[name] = saved[name]
