@@ -366,6 +366,9 @@ vim-plug: >
     <name>.zip       — archive  (engine=zip or powershell)
     file-list.txt    — all archived paths, one per line
 <
+  Where one of the two is there already, the command asks before it replaces
+  them (default: No); without a UI nothing is written. `:Insights! compress`
+  replaces them unasked.
   Output directory resolution:
     compress.outdir = "" (default)  →  <path>/compressed/
     compress.outdir = "/some/dir"   →  /some/dir/<name>-compressed/

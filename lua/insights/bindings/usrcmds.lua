@@ -405,7 +405,8 @@ end
 
 ---@internal
 ---@param args string[]  optional [path, outdir]
-local function handle_compress(args)
+---@param overwrite boolean  `!`: replace an earlier archive without asking
+local function handle_compress(args, overwrite)
   local cfg = require("insights.config").get()
   if not (cfg.compress and cfg.compress.enable) then
     notify.warn("compress feature is disabled (set compress.enable = true in setup)")
@@ -415,12 +416,12 @@ local function handle_compress(args)
   -- arg 1: optional path (default = cwd); arg 2: optional outdir override
   local path = args[1] and vim.fn.fnamemodify(typed_path(args[1]), ":p") or vim.fn.getcwd()
 
-  local compress_cfg = args[2] and vim.tbl_extend("force", cfg.compress, { outdir = args[2] })
-    or cfg.compress
+  local compress_cfg =
+    vim.tbl_extend("force", cfg.compress, { outdir = args[2], overwrite = overwrite })
 
   notify.info(string.format("compressing %s …", vim.fn.fnamemodify(path, ":t")))
-  require("insights.compress").compress(path, compress_cfg, function(ok, msg)
-    if ok then
+  require("insights.compress").compress(path, compress_cfg, function(ok, msg, cancelled)
+    if ok or cancelled then
       notify.info(msg)
     else
       notify.error(msg)
@@ -903,6 +904,7 @@ function M.setup()
     end),
     {
       path = { "compress" },
+      bang = true,
       args = {
         {
           name = "path",
@@ -922,7 +924,7 @@ function M.setup()
       run = function(ctx)
         local args = compress_args(ctx)
         if args then
-          handle_compress(args)
+          handle_compress(args, ctx.bang == true)
         end
       end,
     },

@@ -413,6 +413,41 @@ function engines.powershell(path, outdir, on_complete)
   end)
 end
 
+---@internal
+---Run `go` at once, or after a yes where a file it writes is there. One question for all of them; without a UI, or
+---after a No, nothing is written and `on_complete` hears it.
+---@param files string[]  what the run writes
+---@param on_complete fun(success: boolean, message: string, cancelled: boolean|nil)
+---@param go fun()
+local function after_yes(files, on_complete, go)
+  local there = vim.tbl_filter(function(file)
+    return uv.fs_lstat(file) ~= nil
+  end, files)
+  if #there == 0 then
+    return go()
+  end
+  local listed = table.concat(there, "\n")
+  if #vim.api.nvim_list_uis() == 0 then
+    on_complete(
+      false,
+      "not overwritten (to overwrite: :Insights! compress), there already:\n" .. listed
+    )
+    return
+  end
+  require("lib.nvim.ui.dialog").ask({
+    question = listed .. "\nOverwrite?",
+    default = 2,
+    kind = "danger",
+    on_answer = function(yes)
+      if yes then
+        go()
+      else
+        on_complete(false, "cancelled, nothing overwritten", true)
+      end
+    end,
+  })
+end
+
 -- ---------------------------------------------------------------------------
 -- Public API
 -- ---------------------------------------------------------------------------
@@ -420,8 +455,9 @@ end
 ---Compress `path` using the engine and outdir from `cfg`.
 ---Runs asynchronously; calls on_complete(success, message) when done.
 ---@param path        string  Absolute directory to compress.
----@param cfg         table   The compress config block.
----@param on_complete fun(success: boolean, message: string)
+---@param cfg         table   The compress config block. `overwrite = false` asks before the archive or file-list.txt
+---                           of an earlier run is replaced (`:Insights compress` sets it, `!` does not).
+---@param on_complete fun(success: boolean, message: string, cancelled: boolean|nil)
 function M.compress(path, cfg, on_complete)
   -- `:Insights compress <dir>` comes through `fnamemodify(..., ":p")`, which ends a directory in a slash; the name
   -- (`:t`) of such a path is empty, and so were the archive's name and the member handed to the archiver.
@@ -461,8 +497,18 @@ function M.compress(path, cfg, on_complete)
     return
   end
 
-  notify.info(string.format("engine=%s  out=%s", engine, outdir))
-  runner(path, outdir, on_complete)
+  local function run()
+    notify.info(string.format("engine=%s  out=%s", engine, outdir))
+    runner(path, outdir, on_complete)
+  end
+  if cfg.overwrite ~= false then
+    return run()
+  end
+  local archive = outdir
+    .. "/"
+    .. vim.fn.fnamemodify(path, ":t")
+    .. (engine == "tar" and ".tar.gz" or ".zip")
+  after_yes({ archive, outdir .. "/file-list.txt" }, on_complete, run)
 end
 
 return M
