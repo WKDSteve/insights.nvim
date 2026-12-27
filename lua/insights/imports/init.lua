@@ -674,8 +674,9 @@ function M.build_report(data, filters)
     return a.lang < b.lang
   end)
 
+  local tag_externals = (config.get().imports or {}).classify_external ~= false
   for _, m in ipairs(mods) do
-    local tag = data.externals[ckey(m.lang, m.module)] and "  (extern)" or ""
+    local tag = tag_externals and data.externals[ckey(m.lang, m.module)] and "  (extern)" or ""
     lines[#lines + 1] =
       string.format("  %3d  [%-3s] %s%s", m.count, langs.tags[m.lang] or m.lang, m.module, tag)
     line_index[#lines] = { module = m.module, lang = m.lang }

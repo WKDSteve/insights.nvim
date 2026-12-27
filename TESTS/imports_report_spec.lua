@@ -188,6 +188,12 @@ return function(H)
     H.contains(text, "--- Count ---", "there is a count section")
     H.contains(text, "--- Occurrences ---", "and an occurrence section")
     H.contains(text, "(extern)", "external modules are tagged")
+    local cfg = require("insights.config").get()
+    local before = cfg.imports.classify_external
+    cfg.imports.classify_external = false
+    local plain = table.concat((imports.build_report(data, {})), "\n")
+    cfg.imports.classify_external = before
+    H.ok(not plain:find("(extern)", 1, true), "classify_external = false leaves the tag out")
     H.contains(text, "Lua", "each language that found something gets a line")
     H.contains(text, "Python", "including python")
 
