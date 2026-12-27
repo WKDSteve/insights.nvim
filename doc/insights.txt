@@ -245,7 +245,7 @@ vim-plug: >
     --reverse / --no-reverse        summary first vs. files first
     --topn=N                        number of items in top-N lists
     --colwidth=N                    table column width
-    --file=PATH                     analyze a single file
+    --file=PATH                     analyze a single file (empty is an error)
     --current                       analyze the current buffer
 
   A file that cannot be read is reported as an error; no report is opened and

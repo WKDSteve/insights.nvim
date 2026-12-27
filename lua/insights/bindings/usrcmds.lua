@@ -231,7 +231,8 @@ end
 ---@internal
 ---Parse :Insights metrics flags + optional directory into an options table.
 ---@param args string[]
----@return table
+---@return table|nil opts  nil when a flag cannot be taken
+---@return string|nil err
 local function parse_metrics_args(args)
   local opts = {}
   for _, a in ipairs(args) do
@@ -286,7 +287,12 @@ local function parse_metrics_args(args)
         notify.warn(("Insights metrics: %s is not a number, ignoring"):format(a))
       end
     elseif a:match("^--file=") then
-      opts.single_file = typed_path(a:sub(8))
+      local file = typed_path(a:sub(8))
+      -- `run` takes an empty one for "no single file" and would analyze the whole project.
+      if file == "" then
+        return nil, "Insights metrics --file: no file given"
+      end
+      opts.single_file = file
     elseif not a:match("^%-") then
       opts.root = a
     end
@@ -302,7 +308,11 @@ local function handle_metrics(args)
     notify.warn("metrics feature is disabled (set metrics.enable = true in setup)")
     return
   end
-  local opts = parse_metrics_args(args)
+  local opts, err = parse_metrics_args(args)
+  if not opts then
+    notify.error(err)
+    return
+  end
   -- `--current` asks for one file. A buffer without a name has none, and `run` would take that for "no single file"
   -- and analyze the whole project.
   if vim.tbl_contains(args, "--current") and (opts.single_file or "") == "" then
