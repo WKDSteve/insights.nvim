@@ -10,9 +10,9 @@ local mkdirp = require("lib.nvim.fs.mkdirp")
 
 local fn = vim.fn
 
--- The exit status of the Unix listing command when `find` reported errors (an unreadable folder, say): what it could
--- list is on stdout all the same. Its other failures end with another status.
-local FIND_FAILED = 3
+-- The exit status of the listing command when `find` or `Get-ChildItem` reported errors (an unreadable folder, say):
+-- what it could list is on stdout all the same. Its other failures end with another status.
+local LIST_FAILED = 3
 
 ---@internal
 ---The lines of a listing.
@@ -27,18 +27,18 @@ local function listed(listing)
 end
 
 ---@internal
----What `find` complained about, in one line.
+---What `find` or `Get-ChildItem` complained about, in one line.
 ---@param stderr string|nil
 ---@return string
-local function find_error(stderr)
+local function list_error(stderr)
   local errors = {}
   for line in (stderr or ""):gmatch("[^\r\n]+") do
-    if line:find("find: ", 1, true) then
+    if line:find("find: ", 1, true) or line:find("Get-ChildItem: ", 1, true) then
       errors[#errors + 1] = line
     end
   end
   if #errors == 0 then
-    return "find reported an error"
+    return "the listing reported an error"
   elseif #errors == 1 then
     return errors[1]
   end
@@ -108,7 +108,7 @@ local function build_tree_cmd(cwd, exclude)
       .. "); rc=$?; printf '%s\\n' \"$out\" | sed -e "
       .. fn.shellescape("s#^" .. escaped_cwd .. "/##")
       .. ' | sort || exit 1; [ "$rc" -eq 0 ] || exit '
-      .. FIND_FAILED
+      .. LIST_FAILED
   end
 
   -- PowerShell
@@ -142,14 +142,21 @@ local function build_tree_cmd(cwd, exclude)
   local ps = {
     "$ErrorActionPreference='Stop'",
     "$cwd=[IO.Path]::GetFullPath(" .. q(cwd) .. ")",
-    "$files=Get-ChildItem -LiteralPath $cwd -Recurse -File -ErrorAction SilentlyContinue"
+    -- What it cannot list is left out without a word unless the errors are collected: they are reported at the end.
+    "$files=Get-ChildItem -LiteralPath $cwd -Recurse -File -ErrorAction SilentlyContinue -ErrorVariable failed"
       .. " | Select-Object -ExpandProperty FullName",
   }
   if #regexes > 0 then
     ps[#ps + 1] = "$rx=@(" .. table.concat(vim.tbl_map(q, regexes), ",") .. ")"
-    ps[#ps + 1] =
-      -- Below the project only for a pattern with a leading `*`, as on Unix above.
-      "$files=$files|Where-Object{ $f=$_; $l=$f.Substring($cwd.Length);" .. " foreach($r in $rx){ $s=if($r.StartsWith('.*')){$l}else{$f};" .. " if($s -match $r){return $false} }; $true }"
+    -- Whether the path `$f` stays. Below the project only for a pattern with a leading `*`, as on Unix above.
+    local stays = "$l=$f.Substring($cwd.Length); foreach($r in $rx){ $s=if($r.StartsWith('.*')){$l}else{$f};"
+      .. " if($s -match $r){return $false} }; $true"
+    ps[#ps + 1] = "$files=$files|Where-Object{ $f=$_; " .. stays .. " }"
+    -- A folder that could not be listed and whose files are all excluded leaves nothing out of the tree.
+    ps[#ps + 1] = "$failed=@($failed|Where-Object{ $f=[string]$_.TargetObject+'\\';"
+      .. " if($f.Length -le $cwd.Length){return $true}; "
+      .. stays
+      .. " })"
   end
   ps[#ps + 1] =
     "$rel=$files|ForEach-Object{ $_.Substring($cwd.Length+1) -replace '\\\\','/' }|Sort-Object"
@@ -159,6 +166,12 @@ local function build_tree_cmd(cwd, exclude)
   ps[#ps + 1] = "$rel|ForEach-Object{ $b=[Text.Encoding]::UTF8.GetBytes($_+[char]10);"
     .. " $out.Write($b,0,$b.Length) }"
   ps[#ps + 1] = "$out.Flush()"
+  -- As `find` on Unix: the complaints on stderr, and a status of its own.
+  ps[#ps + 1] = "if($failed.Count){ $err=[Console]::OpenStandardError(); $failed|ForEach-Object{"
+    .. " $b=[Text.Encoding]::UTF8.GetBytes('Get-ChildItem: '+($_.Exception.Message -replace '\\s+',' ').Trim()+[char]10);"
+    .. " $err.Write($b,0,$b.Length) }; $err.Flush(); exit "
+    .. LIST_FAILED
+    .. " }"
   return table.concat(ps, "; ")
 end
 
@@ -193,8 +206,8 @@ function M.write_tree(callback)
 
   platform.run_shell(cmd, function(success, listing, stderr, code)
     local lines = listed(listing)
-    -- A list that lacks what `find` could not read is still written, but not announced as the tree.
-    local partial = code == FIND_FAILED and #lines > 0
+    -- A list that lacks what could not be read is still written, but not announced as the tree.
+    local partial = code == LIST_FAILED and #lines > 0
     if not success and not partial then
       local would_be = names.path(outdir, outfile_fmt, cwd)
       callback(false, "tree write failed: " .. (stderr or ""), would_be)
@@ -214,7 +227,7 @@ function M.write_tree(callback)
     if partial then
       callback(
         false,
-        ("tree written, but incomplete: %s (%s)"):format(out, find_error(stderr)),
+        ("tree written, but incomplete: %s (%s)"):format(out, list_error(stderr)),
         out
       )
       return
@@ -240,8 +253,8 @@ function M.count_files(callback)
   local cmd = build_tree_cmd(cwd, cfg.exclude_patterns)
   platform.run_shell(cmd, function(success, out, stderr, code)
     local n = #listed(out)
-    if code == FIND_FAILED and n > 0 then
-      callback(false, ("files: %d, incomplete (%s)"):format(n, find_error(stderr)), n)
+    if code == LIST_FAILED and n > 0 then
+      callback(false, ("files: %d, incomplete (%s)"):format(n, list_error(stderr)), n)
       return
     end
     if not success then
