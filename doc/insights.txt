@@ -249,7 +249,8 @@ vim-plug: >
     --current                       analyze the current buffer
 
   A file that cannot be read is reported as an error; no report is opened and
-  the output file is left as it was.
+  the output file is left as it was. `--current` in a buffer without a name
+  only says so.
 
   Directories named `.git`, `node_modules`, `.cache`, `debuglog`, and `docs`
   are skipped (matched as whole path segments below the analyzed root).
