@@ -55,7 +55,8 @@ return {
       note = "and the listing says the same",
     },
     { lua = [[_G.forget()]] },
-    { keys = ":Insights compress<CR>" },
+    -- `!`: without it the archive that is there now is asked about first
+    { keys = ":Insights! compress<CR>" },
     { wait = [[_G.noted("compressed →")]], timeout = 20000, note = "packed a second time" },
     {
       expect = [[_G.entries() == "a.txt bare/ compressed/mine.txt link/c.txt sub/b.txt x.git/keep"]],
