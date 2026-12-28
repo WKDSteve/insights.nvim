@@ -143,7 +143,7 @@ function M.render(dot_source, out_png, layout, on_done)
   end
 
   vim.system(
-    { layout, "-Tpng", "-o", out_png },
+    require("insights.util.start_argv")({ layout, "-Tpng", "-o", out_png }),
     { stdin = dot_source, text = true },
     function(result)
       -- vim.system callbacks run off the main loop; the caller notifies and

@@ -89,7 +89,9 @@ function M.kill_tree(pid)
   if require("insights.util.platform").is_windows() then
     -- Windows has no process groups to signal; taskkill /T walks the tree.
     local ok, res = pcall(function()
-      return vim.system({ "taskkill", "/PID", tostring(pid), "/T", "/F" }, { text = true }):wait()
+      local argv =
+        require("insights.util.start_argv")({ "taskkill", "/PID", tostring(pid), "/T", "/F" })
+      return vim.system(argv, { text = true }):wait()
     end)
     if ok and res and res.code == 0 then
       return true
@@ -221,7 +223,7 @@ function M.kill_tree_async(pid, on_done)
   end
   local started = pcall(
     vim.system,
-    { "taskkill", "/PID", tostring(pid), "/T", "/F" },
+    require("insights.util.start_argv")({ "taskkill", "/PID", tostring(pid), "/T", "/F" }),
     { text = true, timeout = 10000 },
     function(res)
       -- taskkill unavailable, refused or timed out: at least the process itself.

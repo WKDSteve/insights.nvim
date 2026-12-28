@@ -154,7 +154,7 @@ end
 ---@return string[], integer
 function M.exec_sync(cmd)
   local result = nil
-  local proc = vim.system(cmd, { text = true }, function(res)
+  local proc = vim.system(require("insights.util.start_argv")(cmd), { text = true }, function(res)
     result = res
   end)
 
@@ -186,7 +186,8 @@ end
 function M.exec_async(cmd, cb)
   local proc
   local ok = pcall(function()
-    proc = vim.system(cmd, { text = true, timeout = timeout_ms() }, function(res)
+    local argv = require("insights.util.start_argv")(cmd)
+    proc = vim.system(argv, { text = true, timeout = timeout_ms() }, function(res)
       local code = exit_code(res)
       local stdout = res.stdout
       vim.schedule(function()

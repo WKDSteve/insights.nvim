@@ -80,7 +80,8 @@ return function(H)
     windows = true
     spawned, killed.code, signalled = {}, 0, {}
     H.ok(devserver.kill_tree(4242), "a kill that works reports true")
-    H.eq(spawned[1][1], "taskkill", "using taskkill on Windows")
+    -- the program may come with its folder in front (insights.util.start_argv)
+    H.ok(spawned[1][1]:lower():find("taskkill", 1, true), "using taskkill on Windows")
     H.ok(vim.tbl_contains(spawned[1], "/T"), "with /T so the whole tree goes")
     H.ok(vim.tbl_contains(spawned[1], "4242"), "for the recorded pid")
     H.eq(#spawned, 1, "and no fallback when the first attempt works")
