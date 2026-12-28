@@ -186,7 +186,7 @@ require("insights").setup({
       -- audit = { "DiagnosticHint", "Type", "#00BFA5" },  a highlight group's fg, or a literal
     },
     search = {
-      ui               = "auto",      -- snacks > telescope > fzf > qf; or name one
+      ui               = "auto",      -- engine of pickers.nvim, else snacks > telescope > fzf > qf; or name one
       pattern          = "\\b(KEYWORDS)\\b", -- PCRE2; KEYWORDS = the word alternation
       extensions       = {},          -- {} = every file rg would search
       exclude_patterns = { ".git/", "node_modules/", ".cache/", "build/", "dist/", "target/" },

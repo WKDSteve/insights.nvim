@@ -177,7 +177,7 @@ vim-plug: >
   [ui]       telescope   Open in telescope.nvim.
              fzf         Open in fzf-lua.
              scratch     Open in a read-only scratch buffer.
-             (unset)     Auto-detect: telescope → fzf → scratch.
+             (unset)     Auto-detect: engine of pickers.nvim, else telescope → fzf → scratch.
 
   rebuild    Force a cache rebuild before opening the picker.
              (Only applies to `functions` in the `cwd` scope; a buffer scan and
@@ -656,7 +656,8 @@ vim-plug: >
   their aliases) across the tree in one ripgrep pass. A UI name picks where
   the report goes; any other token is a keyword or alias and narrows the
   scan. Tokens go in any order. Without a UI token `todos.search.ui` decides
-  ("auto": snacks, telescope, fzf-lua, else the quickfix list).
+  ("auto": the engine of pickers.nvim, else snacks, telescope,
+  fzf-lua, else the quickfix list).
 
   Keywords match as whole words, case-sensitively, without needing a colon.
   The report cannot tell whether a hit is inside a comment; the in-buffer

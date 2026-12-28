@@ -381,6 +381,18 @@ function M.scan_async(opts, cb)
   end)
 end
 
+---`order` with the engine set in pickers.nvim in front, when this plugin has a list for it
+---(`lib.nvim.pick.auto`; a lib.nvim without it keeps the order of this plugin).
+---@param order string[]
+---@return string[]
+local function auto_order(order)
+  local has_pick, pick = pcall(require, "lib.nvim.pick")
+  if has_pick and type(pick.auto) == "function" then
+    return pick.auto(order, { listed = true })
+  end
+  return order
+end
+
 ---Whichever UI is actually available, best first.
 ---@return string
 function M.default_ui()
@@ -389,14 +401,11 @@ function M.default_ui()
   if wanted ~= "auto" then
     return wanted
   end
-  if package.loaded["snacks"] or pcall(require, "snacks") then
-    return "snacks"
-  end
-  if pcall(require, "telescope") then
-    return "telescope"
-  end
-  if pcall(require, "fzf-lua") then
-    return "fzf"
+  -- "auto": the engine set in pickers.nvim first, else this order
+  for _, engine in ipairs(auto_order({ "snacks", "telescope", "fzf-lua" })) do
+    if pcall(require, engine) then
+      return engine == "fzf-lua" and "fzf" or engine
+    end
   end
   return "qf"
 end

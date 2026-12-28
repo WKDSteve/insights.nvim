@@ -140,9 +140,29 @@ function M.register_ui(backend)
   M.UIS[#M.UIS + 1] = backend.name
 end
 
----Whichever picker is actually installed, best first.
+---`order` with the engine set in pickers.nvim in front, when this plugin has a list for it
+---(`lib.nvim.pick.auto`; a lib.nvim without it keeps the order of this plugin).
+---@param order string[]
+---@return string[]
+local function auto_order(order)
+  local has_pick, pick = pcall(require, "lib.nvim.pick")
+  if has_pick and type(pick.auto) == "function" then
+    return pick.auto(order, { listed = true })
+  end
+  return order
+end
+
+---Whichever picker is actually installed: the engine set in pickers.nvim first, else best first.
 ---@return string
 function M.default_ui()
+  for _, engine in ipairs(auto_order({ "telescope", "fzf-lua" })) do
+    local name = engine == "fzf-lua" and "fzf" or engine
+    for _, b in ipairs(UI_BACKENDS) do
+      if b.name == name and b.available() then
+        return name
+      end
+    end
+  end
   for _, b in ipairs(UI_BACKENDS) do
     if b.name ~= "scratch" and b.available() then
       return b.name

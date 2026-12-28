@@ -185,8 +185,8 @@ local defaults = {
     keywords = require("insights.todos.keywords").KEYWORDS,
     colors = require("insights.todos.keywords").COLORS,
     search = {
-      -- "auto" = snacks, then telescope, then fzf-lua, then the quickfix
-      -- list; or name one of those directly.
+      -- "auto" = the engine set in pickers.nvim, else snacks, then telescope,
+      -- then fzf-lua, then the quickfix list; or name one of those directly.
       ui = "auto",
       -- PCRE2, with KEYWORDS replaced by the alternation of every known
       -- word. No colon: half the annotations in the wild have none.
