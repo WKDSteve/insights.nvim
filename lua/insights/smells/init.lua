@@ -55,6 +55,7 @@ function M.magic_numbers(root)
       local lnum = 0
       for line in fd:lines() do
         lnum = lnum + 1
+        line = lnum == 1 and analyzer.without_bom(line) or line
         local stripped = vim.trim(line)
         if not vim.startswith(stripped, "--") then
           for _, p in ipairs(MAGIC_PATTERNS) do
@@ -203,6 +204,7 @@ function M.hardcoded_constants(root)
         local lnum = 0
         for line in fd:lines() do
           lnum = lnum + 1
+          line = lnum == 1 and analyzer.without_bom(line) or line
           local name, value = line:match("^local%s+([%a_][%w_]*)%s*=%s*(%d+)%s*$")
           if not name then
             name, value = line:match('^local%s+([%a_][%w_]*)%s*=%s*"([^"]*)"%s*$')

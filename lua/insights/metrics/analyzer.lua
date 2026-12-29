@@ -86,6 +86,13 @@ local function word_count(s)
   return n
 end
 
+---The first line of a file without its UTF-8 byte order mark (`io.lines` hands it over, `readfile` does not).
+---@param line string
+---@return string
+function M.without_bom(line)
+  return line:sub(1, 3) == "\239\187\191" and line:sub(4) or line
+end
+
 ---Analyze a single Lua file and return line/word statistics.
 ---@param filepath string
 ---@return table|nil   stats object (see create_empty_stats)
@@ -118,6 +125,9 @@ function M.analyze_file(filepath)
 
   for line in fh:lines() do
     st.total_lines = st.total_lines + 1
+    if st.total_lines == 1 then
+      line = M.without_bom(line)
+    end
     local trimmed = line:match("^%s*(.-)%s*$") or ""
 
     if trimmed == "" then
