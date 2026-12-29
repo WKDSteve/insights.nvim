@@ -10,41 +10,28 @@ local child_of_type = require("insights.util.ts_node").child_of_type
 local ts = vim.treesitter
 
 ---@internal
----Build full dot-path for nested table assignments like `state.win = {}`.
----@param node TSNode
----@param bufnr integer
----@return string|nil
-local function build_table_path(node, bufnr)
+---The full path of an assigned field, for `state.win = {}` the name `state.win`. What stands left of the
+---first dot and is no plain name (`f().x`, `t[1].x`) counts with its text, on one line.
+---@param node TSNode  a `dot_index_expression`
+---@param source integer|string  the buffer, or the text the tree was made from
+---@return string
+local function build_table_path(node, source)
   local parts = {}
-  local current = node
+  local current = node ---@type TSNode?
 
-  while current do
-    local t = current:type()
-    if t == "dot_index_expression" then
-      local field_node = current:field("field")[1]
-      if field_node then
-        table.insert(parts, 1, ts.get_node_text(field_node, bufnr))
-      end
-      local tbl_node = current:field("table")[1]
-      if tbl_node and tbl_node:type() == "identifier" then
-        table.insert(parts, 1, ts.get_node_text(tbl_node, bufnr))
-        break
-      end
-      current = tbl_node
-    elseif t == "identifier" then
-      table.insert(parts, 1, ts.get_node_text(current, bufnr))
-      break
-    else
-      -- `parent()` is nil at the root, and that is where the climb ends.
-      local up = current:parent()
-      if not up then
-        break
-      end
-      current = up
+  -- only ever down to the node left of the dot, so it ends
+  while current and current:type() == "dot_index_expression" do
+    local field_node = current:field("field")[1]
+    if field_node then
+      table.insert(parts, 1, ts.get_node_text(field_node, source))
     end
+    current = current:field("table")[1]
+  end
+  if current then
+    table.insert(parts, 1, (ts.get_node_text(current, source):gsub("%s+", " ")))
   end
 
-  return #parts > 0 and table.concat(parts, ".") or nil
+  return table.concat(parts, ".")
 end
 
 ---@internal

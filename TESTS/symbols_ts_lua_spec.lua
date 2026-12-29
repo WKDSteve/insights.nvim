@@ -178,6 +178,46 @@ return function(H)
     vim.api.nvim_buf_delete(buf, { force = true })
   end
 
+  -- ── ts_lua_tables: a field of something that is no plain name ────────────
+  -- Regression: `f().x = {}` sent the scanner round in a loop that never ended, and Neovim with it.
+  do
+    local buf = buffer({
+      "f().x = {}", -- 1
+      "t[1].x = {}", -- 2
+      'require("m").opts = {}', -- 3
+      "a.list[1].deep.er = {}", -- 4
+      "obj:get(", -- 5
+      "  1).y = {}", -- 6
+      "a.b = {}", -- 7
+      "a.b.c = {}", -- 8
+    })
+
+    -- A loop ends as an error here instead of holding the run up. The hook only fires in interpreted code.
+    local jit = require("jit")
+    jit.off()
+    debug.sethook(function()
+      error("the table scanner does not end")
+    end, "", 5e6)
+    local ok_call, matches = pcall(ts_tables.scan_buffer, buf)
+    debug.sethook()
+    jit.on()
+    vim.api.nvim_buf_delete(buf, { force = true })
+
+    H.ok(ok_call, "a field of a call or an index ends the scan: " .. tostring(matches))
+    local found = by_name(ok_call and matches or {})
+    for name, lnum in pairs({
+      ["f().x"] = 1,
+      ["t[1].x"] = 2,
+      ['require("m").opts'] = 3,
+      ["a.list[1].deep.er"] = 4,
+      ["obj:get( 1).y"] = 5,
+      ["a.b"] = 7,
+      ["a.b.c"] = 8,
+    }) do
+      H.eq(found[name] and found[name].lnum, lnum, name .. " is listed on its line")
+    end
+  end
+
   -- ── ts_lua_strings: string literals ──────────────────────────────────────
   do
     local buf = buffer({
