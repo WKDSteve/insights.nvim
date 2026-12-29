@@ -1,6 +1,6 @@
 -- TESTS/symbols_scan_cwd_spec.lua — what the three `scan_cwd` say and hand back: the wording of each scanner, the one
--- warning for files that could not be read, the path and the order of the matches, and that a scan asks the scanner's
--- own functions. What they find is symbols_ts_lua_spec.lua.
+-- warning for files that could not be read, the ignored folders, the path and the order of the matches, and that a scan
+-- asks the scanner's own functions. What they find is symbols_ts_lua_spec.lua.
 
 return function(H)
   if not pcall(vim.treesitter.get_string_parser, "", "lua") then
@@ -74,6 +74,37 @@ return function(H)
         end
       end
       H.eq(in_b, 1, c.name .. ": the file name is on the match of its file only")
+    end
+
+    -- What lies in an ignored folder is neither read nor counted. The walk of lib.nvim skips these folders on its own by
+    -- now, so it is replaced by one that lists them: what is left out here is left out by the scanners' own list. The
+    -- files are not on disk, one that is not left out shows as a file that could not be read.
+    local walker = require("lib.nvim.fs.collect_recursive")
+    for _, c in ipairs(cases) do
+      for _, ignored in ipairs({
+        "/.git/x.lua",
+        "/node_modules/x.lua",
+        "/.cache/x.lua",
+        "/build/x.lua",
+        "/dist/x.lua",
+        "/target/x.lua",
+        "/src/build/deep/x.lua",
+        "\\node_modules\\x.lua",
+      }) do
+        said = {}
+        local orig = walker.files_with_ext
+        walker.files_with_ext = function(root)
+          return { root .. ignored, root .. "/b.lua" }
+        end
+        local called, found = pcall(c.scanner.scan_cwd)
+        walker.files_with_ext = orig
+        local what = c.name .. " " .. ignored
+        H.ok(called, what .. ": does not raise")
+        H.eq(#said, 1, what .. ": the ignored file is not read")
+        H.contains(said[1], "scanning 1 Lua files", what .. ": and not counted")
+        H.eq(#found, 1, what .. ": the other file is scanned")
+        H.eq(found[1].name, c.first, what)
+      end
     end
 
     -- A broken parser fails on every file: one warning with the count and the first reason, not one per file.
