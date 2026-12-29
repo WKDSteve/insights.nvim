@@ -199,7 +199,8 @@ vim-plug: >
   ships one). They work on Lua files only.
   Picker keymaps (telescope / fzf):
     <Enter>   Jump to the symbol definition.
-    <C-p>     Toggle preview (telescope only).
+    The picker's own keys for a split, a tab and the quickfix list
+    open the symbol there.
 
   Scratch buffer keymaps:
     q / <Esc>   Close the buffer.
@@ -1253,15 +1254,18 @@ Force a specific picker by passing its name as an argument: >
 Telescope picker~
 
   Displays symbols as `path:line  [type] name`.
-  Default actions:
+  The file is previewed at the symbol. Default actions:
     <Enter>    edit file at symbol line
-    <C-p>      toggle file preview
+    <C-x>, <C-v>, <C-t>, <C-q>
+               split, vertical split, tab, quickfix list
 
                                              *insights-picker-fzf*
 fzf-lua picker~
 
-  Same display format. Default action:
+  Same display format and preview. Default actions:
     <Enter>    edit file at symbol line
+    <C-s>, <C-v>, <C-t>, <A-q>
+               split, vertical split, tab, quickfix list
 
                                           *insights-picker-scratch*
 Scratch buffer~

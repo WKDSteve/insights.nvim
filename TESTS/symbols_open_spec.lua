@@ -80,8 +80,7 @@ return function(H)
   -- leaking this spec's stub into every later spec's `require`.
   local replaced_modules = {
     "insights.symbols",
-    "insights.ui.fzf",
-    "insights.ui.telescope",
+    "insights.ui.pick",
     "insights.ui.scratch",
   }
   local saved = {}
@@ -135,14 +134,9 @@ return function(H)
       return answered
     end, 5)
   end
-  package.loaded["insights.ui.fzf"] = {
-    open = function(entries, title)
-      shown = { ui = "fzf", entries = entries, title = title }
-    end,
-  }
-  package.loaded["insights.ui.telescope"] = {
-    open = function(entries, title)
-      shown = { ui = "telescope", entries = entries, title = title }
+  package.loaded["insights.ui.pick"] = {
+    open = function(ui, entries, title)
+      shown = { ui = ui, entries = entries, title = title }
     end,
   }
   package.loaded["insights.ui.scratch"] = {

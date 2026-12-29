@@ -28,8 +28,7 @@ return function(H)
     "insights.symbols.ts_lua",
     "insights.symbols.ts_lua_tables",
     "insights.symbols.ts_lua_strings",
-    "insights.ui.fzf",
-    "insights.ui.telescope",
+    "insights.ui.pick",
     "insights.ui.scratch",
     "lib.nvim.progress",
   }

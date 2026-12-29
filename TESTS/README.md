@@ -124,8 +124,8 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `devserver_spec.lua` | the pattern match that decides whether a terminal job is a dev server, and the tracking ledger |
 | `devserver_extra_spec.lua` | `consider`/`ask`/`kill_all`/`chan_cmd`, and `kill_tree`'s fallback from the process group to the plain pid |
 | `ui_fileinfo_spec.lua` | the scratch buffer (keymaps, the `?` cheatsheet, the follow key, the sidebar guard), the file-info float, and the platform helpers |
-| `ui_fzf_spec.lua` | the fzf-lua adapter's "backend missing" guard, the entries-to-lines shape it hands `fzf.fzf_exec`, and its default action's own `path:line` parsing |
-| `ui_jump_spec.lua` | from a report line to the file, in the scratch view, fzf-lua and telescope: names with a colon, lines past the end, no selection, indented lines, line breaks |
+| `ui_jump_spec.lua` | from a report line to the file with the follow key of the scratch view: names with a colon, lines past the end, indented lines, line breaks |
+| `ui_pick_spec.lua` | the telescope and the fzf-lua list: what `lib.nvim.pick` is asked for, what a pick opens (also from another window and in a list brought back), and the message when the engine is not there |
 
 ### config and wiring
 
@@ -212,7 +212,8 @@ Found in a later re-audit, after the four above were already fixed:
    already was. Pinned in `health_init_spec.lua`.
 
 6. **`ui/fzf.lua`'s default action had the same colon blind spot as (1),
-   unfixed — fixed.** `sel[1]:match("^([^:]+):(%d+)")` stops at a Windows
+   unfixed — fixed.** (The module is gone: `ui/pick.lua` gets the entry itself
+   back and parses nothing.) `sel[1]:match("^([^:]+):(%d+)")` stops at a Windows
    drive letter's own colon, same as `symbols/parser.lua` and (until it was
    fixed alongside (1)) `ui/scratch.lua`'s follow key. `e.filename` here comes
    straight from rg's own output via `symbols/rg_index.lua`, so it hits this
@@ -220,8 +221,7 @@ Found in a later re-audit, after the four above were already fixed:
    nothing on Windows. This one was missed the first time because the whole
    `insights.ui.fzf` module is stubbed out everywhere it is *called*
    (`symbols_open_spec.lua`, `imports_report_spec.lua`); nothing exercised the
-   module's own body. Fixed the same way as (1), and now covered by its own
-   spec, `ui_fzf_spec.lua`.
+   module's own body. Fixed the same way as (1).
 
 7. **`symbols/ts_lua.lua`, `ts_lua_tables.lua` and `ts_lua_strings.lua`'s
    `scan_cwd` ignore list matched nothing on Windows — fixed.** All three carry
@@ -246,15 +246,10 @@ Found in a later re-audit, after the four above were already fixed:
 
 ## What is deliberately not here
 
-- **`ui/telescope.lua` beyond its "backend missing" guard.** A single call
-  into a picker that is not a dependency of this plugin and is not checked out
-  in CI, whose action reads `sel.filename`/`sel.lnum` straight off telescope's
-  own selection struct — no parsing of its own, so no branch here worth a
-  fixture. The entry shape it is handed is pinned where it is built, in
-  `symbols_open_spec.lua` and `imports_report_spec.lua`. (`ui/fzf.lua` looked
-  the same at a glance, but its default action parses `path:line` back out of
-  a display string by hand; that turned out to have its own bug, #6 above, and
-  now has its own spec, `ui_fzf_spec.lua`.)
+- **The engines of `ui/pick.lua`.** telescope.nvim and fzf-lua are not checked
+  out in CI; `ui_pick_spec.lua` answers through the stand-in of `lib.nvim.pick`,
+  and `sheets/insights-pickers.sheet.lua` opens the real ones where they are
+  installed. Their adapters are tested in lib.nvim.
 - **`config/@types/init.lua`.** `---@meta` annotations; no runtime code.
 - **`plugin/insights.lua`.** A three-line `vim.g.loaded_insights` guard with no
   branch worth a fixture.

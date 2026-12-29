@@ -995,12 +995,7 @@ local function present(data, filters, ui, asked)
     if not require("insights.ui.asked").still_there(asked, title, command .. " " .. ui) then
       return
     end
-    local picker_entries = to_picker_entries(entries)
-    if ui == "fzf" then
-      require("insights.ui.fzf").open(picker_entries, title)
-    else
-      require("insights.ui.telescope").open(picker_entries, title)
-    end
+    require("insights.ui.pick").open(ui, to_picker_entries(entries), title)
     return
   end
 

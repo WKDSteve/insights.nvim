@@ -6,15 +6,7 @@
 -- before the first require. What it is used for -- the `?` cheatsheet -- is
 -- then capturable as data rather than a window.
 --
--- The picker adapters `ui/fzf.lua` and `ui/telescope.lua` are not covered
--- here. `ui/fzf.lua` has its own spec (`ui_fzf_spec.lua`): unlike telescope's
--- adapter, it parses `path:line` back out of a display string in its default
--- action, which is exactly the kind of logic this suite exists to check.
--- `ui/telescope.lua` stays uncovered beyond its "backend missing" guard: its
--- action reads `sel.filename`/`sel.lnum` off telescope's own selection
--- struct, no string parsing of its own, so there is no branch here worth a
--- fixture. Both adapters' entry shape is pinned where it is built
--- (`symbols_open_spec`, `imports_report_spec`).
+-- The telescope and fzf-lua lists (`ui/pick.lua`) have a spec of their own (`ui_pick_spec.lua`).
 
 return function(H)
   local config = require("insights.config")
@@ -208,22 +200,6 @@ return function(H)
       vim.cmd("silent! %bwipeout!")
       vim.cmd("only")
       package.loaded["ui.kit"] = no_kit
-    end
-
-    -- ── the picker adapters' one testable branch ──────────────────────────
-    local fzf = require("insights.ui.fzf")
-    local telescope = require("insights.ui.telescope")
-    if not pcall(require, "fzf-lua") then
-      H.ok(
-        pcall(fzf.open, { { filename = "a.lua", lnum = 1 } }, "T"),
-        "without fzf-lua the adapter reports and returns rather than raising"
-      )
-    end
-    if not pcall(require, "telescope.pickers") then
-      H.ok(
-        pcall(telescope.open, { { filename = "a.lua", lnum = 1 } }, "T"),
-        "and the telescope adapter does the same without telescope.nvim"
-      )
     end
 
     -- ── util.platform ──────────────────────────────────────────────────────

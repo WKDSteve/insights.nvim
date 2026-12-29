@@ -483,12 +483,12 @@ function M.show(entries, ui, title, asked, command)
     end
   elseif ui == "telescope" and pcall(require, "telescope") then
     if may_open() then
-      require("insights.ui.telescope").open(entries, title)
+      require("insights.ui.pick").open("telescope", entries, title)
     end
     return
   elseif ui == "fzf" and pcall(require, "fzf-lua") then
     if may_open() then
-      require("insights.ui.fzf").open(entries, title)
+      require("insights.ui.pick").open("fzf", entries, title)
     end
     return
   elseif ui == "scratch" then

@@ -78,12 +78,13 @@ Configurable under `ui.close_keys` (list), shared with the scratch buffer.
 |-----|------------|--------|
 | `q`, `<Esc>` | `ui.close_keys` | Close the file info float |
 
-### Buffer-local — symbol picker (telescope)
+### Buffer-local — symbol, import and todo picker (telescope, fzf-lua)
 
 | Key | Mode | Action |
 |-----|------|--------|
-| `<CR>` | i, n | Jump to the symbol (telescope's select key) |
-| `<C-p>` | i, n | Toggle the preview |
+| `<CR>` | i, n | Jump to the entry |
+
+The picker's own keys for a split, a vertical split, a tab and the quickfix list open the entry there.
 
 ---
 
