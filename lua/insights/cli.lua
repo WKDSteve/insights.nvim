@@ -186,7 +186,7 @@ end
 ---@param root string
 ---@return Insights.Cli.Result
 local function run_scan(opts, root)
-  if vim.fn.executable("rg") ~= 1 then
+  if not require("insights.util.installed")("rg") then
     return { err = "ripgrep (rg) not found on PATH: the symbol index is built with it", code = 3 }
   end
   local entries, _, failure = require("insights.symbols").get("cwd", opts.rebuild)
@@ -291,7 +291,7 @@ end
 ---@param root string
 ---@return Insights.Cli.Result
 local function run_todos(opts, root)
-  if vim.fn.executable("rg") ~= 1 then
+  if not require("insights.util.installed")("rg") then
     return { err = "ripgrep (rg) not found on PATH: the annotation scan uses it", code = 3 }
   end
   local entries, err =
@@ -364,10 +364,13 @@ local function unimported_files(root)
       files[#files + 1] = path
     end
   end
-  if vim.fn.executable("rg") == 1 then
-    local res = vim
-      .system({ "rg", "--files", require("insights.scan.rg").NO_CONFIG }, { cwd = root, text = true })
-      :wait()
+  if require("insights.util.installed")("rg") then
+    local argv = require("insights.util.start_argv")({
+      "rg",
+      "--files",
+      require("insights.scan.rg").NO_CONFIG,
+    })
+    local res = vim.system(argv, { cwd = root, text = true }):wait()
     -- a process a signal ended is `code = 0, signal = N` with half the list: walk the tree instead
     if (res.signal or 0) == 0 and (res.code == 0 or res.code == 1) then
       for line in (res.stdout or ""):gmatch("[^\r\n]+") do

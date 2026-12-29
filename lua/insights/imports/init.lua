@@ -122,7 +122,7 @@ end
 ---@param mods table[]
 ---@return string[]|nil
 local function prefilter_cmd(cwd, mods)
-  if vim.fn.executable("rg") ~= 1 then
+  if not require("insights.util.installed")("rg") then
     return nil
   end
   local cmd = { "rg", "--files-with-matches", "--no-heading", "--pcre2", rg.NO_CONFIG }
