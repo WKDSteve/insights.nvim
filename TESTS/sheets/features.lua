@@ -84,6 +84,7 @@ return {
     },
     docs = "docs/FEATURES/AUTOMATION.md",
   },
+  -- No feature sheet: needs hover.nvim; TESTS/hover_spec.lua runs headless.
   {
     id = "insights.hover",
     title = "hover.nvim's float names who imports the module under the cursor, from a scan that already ran",
