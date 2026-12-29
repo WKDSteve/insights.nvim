@@ -34,7 +34,7 @@ local UI_BACKENDS = {
     end,
     open = function(entries, title, asked, command)
       if require("insights.ui.asked").still_there(asked, title, command) then
-        require("insights.ui.telescope").open(entries, title)
+        require("insights.ui.pick").open("telescope", entries, title)
       end
     end,
   },
@@ -45,7 +45,7 @@ local UI_BACKENDS = {
     end,
     open = function(entries, title, asked, command)
       if require("insights.ui.asked").still_there(asked, title, command) then
-        require("insights.ui.fzf").open(entries, title)
+        require("insights.ui.pick").open("fzf", entries, title)
       end
     end,
   },

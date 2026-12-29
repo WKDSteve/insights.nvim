@@ -16,8 +16,8 @@ buffer-scoped.
 ```
 
 `tables`/`strings` require a Tree-sitter `lua` parser (Neovim ships one). In the
-picker: `<Enter>` jumps to definition, `<C-p>` toggles preview (telescope),
-`gf` follows `path:line` in the scratch view.
+picker: `<Enter>` jumps to definition, the picker's own keys open it in a split, a
+tab or the quickfix list; `gf` follows `path:line` in the scratch view.
 
 - **Module:** `symbols/open.lua` (the single dispatch both the command and
   the keymaps go through -- scope/type/UI resolution, the empty-result guard,

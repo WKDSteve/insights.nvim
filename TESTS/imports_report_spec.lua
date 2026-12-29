@@ -22,8 +22,7 @@ return function(H)
   local original_cwd = vim.fn.getcwd()
   local real_executable = vim.fn.executable
   local real_scratch = package.loaded["insights.ui.scratch"]
-  local real_fzf = package.loaded["insights.ui.fzf"]
-  local real_telescope = package.loaded["insights.ui.telescope"]
+  local real_pick = package.loaded["insights.ui.pick"]
 
   ---@param rel string
   ---@param lines string[]
@@ -56,14 +55,9 @@ return function(H)
       return 1
     end,
   }
-  package.loaded["insights.ui.fzf"] = {
-    open = function(entries, title)
-      shown = { picker = "fzf", entries = entries, title = title }
-    end,
-  }
-  package.loaded["insights.ui.telescope"] = {
-    open = function(entries, title)
-      shown = { picker = "telescope", entries = entries, title = title }
+  package.loaded["insights.ui.pick"] = {
+    open = function(ui, entries, title)
+      shown = { picker = ui, entries = entries, title = title }
     end,
   }
 
@@ -500,8 +494,7 @@ return function(H)
   vim.fn.executable = real_executable
   vim.fn.chdir(original_cwd)
   package.loaded["insights.ui.scratch"] = real_scratch
-  package.loaded["insights.ui.fzf"] = real_fzf
-  package.loaded["insights.ui.telescope"] = real_telescope
+  package.loaded["insights.ui.pick"] = real_pick
   config.setup({})
   index.forget()
   cleanup()

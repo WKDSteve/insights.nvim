@@ -1,71 +1,10 @@
--- TESTS/ui_jump_spec.lua -- from a line of a report to the place in the file: the follow key of the scratch view and
--- the default actions of the fzf-lua and telescope pickers (both replaced by stand-ins that capture the action).
+-- TESTS/ui_jump_spec.lua -- from a line of a report to the place in the file: the follow key of the scratch view. What a
+-- pick in a picker opens is in ui_pick_spec.lua.
 
 return function(H)
   local config = require("insights.config")
   config.setup({})
   local scratch = require("insights.ui.scratch")
-  local real = {}
-  for _, name in ipairs({
-    "fzf-lua",
-    "telescope.pickers",
-    "telescope.finders",
-    "telescope.config",
-    "telescope.actions",
-    "telescope.actions.state",
-    "telescope.actions.layout",
-  }) do
-    real[name] = package.loaded[name] or false
-  end
-
-  local fzf_opts, fzf_lines
-  package.loaded["fzf-lua"] = {
-    fzf_exec = function(lines, opts)
-      fzf_lines, fzf_opts = lines, opts
-    end,
-  }
-  local selected, select_default, finder
-  package.loaded["telescope.pickers"] = {
-    new = function(_, opts)
-      finder = opts.finder
-      return {
-        find = function()
-          opts.attach_mappings(1, function() end)
-        end,
-      }
-    end,
-  }
-  package.loaded["telescope.finders"] = {
-    new_table = function(opts)
-      return opts
-    end,
-  }
-  package.loaded["telescope.config"] = { values = { generic_sorter = function() end } }
-  package.loaded["telescope.actions"] = {
-    close = function() end,
-    select_default = {
-      replace = function(_, fn)
-        select_default = fn
-      end,
-    },
-  }
-  package.loaded["telescope.actions.state"] = {
-    get_current_picker = function()
-      return {
-        get_selection = function()
-          return selected
-        end,
-      }
-    end,
-    -- one global for all pickers: the entry of the last one, still there before this list is
-    get_selected_entry = function()
-      return { filename = "last picker.lua", lnum = 1 }
-    end,
-  }
-  package.loaded["telescope.actions.layout"] = {}
-
-  local fzf = require("insights.ui.fzf")
-  local telescope = require("insights.ui.telescope")
   local dir, cleanup = H.fixture("ui-jump")
   dir = vim.fn.fnamemodify(dir, ":p"):gsub("\\", "/"):gsub("/$", "")
 
@@ -101,39 +40,12 @@ return function(H)
       follow(colon .. ":2  [local] x")
       H.eq(select(1, here()), colon, "the follow key opens a file with a colon in its name")
       H.eq(select(2, here()), 2, "at the line")
-      vim.cmd("silent! %bwipeout!")
-      fzf.open({ { filename = colon, lnum = 3, func_type = "local", name = "x" } }, "t")
-      fzf_opts.actions.default({ fzf_lines[1] })
-      H.eq(select(1, here()), colon, "and so does the fzf action")
-      H.eq(select(2, here()), 3, "at the line")
     end
 
     -- The file got shorter since the scan (a cached index): its last line, not an error.
     local ok_follow, follow_err = follow(plain .. ":99  [local] x")
     H.ok(ok_follow, "the follow key does not raise past the end: " .. tostring(follow_err))
     H.eq(select(2, here()), 3, "it goes to the last line")
-    local entry = { filename = plain, lnum = 99, func_type = "local", name = "x" }
-    vim.cmd("silent! %bwipeout!")
-    fzf.open({ entry }, "t")
-    local ok_fzf, fzf_err = pcall(fzf_opts.actions.default, { fzf_lines[1] })
-    H.ok(ok_fzf, "nor the fzf action: " .. tostring(fzf_err))
-    H.eq(select(2, here()), 3, "with the same line")
-    vim.cmd("silent! %bwipeout!")
-    telescope.open({ entry }, "t")
-    selected = nil
-    select_default()
-    H.eq(select(1, here()), "", "an early <CR> does not open the entry of the last picker")
-    selected = finder.entry_maker(entry)
-    local ok_tele, tele_err = pcall(select_default)
-    H.ok(ok_tele, "nor the telescope one: " .. tostring(tele_err))
-    H.eq(select(2, here()), 3, "with the same line")
-
-    -- <CR> with nothing matching the prompt: no entry is selected.
-    selected = nil
-    local ok_none, none_err = pcall(select_default)
-    H.ok(ok_none, "telescope: nothing selected is not an error: " .. tostring(none_err))
-    local ok_empty, empty_err = pcall(fzf_opts.actions.default, {})
-    H.ok(ok_empty, "fzf: neither: " .. tostring(empty_err))
 
     -- `:Insights smells` indents its lines, and its paths are relative to the folder it was given.
     follow("   " .. plain .. ":2   defer      500    vim.defer_fn(f, 500)")
@@ -162,15 +74,8 @@ return function(H)
     H.ok(ok_long, "the scratch view opens: " .. tostring(long_err))
     H.eq(#long_err, 2, "one line per entry")
     H.contains(long_err[1], "[[ a\\n  b\\nc ]]", "with the line breaks shown")
-    fzf.open({ long }, "t")
-    H.falsy(fzf_lines[1]:find("\n", 1, true), "fzf gets one line for it")
-    telescope.open({ long }, "t")
-    H.falsy(finder.entry_maker(long).display:find("\n", 1, true), "and so does telescope")
   end)
 
-  for name, mod in pairs(real) do
-    package.loaded[name] = mod or nil
-  end
   vim.cmd("silent! %bwipeout!")
   cleanup()
   if not ok_body then

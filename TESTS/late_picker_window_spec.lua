@@ -8,7 +8,7 @@ return function(H)
   local symbols = require("insights.symbols")
   config.setup({ imports = { output_file = "" } })
 
-  local names = { "telescope", "fzf-lua", "insights.ui.telescope", "insights.ui.fzf" }
+  local names = { "telescope", "fzf-lua", "insights.ui.pick" }
   local real = { notify = vim.notify, scan = imports.scan_cwd_async, get = symbols.get_async }
   local loaded = {}
   for _, name in ipairs(names) do
@@ -17,13 +17,11 @@ return function(H)
 
   local opened, said, answer
   package.loaded["telescope"], package.loaded["fzf-lua"] = {}, {}
-  for _, ui in ipairs({ "telescope", "fzf" }) do
-    package.loaded["insights.ui." .. ui] = {
-      open = function()
-        opened[#opened + 1] = ui
-      end,
-    }
-  end
+  package.loaded["insights.ui.pick"] = {
+    open = function(ui)
+      opened[#opened + 1] = ui
+    end,
+  }
 
   local ok, err = pcall(function()
     vim.notify = function(msg)

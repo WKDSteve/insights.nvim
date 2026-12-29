@@ -50,8 +50,7 @@ lua/insights/
     highlight.lua       in-buffer half: colour the keyword and its comment, glyph in the sign column (visible lines only)
     keywords.lua        shipped keyword table and colour categories
   ui/
-    telescope.lua       telescope entry_maker + picker
-    fzf.lua             fzf-lua picker
+    pick.lua            the telescope and the fzf-lua list, both through lib.nvim.pick
     scratch.lua         read-only scratch buffer display
     jump.lua            parse and follow a path:line
     asked.lua           keeps a late result from opening over the window gone to

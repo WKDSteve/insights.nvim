@@ -7,7 +7,7 @@ return function(H)
   local todos = require("insights.todos")
   config.setup({})
 
-  local names = { "telescope", "fzf-lua", "snacks", "insights.ui.telescope", "insights.ui.fzf" }
+  local names = { "telescope", "fzf-lua", "snacks", "insights.ui.pick" }
   local real = { notify = vim.notify, scan = todos.scan_async, mode = api.nvim_get_mode }
   local loaded = {}
   for _, name in ipairs(names) do
@@ -16,13 +16,11 @@ return function(H)
 
   local opened, said, answer = {}, {}, nil
   package.loaded["telescope"], package.loaded["fzf-lua"] = {}, {}
-  for _, ui in ipairs({ "telescope", "fzf" }) do
-    package.loaded["insights.ui." .. ui] = {
-      open = function()
-        opened[#opened + 1] = { ui = ui, win = api.nvim_get_current_win() }
-      end,
-    }
-  end
+  package.loaded["insights.ui.pick"] = {
+    open = function(ui)
+      opened[#opened + 1] = { ui = ui, win = api.nvim_get_current_win() }
+    end,
+  }
   package.loaded["snacks"] = {
     picker = {
       pick = function()

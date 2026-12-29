@@ -56,7 +56,7 @@ In the picker:
 | Key | Action |
 |-----|--------|
 | `<Enter>` | Jump to definition |
-| `<C-p>` | Toggle preview (telescope) |
+| the picker's keys for a split, a tab, the quickfix list | Open the entry there (telescope, fzf-lua) |
 | `q` / `<Esc>` | Close (scratch buffer) |
 | `gf` | Follow path:line in scratch buffer |
 
