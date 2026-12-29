@@ -90,6 +90,7 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `scan_ripgreprc_spec.lua` | that the user's `RIPGREP_CONFIG_PATH` changes none of the four rg commands (the real rg runs) |
 | `scan_cache_spec.lua` | the on-disk JSON cache and every invalidation reason (version, cwd, TTL, source mtime) |
 | `symbols_ts_lua_spec.lua` | the three Tree-sitter Lua scanners — functions, tables, strings — against real buffers |
+| `symbols_scan_cwd_spec.lua` | what the three scanners share in `scan_cwd`: the messages, the ignored folders, the one warning for files that could not be scanned |
 | `symbols_index_spec.lua` | `rg_index.build`/`get`/`rebuild` against a fake ripgrep and an in-memory cache, plus `insights.symbols`' scope/type dispatch |
 | `symbols_cache_build_spec.lua` | what an index build may leave in the real cache: nothing after a killed pass, the right project after a `:cd`, and no stale file |
 | `symbols_open_spec.lua` | the keymap-config normaliser, and which scanner and UI adapter each `open()` option reaches |
@@ -181,9 +182,8 @@ stayed on as regression guards.
    *children*, not as named fields, so both calls always returned an empty
    list. With `symbols.use_treesitter_for_lua = true`, a module written as
    `M.foo = function() … end` used to contribute no symbols at all. The module
-   now carries its own `child_of_type` helper, the same one
-   `imports/ts_requires.lua`/`imports/definition.lua` already used for the
-   same reason. Pinned in `symbols_ts_lua_spec.lua`.
+   now reads them with `child_of_type` (`util/ts_node.lua`), as
+   `imports/ts_requires.lua`/`imports/definition.lua` do for the same reason. Pinned in `symbols_ts_lua_spec.lua`.
 
 3. **`symbols/ts_lua_tables.lua` never prefixed a nested table field — fixed.**
    Same root cause, second call site: `par:field("variable_list")[1]` was

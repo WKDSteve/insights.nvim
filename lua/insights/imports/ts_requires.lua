@@ -6,6 +6,8 @@
 --- never matched — unlike the line/regex backend in imports/init.lua.
 local M = {}
 
+local child_of_type = require("insights.util.ts_node").child_of_type
+
 local api = vim.api
 local ts = vim.treesitter
 
@@ -47,22 +49,6 @@ local function trailing_field(call, src)
     local f = p:field("field")[1] or p:field("method")[1]
     if f then
       return ts.get_node_text(f, src)
-    end
-  end
-  return nil
-end
-
----@internal
---- First named child of `node` with the given type, or nil.
----@param node TSNode
----@param type_name string
----@return TSNode|nil
-local function child_of_type(node, type_name)
-  for i = 0, node:named_child_count() - 1 do
-    -- `assert` rather than a guard: an index below the count names a child.
-    local ch = assert(node:named_child(i))
-    if ch:type() == type_name then
-      return ch
     end
   end
   return nil
