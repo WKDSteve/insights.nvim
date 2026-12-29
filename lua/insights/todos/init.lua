@@ -303,7 +303,7 @@ local function collect(lines, words)
     for _, line in ipairs(lines) do
       local hit = M.parse_vimgrep(line)
       local key = hit and (hit.filename .. ":" .. hit.lnum)
-      if hit and not seen[key] then
+      if hit and key and not seen[key] then
         seen[key] = true
         local s, e = re:match_str(hit.text)
         local word = s and hit.text:sub(s + 1, e) or nil
@@ -528,8 +528,13 @@ local function anchor(entries, root)
   end
 end
 
+---@class Insights.Todos.OpenOpts
+---@field keywords? string[]
+---@field ui? string
+---@field cwd? string
+
 ---@internal
----@param opts { keywords?: string[], ui?: string, cwd?: string }
+---@param opts Insights.Todos.OpenOpts
 ---@param entries Insights.Todos.Entry[]
 ---@param err string|nil
 ---@param asked Insights.Scratch.Asked
@@ -562,7 +567,7 @@ end
 ---Returns at once; the report appears when rg is through. A second call while
 ---one is running stops it, and only the newest scan reports. The focus stays
 ---where the user is by then (see `M.show`).
----@param opts { keywords?: string[], ui?: string, cwd?: string }|nil
+---@param opts Insights.Todos.OpenOpts|nil
 ---@param on_done fun(count: integer)|nil  after the report; not called for a superseded scan
 function M.open(opts, on_done)
   opts = opts or {}

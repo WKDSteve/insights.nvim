@@ -293,7 +293,7 @@ local function ts_in_comment(bufnr, row, col, parser)
     ignore_injections = true,
   })
   if ok_host and host_node then
-    local n = host_node
+    local n = host_node ---@type TSNode?
     while n do
       if n:type():find("comment", 1, true) then
         return true

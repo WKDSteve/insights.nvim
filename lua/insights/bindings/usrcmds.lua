@@ -310,7 +310,7 @@ local function handle_metrics(args)
   end
   local opts, err = parse_metrics_args(args)
   if not opts then
-    notify.error(err)
+    notify.error(err --[[@as string]]) -- without options there is a reason
     return
   end
   -- `--current` asks for one file. A buffer without a name has none, and `run` would take that for "no single file"

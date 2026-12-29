@@ -7,7 +7,7 @@ require("insights.config.@types")
 
 local expand_path = require("lib.nvim.cross.fs.expand_path")
 local notify = require("insights.util.notify").create("[insights]")
-local islist = vim.islist or vim.tbl_islist
+local islist = vim.islist
 
 local M = {}
 

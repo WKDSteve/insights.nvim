@@ -84,7 +84,7 @@ function M.scan(root)
   end
   local findings, reason = detect.scan(root)
   if not findings then
-    return nil, reason or "scan failed"
+    return nil, reason and tostring(reason) or "scan failed"
   end
   return M.rows(findings)
 end

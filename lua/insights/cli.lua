@@ -172,7 +172,7 @@ end
 ---@field text string
 ---@field data table   the fields of the hit, as the analysis returned them (paths made relative)
 
----@alias Insights.Cli.Result { items?: Insights.Cli.Item[], report?: table, lines?: string[], err?: string, code?: integer }
+---@alias Insights.Cli.Result { items?: Insights.Cli.Item[], report?: table, lines?: string[], err?: string, code?: integer, findings?: boolean }
 
 ---@param opts Insights.Cli.Opts
 ---@param root string
@@ -264,7 +264,7 @@ local function run_smells(opts, root)
   end
   if not opts.magic_only then
     for _, c in ipairs(smells.hardcoded_constants(root)) do
-      local data = vim.deepcopy(c)
+      local data = vim.deepcopy(c) --[[@as table]] -- the record of `--format=json`: more than the smell itself
       data.smell = "hardcoded_constant"
       data.file = c.rel
       data.line = c.lnum

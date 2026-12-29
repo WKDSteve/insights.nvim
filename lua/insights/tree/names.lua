@@ -106,8 +106,8 @@ local function choose(outdir, fmt, root, files)
   end
 
   local proj = fn.fnamemodify(root, ":t")
-  local parent = fn.fnamemodify(root, ":h:t")
-  if parent == "" or parent:find("[:/\\]") then
+  local parent = fn.fnamemodify(root, ":h:t") ---@type string?
+  if parent == "" or (parent and parent:find("[:/\\]")) then
     parent = nil -- directly below a drive or the root folder
   end
   local function candidate(i)
@@ -135,6 +135,7 @@ local function choose(outdir, fmt, root, files)
       free = name
     end
   until free and (not has_one or i >= 1000)
+  ---@cast free -nil -- the loop ends with a name
   return free, false
 end
 
@@ -149,6 +150,7 @@ local function locked(outdir, body)
     with_lock(outdir .. "/" .. STORE, function()
       ran = true
       body()
+      return nil
     end)
   end
   if not ran then

@@ -456,7 +456,7 @@ function M.run(opts)
     local lines, err = M.analyze_single(opts.single_file)
     if not lines then
       -- Before `present`: an earlier report in the output file is not replaced by this error.
-      notify.error(err)
+      notify.error(err --[[@as string]]) -- without lines there is a reason
       return
     end
     present(lines, "Metrics — " .. vim.fn.fnamemodify(opts.single_file, ":t"), cfg)
@@ -473,7 +473,7 @@ function M.run(opts)
 
   local result, err = M.report(opts)
   if not result then
-    notify.warn(err)
+    notify.warn(err --[[@as string]]) -- without a result there is a reason
     return
   end
   present(result.lines, "Metrics — " .. vim.fn.fnamemodify(result.root, ":t"), cfg)
