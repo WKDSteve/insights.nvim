@@ -10,6 +10,7 @@ local M = {}
 
 local resolve = require("insights.imports.resolve")
 local notify = require("insights.util.notify").create("[insights.imports]")
+local child_of_type = require("insights.util.ts_node").child_of_type
 
 local ts = vim.treesitter
 
@@ -43,22 +44,6 @@ local function last_name(node, src)
     local f = node:field("field")[1] or node:field("method")[1]
     if f then
       return ts.get_node_text(f, src)
-    end
-  end
-  return nil
-end
-
----@internal
---- First named child of `node` with the given type, or nil.
----@param node TSNode
----@param type_name string
----@return TSNode|nil
-local function child_of_type(node, type_name)
-  for i = 0, node:named_child_count() - 1 do
-    -- `assert` rather than a guard: an index below the count names a child.
-    local ch = assert(node:named_child(i))
-    if ch:type() == type_name then
-      return ch
     end
   end
   return nil

@@ -16,6 +16,7 @@ lua/insights/
     notify.lua          re-exports lib.nvim's notify factory
     platform.lua        is_windows() (via lib.nvim), run_shell(), copy_to_clipboard()
     report.lua          write a report file: the old one stays until the new one is complete
+    ts_node.lua         small reads of a Tree-sitter node (`child_of_type`)
   scan/
     rg.lua              ripgrep command builder + sync and async executors
     cache.lua           CWD-keyed JSON cache (mtime-aware TTL)
@@ -23,6 +24,7 @@ lua/insights/
     patterns.lua        PCRE2 patterns + extension maps (11 languages)
     parser.lua          rg --vimgrep output → SymbolEntry
     rg_index.lua        rg-based indexer with cache integration
+    lua_scanner.lua     what the three Tree-sitter Lua scanners share: buffer, text and cwd scan, messages
     ts_lua.lua          Tree-sitter Lua function scanner (AST traversal)
     ts_lua_tables.lua   Tree-sitter Lua table constructor scanner
     ts_lua_strings.lua  Tree-sitter Lua string literal scanner

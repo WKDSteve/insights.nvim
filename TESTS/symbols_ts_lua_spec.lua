@@ -89,9 +89,7 @@ return function(H)
     -- `node:field("right")`, but tree-sitter-lua exposes `variable_list` and
     -- `expression_list` as *typed children*, not as named fields -- both calls
     -- returned an empty list on every assignment, so the branch never fired.
-    -- `insights.imports.ts_requires`/`insights.imports.definition` already
-    -- carried a `child_of_type` helper for this reason; `ts_lua.lua` has its
-    -- own copy now. With `symbols.use_treesitter_for_lua = true`, a module
+    -- `child_of_type` (`insights.util.ts_node`) is there for this reason. With `symbols.use_treesitter_for_lua = true`, a module
     -- written as `M.foo = function() … end` used to contribute no symbols at
     -- all, while `function M.foo() … end` contributed all of them.
     H.ok(found.assigned, "`assigned = function()` is found")
@@ -166,9 +164,8 @@ return function(H)
     -- assignment's target via `par:field("variable_list")[1]` -- but in
     -- tree-sitter-lua `assignment_statement` exposes `variable_list` as a
     -- *typed child*, not a named field, so that call always returned an empty
-    -- list and `ctx` was always nil. `ts_lua_tables.lua` has its own
-    -- `child_of_type` helper now, the same pattern `insights.imports
-    -- .ts_requires`/`insights.imports.definition` already used.
+    -- list and `ctx` was always nil. `ts_lua_tables.lua` reads it
+    -- with `child_of_type` (`insights.util.ts_node`) now.
     H.eq(found.inner, nil, "a nested table field is never listed under its bare name")
     H.ok(found["cfg.inner"], "always with the enclosing table as a prefix")
 
@@ -214,7 +211,7 @@ return function(H)
 
   -- ── scan_cwd: the ignore list, against a real (small) fixture tree ───────
   -- Not the file walk itself -- that stays unexercised, per the note above --
-  -- but the three-line filter loop all three `scan_cwd`s carry is real
+  -- but the filter loop the three `scan_cwd`s share is real
   -- branching logic, and is small enough to drive for real without becoming
   -- "a measurement of the machine".
   --
