@@ -11,7 +11,8 @@
 --- to, so nothing is ever stale for longer than one scroll event.
 ---
 --- A big buffer is parsed in the background (`refresh`): the first parse of one takes a second and more, and the
---- marks follow when the tree is there.
+--- marks follow when the tree is there. Neovim gives such a parse up after 'redrawtime' (2 s of wall time spent in it,
+--- soon reached on a busy or slow machine) and does not ask again; `ask_later` does.
 ---
 --- `comments_only` asks Tree-sitter whether the match sits in a comment
 --- capture, and falls back to the syntax stack where no parser is attached.
@@ -39,8 +40,22 @@ local PRIORITY = 110
 --- small scroll does not immediately hit unscanned ground.
 local MARGIN = 40
 
----@type table<integer, boolean>  # buffers whose refresh waits for a parse
+--- A parse that was given up is asked again after a pause that doubles each time. The parser goes on where it stopped,
+--- so every try gets further. After the last one the next event (a scroll, a change) starts anew.
+local RETRY_FIRST_MS = 100
+local RETRY_MAX_MS = 5000
+local RETRY_TIMES = 20
+
+---@class Insights.TodosAsk
+---@field tries integer  How often this parse was given up so far.
+---@field tick? integer  While it pauses: the `changedtick` it was given up at.
+---@field pause? table  While it pauses: the `lib.nvim.debounce` handle that asks again.
+
+---@type table<integer, Insights.TodosAsk>  # buffers whose refresh waits for a parse, or for the pause after one
 local waiting = {}
+
+---@type fun(bufnr: integer, tries: integer)
+local refresh
 
 ---@type table<integer, table>  # a `lib.nvim.debounce` handle per buffer
 local timers = {}
@@ -449,7 +464,11 @@ function M.clear(bufnr)
     timers[bufnr].cancel() -- a pass that is already queued does not run either
     timers[bufnr] = nil
   end
+  local ask = waiting[bufnr]
   waiting[bufnr] = nil
+  if ask and ask.pause then
+    ask.pause.cancel()
+  end
   if vim.api.nvim_buf_is_valid(bufnr) then
     local name = vim.api.nvim_buf_get_name(bufnr)
     if name ~= "" then
@@ -463,12 +482,37 @@ end
 local SYNC_PARSE_BYTES = 64 * 1024
 
 ---@internal
+---The parse of `ask` was given up: ask again after a pause, unless `clear` drops it (the buffer is gone, the
+---highlighting off) or the event of a change asks first. Not every change has one: a `:write` moves the `changedtick`
+---without `TextChanged`, so the pause asks for whatever text is there when it ends.
+---@param bufnr integer
+---@param ask Insights.TodosAsk
+local function ask_later(bufnr, ask)
+  if ask.tries >= RETRY_TIMES or not vim.api.nvim_buf_is_valid(bufnr) then
+    waiting[bufnr] = nil
+    return
+  end
+  ask.tick = vim.api.nvim_buf_get_changedtick(bufnr)
+  ask.pause = require("lib.nvim.debounce").new(function()
+    if waiting[bufnr] ~= ask then
+      return
+    end
+    waiting[bufnr] = nil
+    if vim.api.nvim_buf_is_valid(bufnr) then
+      refresh(bufnr, ask.tries + 1)
+    end
+  end, math.min(RETRY_FIRST_MS * 2 ^ ask.tries, RETRY_MAX_MS))
+  ask.pause.call()
+end
+
+---@internal
 ---Whether the ranges can be asked about without stopping the editor. When not, the parse runs in slices and `refresh`
 ---is called again after it; until then the marks already there stay.
 ---@param bufnr integer
 ---@param ranges [integer, integer][]  # first and last line, 0-based, the last one exclusive
+---@param tries integer  how often this parse was given up before
 ---@return boolean
-local function parsed(bufnr, ranges)
+local function parsed(bufnr, ranges, tries)
   if (config().highlight or {}).comments_only == false then
     return true
   end
@@ -481,38 +525,47 @@ local function parsed(bufnr, ranges)
     return true
   end
   for _, range in ipairs(ranges) do
+    ---@type Insights.TodosAsk
+    local ask = { tries = tries }
     local asking, failed = true, false
     local ok, trees = pcall(
       parser.parse,
       parser,
       { math.max(range[1], 0), 0, math.min(range[2], lines), 0 },
       function(err)
-        -- called while still asking when it took no time; a failure (over 'redrawtime') is not asked again here
+        -- called while still asking when it took no time; not this ask any more after a `clear`
         if asking then
           failed = err ~= nil
-        elseif waiting[bufnr] then
-          waiting[bufnr] = nil
-          if not err then
-            vim.schedule(function()
+        elseif waiting[bufnr] ~= ask then
+          return
+        elseif err then
+          ask_later(bufnr, ask)
+        else
+          vim.schedule(function()
+            if waiting[bufnr] == ask then
+              waiting[bufnr] = nil
               M.refresh(bufnr)
-            end)
-          end
+            end
+          end)
         end
       end
     )
     asking = false
     if ok and not trees then
-      -- given up in the first slice: no callback comes any more, the next event asks again
-      waiting[bufnr] = not failed or nil
+      waiting[bufnr] = ask
+      if failed then -- given up in the first slice: no callback comes any more
+        ask_later(bufnr, ask)
+      end
       return false
     end
   end
   return true
 end
 
----Re-scan the parts of `bufnr` that some window is showing.
+---@internal
 ---@param bufnr integer
-function M.refresh(bufnr)
+---@param tries integer  how often the parse this needs was given up before
+function refresh(bufnr, tries)
   if not M.eligible(bufnr) then
     M.clear(bufnr)
     return
@@ -521,8 +574,13 @@ function M.refresh(bufnr)
   if #wins == 0 then
     return
   end
-  if waiting[bufnr] then
-    return
+  local ask = waiting[bufnr]
+  if ask then
+    if not ask.pause or ask.tick == vim.api.nvim_buf_get_changedtick(bufnr) then
+      return
+    end
+    ask.pause.cancel() -- it paused for a text that is no longer there
+    waiting[bufnr] = nil
   end
   local ranges = {}
   for _, win in ipairs(wins) do
@@ -532,7 +590,7 @@ function M.refresh(bufnr)
     end)
     ranges[#ranges + 1] = { range[1] - 1 - MARGIN, range[2] + MARGIN }
   end
-  if not parsed(bufnr, ranges) then
+  if not parsed(bufnr, ranges, tries) then
     return
   end
   -- One clear for the whole buffer, then one apply per window's range:
@@ -542,6 +600,12 @@ function M.refresh(bufnr)
   for _, range in ipairs(ranges) do
     M.apply(bufnr, range[1], range[2])
   end
+end
+
+---Re-scan the parts of `bufnr` that some window is showing.
+---@param bufnr integer
+function M.refresh(bufnr)
+  refresh(bufnr, 0)
 end
 
 ---`refresh`, debounced per buffer.

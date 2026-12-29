@@ -87,6 +87,8 @@ scanners built on it are driven against it for real — see "Tree-sitter" below.
 | `scan_rg_spec.lua` | the rg command builder, and `exec_sync`/`run` against a replaced `vim.system`: success, "no matches", a real failure, and the timeout |
 | `todos_async_spec.lua` | `:Insights todos` returns before rg is through, a newer scan stops the older one and alone reports, and relative hits survive a `:cd`, a `$` in their names included |
 | `todos_late_window_spec.lua` | where a late `:Insights todos` report opens: the lists without the focus, a picker only for a user who stayed or reads a report of the plugin, and who is not typing |
+| `todos_first_paint_spec.lua` | the first highlight of a big buffer returns at once, the marks follow, and marks already there stay meanwhile |
+| `todos_parse_given_up_spec.lua` | a background parse given up after `'redrawtime'` is asked again: growing pauses with an end, one parse at a time, none left after the event of a change, a `clear` or a deleted buffer |
 | `scan_ripgreprc_spec.lua` | that the user's `RIPGREP_CONFIG_PATH` changes none of the four rg commands (the real rg runs) |
 | `scan_cache_spec.lua` | the on-disk JSON cache and every invalidation reason (version, cwd, TTL, source mtime) |
 | `symbols_ts_lua_spec.lua` | the three Tree-sitter Lua scanners — functions, tables, strings — against real buffers |

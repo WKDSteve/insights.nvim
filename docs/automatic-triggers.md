@@ -22,7 +22,10 @@ annotations it never displays. Buffers with a `buftype`, a filetype in
 
 The first parse of a big file takes a while (measured: 1 s for 60,000 lines), so
 a buffer over 64 KB is parsed in the background and marked when the tree is
-there; until then the marks it already has stay.
+there; until then the marks it already has stay. Neovim gives up a parse that
+takes longer than `'redrawtime'` (easily reached on a slow or busy machine); it
+is then asked for again, up to 20 times with a pause growing from 0.1 s to 5 s,
+and goes on where it stopped. A change to the buffer starts over at once.
 
 A keyword only counts inside a comment (`todos.highlight.comments_only`).
 Tree-sitter answers that where the buffer has a parser — without needing
