@@ -20,6 +20,18 @@ local uv = vim.uv or vim.loop
 
 local M = {}
 
+---@internal
+---An existing folder by its long name on Windows. PowerShell lists the content of an 8.3 name (`LONGFO~1`) under the
+---long one: the files this module writes were not recognized there, and the archive was packed into itself.
+---@param dir string
+---@return string
+local function long_name(dir)
+  if not platform.is_windows() or not dir:find("~%d") then
+    return dir
+  end
+  return uv.fs_realpath(dir) or dir
+end
+
 -- ---------------------------------------------------------------------------
 -- Outdir resolution
 -- ---------------------------------------------------------------------------
@@ -55,7 +67,7 @@ local function resolve_outdir(path, cfg_outdir)
   if not ok then
     return nil, "could not create output directory: " .. outdir
   end
-  return outdir, nil
+  return long_name(outdir), nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -472,6 +484,7 @@ function M.compress(path, cfg, on_complete)
     on_complete(false, "not a directory: " .. path)
     return
   end
+  path = long_name(path)
 
   -- `type(...) == "string"` first: `cfg.engine or "auto"` alone only catches
   -- nil/false -- a truthy non-string (e.g. `engine = true`) survives it and

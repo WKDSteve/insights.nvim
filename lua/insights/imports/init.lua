@@ -97,8 +97,10 @@ local function glob_files(cwd, ext)
   local files = walker.files_with_ext(root, { ext })
   local todo = {}
   for _, path in ipairs(files) do
-    if not skip_path(path:sub(#root + 1)) then
-      todo[#todo + 1] = path
+    local below = path:sub(#root + 1)
+    if not skip_path(below) then
+      -- as rg names it: below `cwd` as it was given, also when that is an 8.3 short name
+      todo[#todo + 1] = cwd .. below
     end
   end
   return todo
