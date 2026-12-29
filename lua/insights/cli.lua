@@ -166,6 +166,14 @@ local function rel(root, path)
   return p
 end
 
+---@internal
+---`root` for what opens it as a folder: `D:` alone is the current folder of that drive, `D:/` its root.
+---@param root string  normalized, no trailing slash
+---@return string
+local function as_dir(root)
+  return root:find("^%a:$") and root .. "/" or root
+end
+
 ---@class Insights.Cli.Item
 ---@field file string
 ---@field line integer
@@ -286,7 +294,8 @@ local function run_todos(opts, root)
   if not require("insights.util.installed")("rg") then
     return { err = "ripgrep (rg) not found on PATH: the annotation scan uses it", code = 3 }
   end
-  local entries, err = require("insights.todos").scan({ keywords = opts.keywords, cwd = root })
+  local entries, err =
+    require("insights.todos").scan({ keywords = opts.keywords, cwd = as_dir(root) })
   if err then
     return { err = err, code = opts.keywords and 2 or 1 }
   end
@@ -487,7 +496,7 @@ function M.run(argv)
     return 2
   end
   -- The analyses read the current directory (the symbol index, the import scan), as the editor's routes do.
-  local changed, why = require("lib.nvim.fs.chdir")(root)
+  local changed, why = require("lib.nvim.fs.chdir")(as_dir(root))
   if not changed then
     say(io.stderr, ("error: %s"):format(why))
     return 2

@@ -150,7 +150,8 @@ function M.scan_async(root, cb, opts)
       plugin_root() .. "/scripts/insights.lua",
       "patterns",
       "--format=json",
-      "--root=" .. root,
+      -- `D:` alone is the current folder of that drive, not its root
+      "--root=" .. (root:find("^%a:$") and root .. "/" or root),
     }
   end
   local env = {}

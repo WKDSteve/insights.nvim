@@ -40,26 +40,26 @@ end
 ---forward-slash paths. `dir` should be normalized (absolute, forward slashes,
 ---no trailing slash) so the ignore check runs against paths relative to it.
 ---
----`dir` is rebound to its glob-safe spelling before either use, not just at
----the glob: the ignore check below strips `#dir` bytes off each result to get
----a relative path, so the two must agree on how the root is spelled. Under an
----8.3 short root they would not, and every relative path would come out
----shifted.
+---The walk gets the glob-safe spelling of `dir` (the long one of an 8.3 short
+---name), but every result starts with `dir` as it was given: the callers strip
+---`#dir` bytes off it to get a relative path, which came out shifted under a
+---short root.
 ---@param dir string
 ---@param pattern string   glob leaf, e.g. "*.lua", "*.md"
 ---@return string[]
 function M.list_files(dir, pattern)
   local files = {}
-  dir = globbable(dir)
+  -- `D:` alone is the current folder of that drive, not its root.
+  local walked = dir:find("^%a:$") and dir .. "/." or globbable(dir)
   -- A plain "*.<ext>" goes through the lib walker (glob "**" walked node_modules and took seconds on
   -- Windows, measured 2026-11-17); any other pattern keeps the glob.
   local ext = pattern:match("^%*%.([%w_]+)$")
-  local found = ext and walker.files_with_ext(dir, { ext })
-    or vim.fn.glob(dir .. "/**/" .. pattern, false, true)
+  local found = ext and walker.files_with_ext(walked, { ext })
+    or vim.fn.glob(walked .. "/**/" .. pattern, false, true)
   for _, f in ipairs(found) do
-    f = f:gsub("\\", "/")
-    if not should_ignore(f:sub(#dir + 2)) then
-      files[#files + 1] = f
+    local rel = f:gsub("\\", "/"):sub(#walked + 2)
+    if not should_ignore(rel) then
+      files[#files + 1] = dir .. "/" .. rel
     end
   end
   return files
