@@ -170,26 +170,59 @@ return function(H)
     do
       local devserver = require("insights.devserver")
       local real_consider, real_cmd = devserver.consider, devserver.chan_cmd
-      local considered = {}
-      devserver.consider = function(_, cmd)
+      local considered, chans = {}, {}
+      devserver.consider = function(chan, cmd)
         considered[#considered + 1] = cmd
+        chans[#chans + 1] = chan
       end
       devserver.chan_cmd = function()
         return "/bin/bash"
       end
-      local term = vim.api.nvim_create_buf(false, true)
-      vim.b[term].terminal_job_id = 4711
+      -- A real terminal: its channel is what the autocmds read. A throwaway Neovim stands in for the shell.
+      local term = vim.api.nvim_create_buf(false, false)
+      local job = vim.api.nvim_buf_call(term, function()
+        return vim.fn.jobstart(
+          { vim.v.progpath, "--clean", "--headless", "-i", "NONE" },
+          { term = true }
+        )
+      end)
+      -- the deprecated variable is not what is read
+      vim.b[term].terminal_job_id = nil
+
+      considered, chans = {}, {}
+      vim.api.nvim_exec_autocmds("TermOpen", { group = "Insights_devserver", buffer = term })
+      local opened = vim.deepcopy(chans)
+
       vim.b[term].term_title = "npm run dev"
+      considered, chans = {}, {}
       vim.api.nvim_exec_autocmds("TermRequest", { group = "Insights_devserver", buffer = term })
       local titled = vim.tbl_contains(considered, "npm run dev")
+      local titled_chans = vim.deepcopy(chans)
+
       considered = {}
       vim.b[term].term_title = "term://~/vite-app//4711:/bin/bash"
       vim.api.nvim_exec_autocmds("TermRequest", { group = "Insights_devserver", buffer = term })
       local initial = vim.tbl_contains(considered, "term://~/vite-app//4711:/bin/bash")
+
+      -- A buffer without a channel (`channel` is 0 there) is nothing to look at.
+      local plain = vim.api.nvim_create_buf(false, true)
+      considered = {}
+      vim.api.nvim_exec_autocmds("TermOpen", { group = "Insights_devserver", buffer = plain })
+      vim.api.nvim_exec_autocmds("TermRequest", { group = "Insights_devserver", buffer = plain })
+      local without_channel = #considered
+
       devserver.consider, devserver.chan_cmd = real_consider, real_cmd
+      vim.fn.jobstop(job)
       vim.api.nvim_buf_delete(term, { force = true })
+      vim.api.nvim_buf_delete(plain, { force = true })
+
+      H.ok(job > 0, "the terminal started")
+      H.eq(#opened, 1, "a new terminal is considered once")
+      H.eq(opened[1], job, "by its channel")
       H.ok(titled, "a program's title is considered although the channel has an argv")
+      H.eq(titled_chans[#titled_chans], job, "for the channel of that terminal")
       H.falsy(initial, "the name Neovim gives a new terminal is no title")
+      H.eq(without_channel, 0, "a buffer without a channel is left alone")
     end
 
     local todos_events = {}

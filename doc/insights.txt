@@ -1486,7 +1486,7 @@ Compress fails~
 Dev server was never detected~
 
   • Is the command in `devserver.patterns`? Check the exact command with
-    `:echo b:term_title` or `:lua =vim.api.nvim_get_chan_info(vim.b.terminal_job_id).argv`
+    `:echo b:term_title` or `:lua =vim.api.nvim_get_chan_info(vim.bo.channel).argv`
     and add a substring of it to the list.
   • A command typed into an already-running shell is only seen if the program
     sets the terminal title. Start it as the terminal's command instead:

@@ -97,8 +97,8 @@ local function setup_devserver(cfg)
 
   -- The command a terminal was opened with (`:terminal npm run dev`).
   autocmd.create("TermOpen", function(ev)
-    local chan = vim.b[ev.buf].terminal_job_id
-    if chan then
+    local chan = vim.bo[ev.buf].channel -- 0, not nil, without a channel
+    if chan > 0 then
       devserver.consider(chan, devserver.chan_cmd(chan, ev.buf))
     end
   end, {
@@ -109,8 +109,8 @@ local function setup_devserver(cfg)
   -- A command typed into an already-open shell only shows up when the program
   -- sets the terminal title (OSC 0/2), which lands here on Neovim 0.10+.
   autocmd.create("TermRequest", function(ev)
-    local chan = vim.b[ev.buf].terminal_job_id
-    if chan then
+    local chan = vim.bo[ev.buf].channel
+    if chan > 0 then
       devserver.consider(chan, devserver.chan_cmd(chan, ev.buf))
       -- The channel's argv stays the shell's whatever runs in it: the title is the only sign of the program. Until
       -- one is set, `term_title` is the buffer name (`term://<cwd>//<pid>:<shell>`), which says nothing.
