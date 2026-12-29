@@ -181,6 +181,46 @@ return function(H)
     vim.api.nvim_buf_delete(buf, { force = true })
   end
 
+  -- Regression: `f().x = {}` and `t[1].x = {}` never ended: what is left of the dot is no identifier there, and the
+  -- path builder climbed back to the dot it came from. The scan runs under a limit of instructions, so that a loop is a
+  -- red case, not a hang (the hook only counts interpreted code, hence the JIT is off meanwhile).
+  do
+    local jit = require("jit")
+
+    ---@param text string
+    ---@return string[] names
+    local function names_of(text)
+      jit.off()
+      jit.flush()
+      debug.sethook(function()
+        error("no end after 1e6 instructions: " .. text)
+      end, "", 1e6)
+      local ok, res, err = pcall(ts_tables.scan_text, text)
+      debug.sethook()
+      jit.on()
+      H.ok(ok, "the scan ends: " .. tostring(res))
+      H.eq(err, nil, "without an error")
+      return vim.tbl_map(function(m)
+        return m.name
+      end, ok and res or {})
+    end
+
+    for text, name in pairs({
+      ["a.b = {}"] = "a.b",
+      ["a.b.c = {}"] = "a.b.c",
+      ["t[1].x = {}"] = "t[1].x",
+      ["t[1].x.y = {}"] = "t[1].x.y",
+      ["f().x = {}"] = "f().x",
+      ["a.f().x = {}"] = "a.f().x",
+      ["a:f().x = {}"] = "a:f().x",
+      ["(a or b).x = {}"] = "(a or b).x",
+      ['require("m").opts = {}'] = 'require("m").opts',
+      ["f(1,\n  2).x = {}"] = "f(1, 2).x",
+    }) do
+      H.eq(table.concat(names_of(text), " | "), name, "the name of " .. text)
+    end
+  end
+
   -- ── ts_lua_strings: string literals ──────────────────────────────────────
   do
     local buf = buffer({

@@ -34,38 +34,25 @@ local function child_of_type(node, type_name)
 end
 
 ---@internal
----Build full dot-path for nested table assignments like `state.win = {}`.
----@param node TSNode
----@param bufnr integer
+---Build full dot-path for nested table assignments like `state.win = {}`. What is left of the first dot is named as it
+---is written when it is no identifier: `t[1].x`, `require("m").opts` (on one line, for a list entry).
+---@param node TSNode  a `dot_index_expression`
+---@param bufnr integer|string
 ---@return string|nil
 local function build_table_path(node, bufnr)
   local parts = {}
-  local current = node
+  local current = node ---@type TSNode|nil
 
-  while current do
-    local t = current:type()
-    if t == "dot_index_expression" then
-      local field_node = current:field("field")[1]
-      if field_node then
-        table.insert(parts, 1, ts.get_node_text(field_node, bufnr))
-      end
-      local tbl_node = current:field("table")[1]
-      if tbl_node and tbl_node:type() == "identifier" then
-        table.insert(parts, 1, ts.get_node_text(tbl_node, bufnr))
-        break
-      end
-      current = tbl_node
-    elseif t == "identifier" then
-      table.insert(parts, 1, ts.get_node_text(current, bufnr))
-      break
-    else
-      -- `parent()` is nil at the root, and that is where the climb ends.
-      local up = current:parent()
-      if not up then
-        break
-      end
-      current = up
+  -- only ever down, to the left of the dot: a climb to the parent met the same dot again and never ended
+  while current and current:type() == "dot_index_expression" do
+    local field_node = current:field("field")[1]
+    if field_node then
+      table.insert(parts, 1, ts.get_node_text(field_node, bufnr))
     end
+    current = current:field("table")[1]
+  end
+  if current then
+    table.insert(parts, 1, (ts.get_node_text(current, bufnr):gsub("%s+", " ")))
   end
 
   return #parts > 0 and table.concat(parts, ".") or nil
