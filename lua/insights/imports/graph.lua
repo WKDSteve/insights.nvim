@@ -110,7 +110,7 @@ end
 ---@param layout string|nil defaults to "dot"
 ---@return boolean
 function M.available(layout)
-  return vim.fn.executable(layout or "dot") == 1
+  return require("insights.util.installed")(layout or "dot")
 end
 
 ---Render `dot_source` to `out_png` via the Graphviz CLI.
