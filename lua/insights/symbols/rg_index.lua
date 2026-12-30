@@ -181,7 +181,7 @@ function M.build_async(cfg, cb)
     end)
   end
 
-  if vim.fn.executable("rg") ~= 1 then
+  if not require("insights.util.installed")("rg") then
     return nothing("ripgrep (rg) not found in PATH")
   end
 

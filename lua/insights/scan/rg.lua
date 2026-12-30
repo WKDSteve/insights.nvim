@@ -240,7 +240,7 @@ end
 ---@return string[] lines
 ---@return string|nil err
 function M.run(cmd, label)
-  if vim.fn.executable("rg") ~= 1 then
+  if not require("insights.util.installed")("rg") then
     return {}, "ripgrep (rg) not found in PATH"
   end
   local lines, code = M.exec_sync(cmd)
@@ -253,7 +253,7 @@ end
 ---@param cb fun(lines: string[], err: string|nil, code: integer|nil)
 ---@return { kill: fun() } handle
 function M.run_async(cmd, label, cb)
-  if vim.fn.executable("rg") ~= 1 then
+  if not require("insights.util.installed")("rg") then
     vim.schedule(function()
       cb({}, "ripgrep (rg) not found in PATH")
     end)
