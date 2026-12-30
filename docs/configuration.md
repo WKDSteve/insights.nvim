@@ -56,6 +56,7 @@ require("insights").setup({
 
     analyze_lua        = true,   -- analyze Lua source files
     analyze_misc       = true,   -- analyze Markdown / TXT / JSON files
+    progress_style     = "auto", -- indicator while the files are listed and read, see symbols.progress_style
 
     show_file_tables   = true,   -- detailed per-file table (L1-L5 / W1-W5)
     show_folder_tables = true,   -- per-folder aggregate table

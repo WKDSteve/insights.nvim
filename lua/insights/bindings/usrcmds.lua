@@ -62,6 +62,7 @@ local METRICS_BOOL_FLAGS = {
   "top-files-lines-only",
   "top-files-words-only",
   "current",
+  "stop",
 }
 local METRICS_VALUE_FLAGS = { "topn", "colwidth", "file" }
 
@@ -87,6 +88,7 @@ local METRICS_FLAG_DESC = {
   ["top-files-lines-only"] = "Only the top-N files by lines, no other report",
   ["top-files-words-only"] = "Only the top-N files by words, no other report",
   ["current"] = "Stats for the current buffer's file only",
+  ["stop"] = "Stop the analysis that is running",
   ["topn"] = "Entries per top-N list (default 50)",
   ["colwidth"] = "Width of the data columns in tables (default 7)",
   ["file"] = "Stats for this one file instead of a directory",
@@ -306,6 +308,11 @@ local function handle_metrics(args)
   local cfg = require("insights.config").get()
   if not (cfg.metrics and cfg.metrics.enable) then
     notify.warn("metrics feature is disabled (set metrics.enable = true in setup)")
+    return
+  end
+  if vim.tbl_contains(args, "--stop") then
+    local stopped = require("insights.metrics").cancel()
+    notify.info(stopped and "metrics stopped" or "Insights metrics --stop: no analysis is running")
     return
   end
   local opts, err = parse_metrics_args(args)

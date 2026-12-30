@@ -432,7 +432,8 @@ return function(H)
     local dialog_mod = require("lib.nvim.ui.dialog")
     local real_dialog_choose = dialog_mod.choose
     dialog_mod.choose = record("dialog.choose")
-    package.loaded["insights.metrics"] = { run = record("metrics.run") }
+    package.loaded["insights.metrics"] =
+      { run = record("metrics.run"), cancel = record("metrics.cancel") }
     package.loaded["insights.smells"] = { run = record("smells.run") }
     package.loaded["insights.tree"] = {
       write_tree = function(cb)
@@ -522,6 +523,9 @@ return function(H)
 
       local met = run("Insights metrics --lua-only --topn=5 --colwidth=9 --percent-only")
       H.eq(met[1][1], "metrics.run", "metrics dispatches")
+      local stop = run("Insights metrics --stop")
+      H.eq(#stop, 1, "--stop starts nothing")
+      H.eq(stop[1][1], "metrics.cancel", "it stops")
       H.eq(met[1][2].analyze_lua, true, "--lua-only sets both of its fields")
       H.eq(met[1][2].analyze_misc, false, "including the negative one")
       H.eq(met[1][2].top_n, 5, "--topn carries a number")

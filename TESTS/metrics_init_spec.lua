@@ -221,8 +221,19 @@ return function(H)
     -- ── run ────────────────────────────────────────────────────────────────
     config.setup({ metrics = { output_file = "" } })
 
+    ---`metrics.run`, and wait for the report.
+    local function run(o)
+      metrics.run(o)
+      H.ok(
+        vim.wait(20000, function()
+          return not metrics.is_running()
+        end, 5),
+        "the analysis ends"
+      )
+    end
+
     shown = nil
-    metrics.run(dir)
+    run(dir)
     H.ok(shown, "run(<dir>) opens a report")
     H.contains(shown.title, "Metrics", "titled for the feature")
     H.contains(shown.lines[1], "=== Project File Statistics Report ===", "with the report header")
@@ -238,7 +249,7 @@ return function(H)
 
     -- A string argument is the root; nil is the working directory.
     shown = nil
-    metrics.run({ root = dir, show_ratios = false, show_top_lists = false, analyze_misc = false })
+    run({ root = dir, show_ratios = false, show_top_lists = false, analyze_misc = false })
     local trimmed = table.concat(shown.lines, "\n")
     H.excludes(trimmed, "=== Folder Ratios ===", "show_ratios = false drops the ratio section")
     H.excludes(trimmed, "Top 50 Files", "show_top_lists = false drops the top-N lists")
@@ -248,7 +259,7 @@ return function(H)
     -- `reverse_order` decides whether the summary or the per-file table comes
     -- first; both orders must contain the same sections.
     shown = nil
-    metrics.run({ root = dir, reverse_order = false, analyze_misc = false })
+    run({ root = dir, reverse_order = false, analyze_misc = false })
     local forward = shown.lines
     local function line_of(lines, needle)
       for i, l in ipairs(lines) do
@@ -262,7 +273,7 @@ return function(H)
       "with reverse_order off, the file table comes before the summary"
     )
     shown = nil
-    metrics.run({ root = dir, reverse_order = true, analyze_misc = false })
+    run({ root = dir, reverse_order = true, analyze_misc = false })
     H.ok(
       line_of(shown.lines, "=== Total Summary ===")
         < line_of(shown.lines, "=== File Statistics ==="),
@@ -271,19 +282,19 @@ return function(H)
 
     -- Top-only mode emits just the requested list.
     shown = nil
-    metrics.run({ root = dir, only_top_lines = true })
+    run({ root = dir, only_top_lines = true })
     local top_only = table.concat(shown.lines, "\n")
     H.contains(top_only, "Top 50 Files by Lines", "only_top_lines emits that list")
     H.excludes(top_only, "Top 50 Files by Words", "and not the other one")
     H.excludes(top_only, "=== Folder Summary ===", "nor any of the tables")
 
     shown = nil
-    metrics.run({ root = dir, only_top_words = true })
+    run({ root = dir, only_top_words = true })
     H.contains(table.concat(shown.lines, "\n"), "Top 50 Files by Words", "only_top_words the other")
 
     -- `--misc-only`: no Lua analysis at all.
     shown = nil
-    metrics.run({ root = dir, analyze_lua = false, analyze_misc = true })
+    run({ root = dir, analyze_lua = false, analyze_misc = true })
     local misc_only = table.concat(shown.lines, "\n")
     H.contains(misc_only, "Documentation & Config Files", "misc-only keeps the misc section")
     H.excludes(misc_only, "Lua files analyzed:", "and drops the Lua one")
@@ -293,7 +304,7 @@ return function(H)
     -- report.lua's string.format/string.rep arithmetic (ERR-22).
     config.setup({ metrics = { col_width = "wide", top_n = "many" } })
     shown = nil
-    metrics.run({ root = dir })
+    run({ root = dir })
     H.ok(shown, "a wrong-type col_width/top_n does not crash the report")
     H.contains(
       table.concat(shown.lines, "\n"),
@@ -304,19 +315,19 @@ return function(H)
 
     -- `single_file` short-circuits everything else.
     shown = nil
-    metrics.run({ single_file = dir .. "/lua/alpha/one.lua" })
+    run({ single_file = dir .. "/lua/alpha/one.lua" })
     H.contains(shown.lines[1], "=== Single File Statistics ===", "single_file reports one file")
     H.contains(shown.title, "one.lua", "and is titled with it")
 
     -- A root that is not a directory is refused before anything is scanned.
     shown = nil
-    metrics.run({ root = dir .. "/README.md" })
+    run({ root = dir .. "/README.md" })
     H.eq(shown, nil, "a non-directory root opens nothing")
 
     -- A directory with neither Lua nor documentation files is refused too.
     local bare, bare_cleanup = H.fixture("metrics-init-bare")
     shown = nil
-    metrics.run({ root = bare })
+    run({ root = bare })
     H.eq(shown, nil, "an empty directory opens nothing")
     bare_cleanup()
 
@@ -325,7 +336,7 @@ return function(H)
     local docs_only, docs_cleanup = H.fixture("metrics-init-docs")
     vim.fn.writefile({ "# only prose" }, docs_only .. "/NOTES.md")
     shown = nil
-    metrics.run({ root = docs_only })
+    run({ root = docs_only })
     H.ok(shown, "a documentation-only tree still reports")
     H.contains(
       table.concat(shown.lines, "\n"),
@@ -337,7 +348,7 @@ return function(H)
     -- An `output_file` is written as a side effect of presenting.
     config.setup({ metrics = { output_file = dir .. "/out/report.md" } })
     shown = nil
-    metrics.run({ root = dir })
+    run({ root = dir })
     H.ok(shown, "the report still opens with an output file configured")
     H.contains(H.read(dir .. "/out/report.md"), "Project File Statistics", "and is written to disk")
 
@@ -345,7 +356,7 @@ return function(H)
     -- without pdfport -- and the report still opens either way.
     config.setup({ metrics = { output_file = dir .. "/out/report.pdf" } })
     shown = nil
-    metrics.run({ root = dir })
+    run({ root = dir })
     H.ok(shown, "a .pdf output file does not stop the report from opening")
     H.eq(vim.fn.filereadable(dir .. "/out/report.pdf"), 0, "and no PDF is produced without pdfport")
 
@@ -356,7 +367,7 @@ return function(H)
     ---@diagnostic disable-next-line: assign-type-mismatch
     config.setup({ metrics = { output_file = true } })
     shown = nil
-    local ok_bad_type = pcall(metrics.run, { root = dir })
+    local ok_bad_type = pcall(run, { root = dir })
     H.ok(ok_bad_type, "a wrong-type output_file does not crash the report")
     H.ok(shown, "and the report still opens")
 
@@ -368,7 +379,7 @@ return function(H)
       messages[#messages + 1] = { msg = msg, level = level }
     end
     shown = nil
-    local ok_missing, err_missing = pcall(metrics.run, { single_file = dir .. "/nope.lua" })
+    local ok_missing, err_missing = pcall(run, { single_file = dir .. "/nope.lua" })
     vim.notify = real_notify
     H.ok(ok_missing, "a missing single file does not raise: " .. tostring(err_missing))
     H.eq(shown, nil, "and opens no report")

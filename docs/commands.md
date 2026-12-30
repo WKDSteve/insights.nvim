@@ -80,6 +80,15 @@ is also written to `metrics.output_file` (default:
 [pdfport.nvim](https://github.com/WKDSteve/pdfport.nvim) (optional
 dependency, needs pandoc + a PDF engine) rather than plain text.
 
+The files are listed and read in the background, a slice at a time, so the
+editor stays usable; a progress indicator shows how far it is
+(`metrics.progress_style`). The report opens in the window it was asked from,
+or below it while you are typing there. When that window shows something else by
+then, a message names the buffer to open instead. `:Insights metrics --stop` ends a running analysis: no report
+opens and `metrics.output_file` is left as it was. A new `:Insights metrics`
+replaces one that is still running. A whole drive (`:Insights metrics C:/`) can
+take many minutes.
+
 The report contains:
 
 | Section | Content |
@@ -105,7 +114,7 @@ Flags: `--ratios`/`--no-ratios`, `--deviations`/`--no-deviations`, `--lua-only`,
 `--misc-only`, `--no-misc`, `--misc-detailed`, `--no-top`,
 `--top-files-lines-only`, `--top-files-words-only`, `--percent-only`,
 `--numbers-only`, `--reverse`/`--no-reverse`, `--topn=N`, `--colwidth=N`,
-`--file=PATH`, `--current`.
+`--file=PATH`, `--current`, `--stop`.
 
 A file that cannot be read (`--file`, `--current`) is reported as an error: no
 report is opened and `metrics.output_file` is left as it was. `--current` in a

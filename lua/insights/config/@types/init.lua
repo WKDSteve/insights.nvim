@@ -71,6 +71,7 @@
 ---@field top_n integer                items in top-N lists
 ---@field col_width integer            data column width in tables
 ---@field exclude_type_files boolean   exclude @types files from ratio analysis
+---@field progress_style Insights.ProgressStyle  Indicator while the files are listed and read; needs lib.nvim, no-op without it
 
 ---@class Insights.TreeConfig
 ---@field enable boolean
@@ -249,6 +250,7 @@
 ---@field top_n?              integer                items in top-N lists
 ---@field col_width?          integer            data column width in tables
 ---@field exclude_type_files? boolean   exclude @types files from ratio analysis
+---@field progress_style?    Insights.ProgressStyle  Indicator while the files are listed and read; needs lib.nvim, no-op without it
 
 ---@class Insights.TreeOpts
 ---@field enable?           boolean

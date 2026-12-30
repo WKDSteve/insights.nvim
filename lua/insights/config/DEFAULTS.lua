@@ -58,6 +58,9 @@ local defaults = {
     analyze_lua = true, -- analyze Lua source files
     analyze_misc = true, -- analyze Markdown / TXT / JSON files
 
+    -- Indicator while the files are listed and read; same as symbols.progress_style.
+    progress_style = "auto",
+
     -- Lua output sections
     show_file_tables = true, -- detailed per-file table (L1-L5 / W1-W5)
     show_folder_tables = true, -- per-folder aggregate table

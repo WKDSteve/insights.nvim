@@ -36,27 +36,93 @@ function M.is_type_file(path)
   return path:match("[/\\]@types[/\\]") ~= nil or path:match("[/\\]@types%.lua$") ~= nil
 end
 
----Find files matching `pattern` under `dir` (respects IGNORE_DIRS). Returns
----forward-slash paths. `dir` should be normalized (absolute, forward slashes,
----no trailing slash) so the ignore check runs against paths relative to it.
+---@internal
+---How the files below `dir` are listed, by one walk for all extensions: what it starts at, what it leaves out (hidden
+---entries, the folders of the lib walker and of IGNORE_DIRS, every other extension), and how its paths are sorted.
 ---
 ---The walk gets the glob-safe spelling of `dir` (the long one of an 8.3 short
 ---name), but every result starts with `dir` as it was given: the callers strip
 ---`#dir` bytes off it to get a relative path, which came out shifted under a
 ---short root.
 ---@param dir string
+---@param exts string[]  lower case, without the dot
+---@return string walked
+---@return fun(path: string, is_dir: boolean): boolean ignore
+---@return fun(paths: string[]): table<string, string[]> group
+local function listing(dir, exts)
+  -- `D:` alone is the current folder of that drive, not its root.
+  local walked = dir:find("^%a:$") and dir .. "/." or globbable(dir)
+  local wanted = {}
+  for _, ext in ipairs(exts) do
+    wanted[ext] = true
+  end
+  local function ext_of(path)
+    local ext = path:match("%.([^./\\]+)$")
+    ext = ext and ext:lower()
+    return wanted[ext] and ext or nil
+  end
+  local skip = walker.skip({ hidden = false })
+  local function ignore(path, is_dir)
+    if skip(path, is_dir) then
+      return true
+    end
+    if is_dir then
+      return IGNORE_DIRS[(path:match("[^/\\]+$") or ""):lower()] == true
+    end
+    return ext_of(path) == nil
+  end
+  local function group(paths)
+    local files = {}
+    for _, ext in ipairs(exts) do
+      files[ext] = {}
+    end
+    for _, path in ipairs(paths) do
+      local list = files[ext_of(path)]
+      list[#list + 1] = dir .. "/" .. path:gsub("\\", "/"):sub(#walked + 2)
+    end
+    return files
+  end
+  return walked, ignore, group
+end
+
+---The files under `dir` by extension, all of them from one walk (respects IGNORE_DIRS). Returns
+---forward-slash paths. `dir` should be normalized (absolute, forward slashes,
+---no trailing slash) so the ignore check runs against paths relative to it.
+---@param dir string
+---@param exts string[]   lower case, without the dot: { "lua", "md" }
+---@return table<string, string[]> files  one list per extension of `exts`
+function M.list_by_ext(dir, exts)
+  local walked, ignore, group = listing(dir, exts)
+  return group((walker.files(walked, { ignore = ignore })))
+end
+
+---`list_by_ext` that does not hold up the editor.
+---@param dir string
+---@param exts string[]
+---@param on_done fun(files: table<string, string[]>)  not called once cancelled
+---@return fun() cancel
+function M.list_by_ext_async(dir, exts, on_done)
+  local walked, ignore, group = listing(dir, exts)
+  return walker.files_async(walked, { ignore = ignore }, function(paths)
+    on_done(group(paths))
+  end)
+end
+
+---Find files matching `pattern` under `dir`; see `list_by_ext`.
+---@param dir string
 ---@param pattern string   glob leaf, e.g. "*.lua", "*.md"
 ---@return string[]
 function M.list_files(dir, pattern)
-  local files = {}
-  -- `D:` alone is the current folder of that drive, not its root.
-  local walked = dir:find("^%a:$") and dir .. "/." or globbable(dir)
   -- A plain "*.<ext>" goes through the lib walker (glob "**" walked node_modules and took seconds on
   -- Windows, measured 2026-11-17); any other pattern keeps the glob.
   local ext = pattern:match("^%*%.([%w_]+)$")
-  local found = ext and walker.files_with_ext(walked, { ext })
-    or vim.fn.glob(walked .. "/**/" .. pattern, false, true)
-  for _, f in ipairs(found) do
+  if ext then
+    ext = ext:lower()
+    return M.list_by_ext(dir, { ext })[ext]
+  end
+  local files = {}
+  local walked = dir:find("^%a:$") and dir .. "/." or globbable(dir)
+  for _, f in ipairs(vim.fn.glob(walked .. "/**/" .. pattern, false, true)) do
     local rel = f:gsub("\\", "/"):sub(#walked + 2)
     if not should_ignore(rel) then
       files[#files + 1] = dir .. "/" .. rel
@@ -95,8 +161,9 @@ end
 
 ---Analyze a single Lua file and return line/word statistics.
 ---@param filepath string
+---@param pause? fun(): boolean  called now and then in a long file; true: stop reading
 ---@return table|nil   stats object (see create_empty_stats)
-function M.analyze_file(filepath)
+function M.analyze_file(filepath, pause)
   if type(filepath) ~= "string" then
     return nil
   end
@@ -125,6 +192,9 @@ function M.analyze_file(filepath)
 
   for line in fh:lines() do
     st.total_lines = st.total_lines + 1
+    if pause and st.total_lines % 500 == 0 and pause() then
+      break
+    end
     if st.total_lines == 1 then
       line = M.without_bom(line)
     end

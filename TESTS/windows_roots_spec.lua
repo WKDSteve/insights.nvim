@@ -82,15 +82,19 @@ return function(H)
   local function drive_root()
     local drive = dir:sub(1, 2)
     local walker = require("lib.nvim.fs.collect_recursive")
-    local real, walked = walker.files_with_ext, nil
+    local real, walked = walker.files, nil
     ---@diagnostic disable-next-line: duplicate-set-field
-    walker.files_with_ext = function(root)
+    walker.files = function(root, opts)
       walked = root
-      return { root .. "/lua/x.lua", root .. "/docs/y.lua" }
+      H.ok(opts.ignore(root .. "/docs", true), "`docs` below the drive is left out")
+      H.falsy(opts.ignore(root .. "/lua", true), "`lua` is not")
+      return vim.tbl_filter(function(path)
+        return not opts.ignore(path, false)
+      end, { root .. "/lua/x.lua", root .. "/lua/x.txt" })
     end
     vim.fn.chdir(dir)
     local ok, files = pcall(analyzer.list_files, drive, "*.lua")
-    walker.files_with_ext = real
+    walker.files = real
     H.ok(ok, tostring(files))
     H.eq(vim.uv.fs_realpath(walked), vim.uv.fs_realpath(drive .. "/"), "the drive is walked")
     H.eq(table.concat(files, " "), drive .. "/lua/x.lua", "and its files are named below it")

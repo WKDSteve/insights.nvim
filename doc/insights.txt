@@ -253,6 +253,12 @@ vim-plug: >
     --colwidth=N                    table column width
     --file=PATH                     analyze a single file (empty is an error)
     --current                       analyze the current buffer
+    --stop                          stop the analysis that is running
+
+  The files are listed and read in the background, and the report opens in the
+  window it was asked from, or below it while you are typing there (when that
+  window shows something else by then, a message names the buffer). After `--stop` no report opens and the output file
+  is left as it was. A second `:Insights metrics` replaces a running one.
 
   A file that cannot be read is reported as an error; no report is opened and
   the output file is left as it was. `--current` in a buffer without a name
@@ -838,6 +844,7 @@ All keys are optional. Unset keys use the defaults shown below.
     top_n              = 50,       -- items in top-N lists
     col_width          = 7,        -- data column width in tables
     exclude_type_files = true,     -- leave out @types while ratios are shown
+    progress_style     = "auto",   -- indicator while the files are read
   },
 <
 `enable`

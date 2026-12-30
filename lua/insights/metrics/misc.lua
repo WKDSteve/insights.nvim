@@ -30,8 +30,9 @@ end
 ---@internal
 ---Count lines and words of a single non-Lua file.
 ---@param path string
+---@param pause? fun(): boolean  called now and then in a long file; true: stop reading
 ---@return integer lines, integer words
-local function analyze_file(path)
+local function analyze_file(path, pause)
   local lines, words = 0, 0
   local ok, fh = pcall(io.open, path, "r")
   if not ok or not fh then
@@ -39,6 +40,9 @@ local function analyze_file(path)
   end
   for line in fh:lines() do
     lines = lines + 1
+    if pause and lines % 500 == 0 and pause() then
+      break
+    end
     for _ in line:gmatch("%S+") do
       words = words + 1
     end
@@ -47,21 +51,29 @@ local function analyze_file(path)
   return lines, words
 end
 
---- Scan `root` for Markdown / TXT / JSON files.
+--- The part of the report a file belongs to, by its extension.
+---@type table<string, "markdown"|"txt"|"json">
+local KEY_OF = { md = "markdown", txt = "txt", json = "json" }
+
+--- The extensions of the files counted here.
+M.EXTS = { "md", "txt", "json" }
+
+--- Count the Markdown / TXT / JSON files of `root`.
 ---@param root string   normalized directory (absolute, forward slashes)
+---@param files? table<string, string[]>  the files by extension (`analyzer.list_by_ext`); default: listed here
+---@param pause? fun(next_file?: boolean): boolean  called before each file (`true`) and in a long one; true: stop
 ---@return MiscState
-function M.scan(root)
+function M.scan(root, files, pause)
+  files = files or analyzer.list_by_ext(root, M.EXTS)
   local state = { markdown = empty(), txt = empty(), json = empty() }
-  local kinds = {
-    { key = "markdown", pattern = "*.md" },
-    { key = "txt", pattern = "*.txt" },
-    { key = "json", pattern = "*.json" },
-  }
-  for _, ft in ipairs(kinds) do
-    for _, file in ipairs(analyzer.list_files(root, ft.pattern)) do
-      local lines, words = analyze_file(file)
+  for _, ext in ipairs(M.EXTS) do
+    local st = state[KEY_OF[ext]]
+    for _, file in ipairs(files[ext]) do
+      if pause and pause(true) then
+        return state
+      end
+      local lines, words = analyze_file(file, pause)
       if lines > 0 or words > 0 then
-        local st = state[ft.key]
         st.file_count = st.file_count + 1
         st.total_lines = st.total_lines + lines
         st.total_words = st.total_words + words
