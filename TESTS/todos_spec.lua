@@ -375,6 +375,25 @@ return function(H)
       vim.api.nvim_buf_delete(buf, { force = true })
     end
 
+    -- every shipped icon can be seen: with a declared Nerd Font a glyph, without
+    -- one nothing, which makes the sign the keyword's first letter
+    do
+      local declared = vim.g.have_nerd_font
+      local loaded = package.loaded["insights.todos.keywords"]
+      for _, have in ipairs({ true, false }) do
+        vim.g.have_nerd_font = have
+        package.loaded["insights.todos.keywords"] = nil
+        for word, def in pairs(require("insights.todos.keywords").KEYWORDS) do
+          local icon = vim.trim(def.icon)
+          H.ok(vim.fn.strdisplaywidth(icon) <= 2, word .. ": fits the sign column")
+          H.ok(icon ~= "" or not have, word .. ": has an icon that is not blank")
+          H.ok(def.icon == "" or icon ~= "", word .. ": is not made of spaces")
+        end
+      end
+      vim.g.have_nerd_font = declared
+      package.loaded["insights.todos.keywords"] = loaded
+    end
+
     -- a doc-comment annotation's name/type slot, not just its free-text
     -- description, must still count as "inside a comment" -- the gap a
     -- version of `ts_in_comment` that asked an injected doc-comment grammar

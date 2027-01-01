@@ -75,6 +75,10 @@ see [`../commands.md`](../commands.md#todos).
   on the same line, a diagnostic hides the icon), `opts.todos.keywords` and
   `opts.todos.colors` (merged over the shipped tables)
 
+The icons need a Nerd Font and are used with `vim.g.have_nerd_font = true`; without it
+the sign is the keyword's first letter. An icon of your own:
+`todos.keywords = { TODO = { icon = "▸" } }`.
+
 The shipped `todos.keywords` (a name is dropped with `KEYWORD = false`, one is
 added with `KEYWORD = { icon, color, alt }`):
 

@@ -18,6 +18,16 @@
 
 local M = {}
 
+--- An icon by its Material Design codepoint (`md_bug`, `md_check`, ...), or ""
+--- where no Nerd Font is declared: the sign is the keyword's first letter then.
+--- Written as a number on purpose. As characters these had turned into plain
+--- spaces in an edit, and nothing said so.
+---@param hex string
+---@return string
+local function glyph(hex)
+  return require("lib.nvim.ui.nerd_font").glyph(hex, "")
+end
+
 ---@class Insights.Todos.Keyword
 ---@field icon? string     Sign-column glyph; at most two display cells, else the first letter is used.
 ---@field color? string    Category name in `todos.colors`; missing = "default".
@@ -25,36 +35,40 @@ local M = {}
 
 ---@type table<string, Insights.Todos.Keyword>
 M.KEYWORDS = {
-  FIX = { icon = " ", color = "error", alt = { "FIXME", "BUG", "FIXIT", "ISSUE" } },
-  INFO = { icon = " ", color = "info" },
-  DEBUG = { icon = " ", color = "hint" },
-  TODO = { icon = " ", color = "info" },
-  ROADMAP = { icon = " ", color = "info" },
+  FIX = { icon = glyph("F00E4"), color = "error", alt = { "FIXME", "BUG", "FIXIT", "ISSUE" } },
+  INFO = { icon = glyph("F02FC"), color = "info" },
+  DEBUG = { icon = glyph("F018D"), color = "hint" },
+  TODO = { icon = glyph("F012C"), color = "info" },
+  ROADMAP = { icon = glyph("F034D"), color = "info" },
   AUDIT = {
-    icon = " ",
+    icon = glyph("F0349"),
     color = "audit",
     alt = { "VERIFY", "REVIEW", "DOUBLECHECK", "QC", "CHECK", "CHECKIT", "RECHECK", "VALIDATE" },
   },
-  HACK = { icon = " ", color = "warning" },
-  WARN = { icon = " ", color = "warning", alt = { "WARNING", "XXX" } },
-  PERF = { icon = " ", alt = { "OPTIM", "PERFORMANCE", "OPTIMIZE" } },
-  NOTE = { icon = " ", color = "hint" },
+  HACK = { icon = glyph("F0238"), color = "warning" },
+  WARN = { icon = glyph("F0026"), color = "warning", alt = { "WARNING", "XXX" } },
+  PERF = { icon = glyph("F04C5"), alt = { "OPTIM", "PERFORMANCE", "OPTIMIZE" } },
+  NOTE = { icon = glyph("F039A"), color = "hint" },
   TEST = { icon = "⏲ ", color = "test", alt = { "TESTING", "PASSED", "FAILED" } },
   EXP = { icon = "🔬", color = "test", alt = { "EXPERIMENT", "EXPERIMENTAL" } },
   REF = {
-    icon = "󰁨 ",
+    icon = glyph("F0068"),
     color = "hint",
     alt = { "REFACTOR", "REWRITE", "CLEANUP", "IMPROVE", "RESTRUCTURE" },
   },
-  ADD = { icon = " ", color = "info", alt = { "EXT", "NEXT", "FUTURE", "ENHANCE", "HOOK" } },
-  FEAT = { icon = " ", color = "info", alt = { "FEATURE" } },
+  ADD = {
+    icon = glyph("F0415"),
+    color = "info",
+    alt = { "EXT", "NEXT", "FUTURE", "ENHANCE", "HOOK" },
+  },
+  FEAT = { icon = glyph("F04CE"), color = "info", alt = { "FEATURE" } },
   WATCH = {
-    icon = " ",
+    icon = glyph("F0208"),
     color = "warning",
     alt = { "MONITOR", "OBSERVE", "TRACK", "INSPECT", "SURVEILLANCE" },
   },
-  REMOVE = { icon = " ", color = "warning", alt = { "DELETE", "DEL", "UNUSED" } },
-  DEVONLY = { icon = "", color = "hint", alt = { "TEMP", "DEV", "WIP" } },
+  REMOVE = { icon = glyph("F01B4"), color = "warning", alt = { "DELETE", "DEL", "UNUSED" } },
+  DEVONLY = { icon = glyph("F05B7"), color = "hint", alt = { "TEMP", "DEV", "WIP" } },
 }
 
 --- Colour candidates per category, best first. See the module doc-comment
