@@ -313,6 +313,50 @@ return function(H)
       end
       H.ok(sign_found, "a sign was placed")
 
+      -- The line's sign, as Neovim picks it: a diagnostic over the icon, the
+      -- icon over a git sign. The text keeps a priority above Tree-sitter's.
+      do
+        local other = vim.api.nvim_create_namespace("insights_sign_priority_spec")
+        local function top(row)
+          local best
+          for _, m in
+            ipairs(
+              vim.api.nvim_buf_get_extmarks(
+                buf,
+                -1,
+                { row, 0 },
+                { row, -1 },
+                { details = true, type = "sign" }
+              )
+            )
+          do
+            if not best or m[4].priority > best.priority then
+              best = m[4]
+            end
+          end
+          return best.ns_id
+        end
+        vim.api.nvim_buf_set_extmark(buf, other, 0, 0, { sign_text = "E", priority = 10 })
+        H.eq(top(0), other, "a diagnostic's sign is not hidden by the icon")
+        vim.api.nvim_buf_set_extmark(buf, other, 1, 0, { sign_text = "G", priority = 6 })
+        H.eq(top(1), highlight.NS, "a git sign gives way to the icon")
+        vim.api.nvim_buf_clear_namespace(buf, other, 0, -1)
+        for _, m in ipairs(marks) do
+          if m[4].hl_group then
+            H.ok(m[4].priority > 100, "the colours stay above Tree-sitter's")
+          end
+        end
+
+        local cfg = require("insights.config").get().todos.highlight
+        cfg.sign_priority = 20
+        highlight.clear(buf)
+        highlight.apply(buf, 0, 5)
+        vim.api.nvim_buf_set_extmark(buf, other, 0, 0, { sign_text = "E", priority = 10 })
+        H.eq(top(0), highlight.NS, "sign_priority turns that round")
+        vim.api.nvim_buf_clear_namespace(buf, other, 0, -1)
+        cfg.sign_priority = 8
+      end
+
       highlight.clear(buf)
       H.eq(
         #vim.api.nvim_buf_get_extmarks(buf, highlight.NS, 0, -1, {}),

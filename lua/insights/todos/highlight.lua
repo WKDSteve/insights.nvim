@@ -35,6 +35,10 @@ M.NS = vim.api.nvim_create_namespace("insights_todos")
 --- keyword's own colour shows.
 local PRIORITY = 110
 
+--- Priority of the icon in the sign column: over a git sign (gitsigns: 6),
+--- under a diagnostic (Neovim: 10 and up).
+local SIGN_PRIORITY = 8
+
 --- Lines beyond each window's visible range that are scanned too, so a
 --- small scroll does not immediately hit unscanned ground.
 local MARGIN = 40
@@ -417,16 +421,20 @@ function M.apply(bufnr, first, last)
       local info = todos.lookup(word)
       if info and (cfg.comments_only == false or M.is_comment(bufnr, row, col_s, parser)) then
         local fg, bg, sign = M.group_names(info.color)
-        local mark = {
+        pcall(vim.api.nvim_buf_set_extmark, bufnr, M.NS, row, col_s, {
           end_col = col_e,
           hl_group = bg,
           priority = PRIORITY,
-        }
+        })
+        -- A mark of its own: a mark has one priority, and the one the colour
+        -- needs would put the icon over an error's sign on the same line.
         if cfg.signs ~= false then
-          mark.sign_text = sign_text(info.icon, info.keyword)
-          mark.sign_hl_group = sign
+          pcall(vim.api.nvim_buf_set_extmark, bufnr, M.NS, row, col_s, {
+            sign_text = sign_text(info.icon, info.keyword),
+            sign_hl_group = sign,
+            priority = tonumber(cfg.sign_priority) or SIGN_PRIORITY,
+          })
         end
-        pcall(vim.api.nvim_buf_set_extmark, bufnr, M.NS, row, col_s, mark)
         if col_e < #line then
           pcall(vim.api.nvim_buf_set_extmark, bufnr, M.NS, row, col_e, {
             end_col = #line,

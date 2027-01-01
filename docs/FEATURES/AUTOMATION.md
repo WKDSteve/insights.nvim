@@ -70,7 +70,9 @@ see [`../commands.md`](../commands.md#todos).
 - **Config:** `opts.todos.enable` (default `true`),
   `opts.todos.highlight.enable` (default `true`),
   `opts.todos.highlight.comments_only` (default `true`),
-  `opts.todos.highlight.signs` (default `true`), `opts.todos.keywords` and
+  `opts.todos.highlight.signs` (default `true`),
+  `opts.todos.highlight.sign_priority` (default `8`: the icon hides a git sign
+  on the same line, a diagnostic hides the icon), `opts.todos.keywords` and
   `opts.todos.colors` (merged over the shipped tables)
 
 The shipped `todos.keywords` (a name is dropped with `KEYWORD = false`, one is

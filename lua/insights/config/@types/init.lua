@@ -175,6 +175,7 @@
 ---@field enable boolean
 ---@field comments_only boolean
 ---@field signs boolean
+---@field sign_priority integer
 ---@field debounce_ms integer
 ---@field max_file_size_kb integer
 ---@field exclude_filetypes string[]
@@ -322,6 +323,7 @@
 ---@field enable?            boolean
 ---@field comments_only?     boolean   only a keyword inside a comment is coloured
 ---@field signs?             boolean   the keyword's icon in the sign column
+---@field sign_priority?     integer   which sign wins where a line has several
 ---@field debounce_ms?       integer   after a change; 0 = immediately
 ---@field max_file_size_kb?  integer   larger files are left alone
 ---@field exclude_filetypes? string[]

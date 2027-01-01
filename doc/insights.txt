@@ -1194,6 +1194,7 @@ All of these can be overridden per invocation with the flags documented under
       enable            = true,
       comments_only     = true,
       signs             = true,
+      sign_priority     = 8,
       debounce_ms       = 150,
       max_file_size_kb  = 512,
       exclude_filetypes = { "help", "qf", "TelescopePrompt",

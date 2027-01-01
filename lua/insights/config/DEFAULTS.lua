@@ -204,6 +204,7 @@ local defaults = {
       enable = true,
       comments_only = true, -- only a keyword inside a comment is coloured
       signs = true, -- the keyword's icon in the sign column
+      sign_priority = 8, -- over git signs (6), under diagnostics (10 and up)
       debounce_ms = 150, -- after a change; a scroll re-scans immediately
       max_file_size_kb = 512, -- larger files are left alone
       exclude_filetypes = { "help", "qf", "TelescopePrompt", "snacks_picker_input" },
