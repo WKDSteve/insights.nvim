@@ -262,4 +262,7 @@ Found in a later re-audit, after the four above were already fixed:
   equivalent to `metrics.analyzer.list_files`'s own ignore check.
 - **`devserver.kill_tree` against a real process tree**, and the real Graphviz,
   pandoc, git, tar and ripgrep invocations. Every branch *around* them is
-  covered; only the spawn itself is not.
+  covered; only the spawn itself is not. Three sheets run
+  more of it for real where the machine has it: `insights-imports-graph-drawn` (Graphviz, images.nvim and a terminal
+  stream), `insights-build-cancel` (`<Esc>` on a running index) and `insights-symbols-responsive` (5 000 files, how long
+  the editor stops answering; not on CI).
