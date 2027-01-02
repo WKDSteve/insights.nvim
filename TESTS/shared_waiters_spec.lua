@@ -69,12 +69,12 @@ return function(H)
   -- A build that answers and then fails while the result is settled frees its tree too.
   if ok then
     local cache = require("insights.scan.cache")
-    local real_save = cache.save
+    local real_save = cache.save_async
     ok, err = pcall(function()
       said, builds = {}, 0
       local cfg = vim.deepcopy(config.get())
       cfg.symbols.cache.enabled = true
-      cache.save = function()
+      cache.save_async = function()
         error("disk says no")
       end
       rg_index.build_async = function(_, done)
@@ -103,7 +103,7 @@ return function(H)
       H.contains(said[1].msg, "disk says no", "with its cause")
       finish({}, {}, {}, true)
     end)
-    cache.save = real_save
+    cache.save_async = real_save
   end
 
   rg_index.build_async, vim.notify = real_build, real_notify

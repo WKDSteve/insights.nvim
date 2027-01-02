@@ -351,15 +351,17 @@ function M.build(cfg)
 end
 
 ---@internal
----After a build: warn about errors, save the cache, word the status line.
+---After a build: warn about errors, save the cache, word the status line. With `done` the save does not hold the
+---editor and the answer goes to `done(entries, status_message)` once the cache is written; else it is returned.
 ---@param cfg InsightsConfig
 ---@param entries table[]
 ---@param errors string[]
 ---@param stats Insights.Symbols.BuildStats
----@return table[] entries
----@return string status_message
+---@param done fun(entries: table[]|nil, status_message: string)|nil
+---@return table[]|nil entries
+---@return string|nil status_message
 ---@return string|nil failure  why this is not the index: a pass was stopped, or there are only errors
-local function settle(cfg, entries, errors, stats)
+local function settle(cfg, entries, errors, stats, done)
   local c = cfg.symbols.cache
   if #errors > 0 then
     notify.warn(
@@ -372,24 +374,37 @@ local function settle(cfg, entries, errors, stats)
     )
   end
 
-  if c.enabled and #entries > 0 and not stats.incomplete then
-    -- The scan's directory, not today's: the editor took input while rg ran.
-    local scan = { cwd = stats.cwd, started_at = stats.started_at }
-    local ok, err = cache.save(c.dir, "symbols", entries, M.cache_variant(cfg.symbols), scan)
+  local failure = (stats.incomplete or #entries == 0) and errors[1] or nil
+  local status = string.format(
+    "indexed %d symbols in %d files (%ds)",
+    stats.total_symbols,
+    stats.total_files,
+    stats.duration
+  )
+  local function saved(ok, err)
     if not ok then
       notify.warn("cache save failed: " .. tostring(err))
     end
   end
 
-  local failure = (stats.incomplete or #entries == 0) and errors[1] or nil
-  return entries,
-    string.format(
-      "indexed %d symbols in %d files (%ds)",
-      stats.total_symbols,
-      stats.total_files,
-      stats.duration
-    ),
-    failure
+  if c.enabled and #entries > 0 and not stats.incomplete then
+    -- The scan's directory, not today's: the editor took input while rg ran.
+    local scan = { cwd = stats.cwd, started_at = stats.started_at }
+    local variant = M.cache_variant(cfg.symbols)
+    if done then
+      cache.save_async(c.dir, "symbols", entries, variant, scan, function(ok, err)
+        saved(ok, err)
+        done(entries, status)
+      end)
+      return
+    end
+    saved(cache.save(c.dir, "symbols", entries, variant, scan))
+  end
+
+  if done then
+    return done(entries, status)
+  end
+  return entries, status, failure
 end
 
 ---@internal
@@ -451,11 +466,9 @@ function M.get_async(cfg, force_rebuild, cb)
         done({}, "symbol index cancelled")
       else
         -- A raise here would leave the key busy for good: every later request would join a finished build.
-        local ok, out, out_msg = pcall(settle, cfg, entries, errors, stats)
-        if ok then
-          done(out, out_msg)
-        else
-          done(nil, out)
+        local ok, err = pcall(settle, cfg, entries, errors, stats, done)
+        if not ok then
+          done(nil, err)
         end
       end
     end)
@@ -489,7 +502,7 @@ end
 function M.rebuild_async(cfg, cb)
   local c = cfg.symbols.cache
   if c.enabled then
-    cache.clear(c.dir, "symbols", M.cache_variant(cfg.symbols))
+    cache.clear(c.dir, "symbols", M.cache_variant(cfg.symbols), { keep_pending = true })
   end
   M.get_async(cfg, true, cb)
 end

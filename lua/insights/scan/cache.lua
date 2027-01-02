@@ -142,6 +142,104 @@ function M.load(dir, ns, ttl_seconds, variant)
   return result, nil
 end
 
+---The longest `save_async` works before it gives the editor back its turn.
+local SLICE_NS = 10 * 1000 * 1000
+
+---Per cache file: counted up by every save and clear, so that a `save_async` still under way knows it is outdated.
+---@type table<string, integer>
+local generation = {}
+
+---@internal
+---@param path string
+---@return integer
+local function supersede(path)
+  generation[path] = (generation[path] or 0) + 1
+  return generation[path]
+end
+
+---@internal
+---What a save works on, or the reason there is nothing to write. Either way a save under way is outdated.
+---@param dir string
+---@param ns string
+---@param entries table[]
+---@param variant string|nil
+---@param scan { cwd?: string, started_at?: integer }|nil
+---@return table|nil job
+---@return string|nil err
+local function new_job(dir, ns, entries, variant, scan)
+  local cwd = scan and scan.cwd or vim.fn.getcwd()
+  local path = cache_path(dir, ns, variant, cwd)
+  local gen = supersede(path)
+  if #entries > M.MAX_ENTRIES then
+    -- The file of an earlier, smaller index would answer in its place.
+    uv.fs_unlink(path)
+    return nil, string.format("%d entries, the cache holds %d", #entries, M.MAX_ENTRIES)
+  end
+  return {
+    entries = entries,
+    started_at = scan and scan.started_at,
+    cwd = cwd,
+    path = path,
+    gen = gen,
+    index = {},
+    mtimes = {},
+  }
+end
+
+---@internal
+---Record the mtime of the next entries' files, up to `deadline` (`uv.hrtime`), or all of them without one.
+---@param job table
+---@param deadline integer|nil
+---@return boolean done  every entry is in
+local function index_entries(job, deadline)
+  local entries, index, mtimes, started_at = job.entries, job.index, job.mtimes, job.started_at
+  for i = #index + 1, #entries do
+    local e = entries[i]
+    local mtime = mtimes[e.filename]
+    if not mtime then
+      mtime = get_mtime(e.filename) or os.time()
+      -- Written since the scan began: rg may have read the version before. Recorded as older than it is, so the next
+      -- load finds it changed.
+      if started_at and mtime >= started_at then
+        mtime = started_at - 1
+      end
+      mtimes[e.filename] = mtime
+    end
+    index[i] = { entry = e, file_mtime = mtime, indexed_at = os.time() }
+    if deadline and uv.hrtime() >= deadline then
+      return i == #entries
+    end
+  end
+  return true
+end
+
+---@internal
+---Encode and write the whole index, atomically: a temp file beside it, then a rename.
+---`vim.json` encodes: lib.nvim's own encoder held the editor ten times as long on a large index.
+---@param job table
+---@return boolean ok
+---@return string|nil err
+local function write_index(job)
+  local ok_encode, encoded = pcall(vim.json.encode, {
+    version = CACHE_VERSION,
+    indexed_at = os.time(),
+    cwd = job.cwd,
+    entries = job.index,
+  })
+  if not ok_encode then
+    return false, "encode failed: " .. tostring(encoded)
+  end
+  local ok, err = require("lib.nvim.fs.write.atomic")(
+    job.path,
+    encoded .. "\n",
+    { mkdirp = true, tmp_name = require("lib.nvim.fs.json").tmp_path }
+  )
+  if ok then
+    return true, nil
+  end
+  return false, "write failed: " .. tostring(err)
+end
+
 ---Save entries to cache.
 ---@param dir string
 ---@param ns  string
@@ -151,46 +249,65 @@ end
 ---scan began (`os.time()`), for a scan that ran while the editor took input
 ---@return boolean, string|nil
 function M.save(dir, ns, entries, variant, scan)
-  local cwd = scan and scan.cwd or vim.fn.getcwd()
-  if #entries > M.MAX_ENTRIES then
-    -- The file of an earlier, smaller index would answer in its place.
-    uv.fs_unlink(cache_path(dir, ns, variant, cwd))
-    return false, string.format("%d entries, the cache holds %d", #entries, M.MAX_ENTRIES)
+  local job, err = new_job(dir, ns, entries, variant, scan)
+  if not job then
+    return false, err
   end
-  local started_at = scan and scan.started_at
-  local index_entries = {}
-  for _, e in ipairs(entries) do
-    local mtime = get_mtime(e.filename) or os.time()
-    -- Written since the scan began: rg may have read the version before. Recorded as older than it is, so the next
-    -- load finds it changed.
-    if started_at and mtime >= started_at then
-      mtime = started_at - 1
+  index_entries(job)
+  return write_index(job)
+end
+
+---`save` without holding the editor: the files are asked for their mtime in slices, one per turn of the event loop,
+---and the write has a turn of its own. `done(ok, err)` runs on the main loop. A later save or a `clear` of the same
+---cache makes this one write nothing (it reports ok). Quitting before it is through writes nothing either: the
+---cache is either whole or not there.
+---@param dir string
+---@param ns  string
+---@param entries table[]  see `save`
+---@param variant string|nil
+---@param scan { cwd?: string, started_at?: integer }|nil
+---@param done fun(ok: boolean, err: string|nil)
+function M.save_async(dir, ns, entries, variant, scan, done)
+  local job, err = new_job(dir, ns, entries, variant, scan)
+  if not job then
+    return done(false, err)
+  end
+  local indexed = false
+  local function step()
+    if generation[job.path] ~= job.gen then
+      return done(true, nil)
     end
-    index_entries[#index_entries + 1] = {
-      entry = e,
-      file_mtime = mtime,
-      indexed_at = os.time(),
-    }
+    local ok, a, b = pcall(function()
+      if not indexed then
+        indexed = index_entries(job, uv.hrtime() + SLICE_NS)
+        return nil
+      end
+      return write_index(job)
+    end)
+    if not ok then
+      return done(false, tostring(a))
+    end
+    if a == nil then
+      -- A timer, not `vim.schedule`: keys and redraws get their turn in between.
+      return vim.defer_fn(step, 1)
+    end
+    done(a, b)
   end
-
-  local blob = {
-    version = CACHE_VERSION,
-    indexed_at = os.time(),
-    cwd = cwd,
-    entries = index_entries,
-  }
-
-  local path = cache_path(dir, ns, variant, cwd)
-  return require("lib.nvim.fs.json").write(path, blob)
+  step()
 end
 
 ---Delete cache file for current CWD.
 ---@param dir string
 ---@param ns  string
 ---@param variant string|nil  see `cache_path`
+---@param opts { keep_pending?: boolean }|nil  let a `save_async` under way still write (a rebuild that may join the
+---build it belongs to)
 ---@return boolean, string|nil
-function M.clear(dir, ns, variant)
+function M.clear(dir, ns, variant, opts)
   local path = cache_path(dir, ns, variant)
+  if not (opts and opts.keep_pending) then
+    supersede(path)
+  end
   -- `fs_unlink` does not raise: it answers `nil, message, name`. A file that is not there is already cleared.
   local ok, removed, err, errname = pcall(uv.fs_unlink, path)
   if not ok then

@@ -283,5 +283,111 @@ return function(H)
     "but the reason says it exists and is broken, not that it is missing"
   )
 
+  -- save_async --------------------------------------------------------------
+  -- The same file as `save`, written over several turns of the event loop, whole or not at all.
+  do
+    local many = {}
+    for i = 1, 20000 do
+      many[i] = entry(i % 2 == 0 and src or (dir .. "/gone" .. (i % 7) .. ".lua"), "f" .. i)
+    end
+    local function path_of(ns)
+      cache.save(cache_dir, ns, { entry(src, "probe") })
+      local path = cache.stats(cache_dir, ns).path
+      cache.clear(cache_dir, ns)
+      return path
+    end
+    local function decoded(path)
+      local t = vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
+      t.indexed_at = nil
+      for _, ie in ipairs(t.entries) do
+        ie.indexed_at = nil
+        -- "now" for a file that is not there
+        if ie.entry.filename ~= src then
+          ie.file_mtime = nil
+        end
+      end
+      return t
+    end
+
+    local turns, answer = 0, nil
+    local path = path_of("async")
+    cache.save_async(cache_dir, "async", many, nil, nil, function(ok, err)
+      answer = { ok = ok, err = err }
+    end)
+    H.eq(answer, nil, "a large index is not written within the call")
+    H.eq(vim.uv.fs_stat(path), nil, "and there is no half of it")
+    local timer = assert(vim.uv.new_timer())
+    timer:start(1, 1, function()
+      turns = turns + 1
+    end)
+    H.ok(
+      vim.wait(30000, function()
+        return answer ~= nil
+      end, 1),
+      "it answers"
+    )
+    timer:stop()
+    timer:close()
+    H.eq(answer.ok, true, tostring(answer.err))
+    H.ok(turns > 0, "the event loop ran in between")
+    H.eq(#vim.fn.glob(cache_dir .. "/*.tmp", true, true), 0, "no temp file is left")
+    local async = decoded(path)
+    H.ok(cache.save(cache_dir, "async", many), "the same index, saved at once")
+    H.ok(vim.deep_equal(async, decoded(path)), "holds the same")
+
+    -- a clear while the save is under way: nothing comes back
+    answer = nil
+    cache.clear(cache_dir, "async")
+    cache.save_async(cache_dir, "async", many, nil, nil, function(ok)
+      answer = { ok = ok }
+    end)
+    cache.clear(cache_dir, "async")
+    vim.wait(30000, function()
+      return answer ~= nil
+    end, 1)
+    H.eq(vim.uv.fs_stat(path), nil, "a cleared cache stays cleared")
+
+    -- a rebuild clears and keeps what is under way
+    answer = nil
+    cache.save_async(cache_dir, "async", many, nil, nil, function(ok)
+      answer = { ok = ok }
+    end)
+    cache.clear(cache_dir, "async", nil, { keep_pending = true })
+    vim.wait(30000, function()
+      return answer ~= nil
+    end, 1)
+    H.ok(vim.uv.fs_stat(path), "the pending save still writes")
+
+    -- a later save wins over the one under way
+    answer = nil
+    cache.save_async(cache_dir, "async", many, nil, nil, function(ok)
+      answer = { ok = ok }
+    end)
+    cache.save(cache_dir, "async", { entry(src, "newer") })
+    vim.wait(30000, function()
+      return answer ~= nil
+    end, 1)
+    H.eq(cache.stats(cache_dir, "async").entry_count, 1, "the newer index stays")
+
+    -- what cannot be written answers, and leaves the old file
+    answer = nil
+    cache.save_async(
+      cache_dir,
+      "async",
+      { { filename = src, bad = function() end } },
+      nil,
+      nil,
+      function(ok, err)
+        answer = { ok = ok, err = err }
+      end
+    )
+    vim.wait(30000, function()
+      return answer ~= nil
+    end, 1)
+    H.eq(answer.ok, false, "an entry that cannot be encoded fails the save")
+    H.contains(answer.err, "encode failed", "and says so")
+    H.eq(cache.stats(cache_dir, "async").entry_count, 1, "the file stays as it was")
+  end
+
   cleanup()
 end

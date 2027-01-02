@@ -73,12 +73,13 @@ return {
       timeout = 90000,
       note = "the list is up",
     },
-    -- Recorded without a limit: the limit is 200 ms, and the save of the index alone holds the editor for ~440 ms
-    -- with 5 000 symbols (insights.nvim/symbolindex-speichern-haelt-den-editor-an). Give it `max = 200` with the fix.
+    { lua = [[_G.mark = _G.ticks]], note = "a few ticks more: drawing the list counts too" },
+    { wait = [[_G.ticks > _G.mark + 5]], timeout = 10000 },
     {
       measure = [[_G.stop_gaps()]],
-      name = "longest gap while the symbol list is built (limit 200)",
+      name = "longest gap while the symbol list is built and cached",
       unit = "ms",
+      max = 200,
     },
     { expect = [[_G.ticks > 5 or error("no ticks", 0)]] },
     { lua = [[vim.cmd("silent! only!"); _G.after = _G.names()]], timeout = 90000 },

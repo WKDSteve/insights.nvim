@@ -171,6 +171,11 @@ return function(H)
       store.value = entries
       return true, nil
     end,
+    save_async = function(_, _, entries, _, _, done)
+      store.saves = store.saves + 1
+      store.value = entries
+      done(true, nil)
+    end,
     clear = function()
       store.clears = store.clears + 1
       store.value = nil
