@@ -5,19 +5,25 @@
 -- per pass, so that its end can be read from its pid (a `.cmd` stand-in would leave its child behind on Windows).
 local SETUP = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
   _G.pids = {}
-  local wait = vim.fs.normalize(vim.fn.tempname()) .. "-wait.lua"
-  _G.write(wait, { "vim.uv.sleep(60000)" })
+  -- The stand-in has to end on the plugin's kill as rg does. A headless Neovim asleep in `uv.sleep` handles SIGTERM
+  -- only after the sleep, so Unix takes `sleep`; Windows kills at once and has none.
+  local waiting = { "sleep", "60" }
+  if vim.fn.has("win32") == 1 then
+    local script = vim.fs.normalize(vim.fn.tempname()) .. "-wait.lua"
+    _G.write(script, { "vim.uv.sleep(60000)" })
+    waiting = { vim.v.progpath, "-n", "-i", "NONE", "--headless", "-u", "NONE", "-l", script }
+  end
   local real = require("insights.util.start_argv")
   package.loaded["insights.util.start_argv"] = function(argv)
     if argv[1] == "rg" and not vim.tbl_contains(argv, "--files") then
-      return { vim.v.progpath, "-n", "-i", "NONE", "--headless", "-u", "NONE", "-l", wait }
+      return vim.deepcopy(waiting)
     end
     return real(argv)
   end
   local spawn = vim.system
   vim.system = function(argv, ...)
     local proc = spawn(argv, ...)
-    if vim.tbl_contains(argv, wait) then _G.pids[#_G.pids + 1] = proc.pid end
+    if argv[1] == waiting[1] and argv[#argv] == waiting[#waiting] then _G.pids[#_G.pids + 1] = proc.pid end
     return proc
   end
   _G.alive = function()
